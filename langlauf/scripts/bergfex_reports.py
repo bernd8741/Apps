@@ -8,6 +8,8 @@ from urllib.error import HTTPError
 import time
 
 BASE="https://www.bergfex.at"
+# Server returned HTTP 403 in the first live run. Resume only after provider enables access.
+ACCESS_PAUSED=True
 SLUGS={
  "teichalm":("steiermark","teichalm"),"joglland":("steiermark","stjakobimwalde"),
  "hebalm":("steiermark","hebalm"),"ramsau":("steiermark","ramsau"),
@@ -96,7 +98,7 @@ def parse_bf(html,now):
     return f,stamp
 
 def collect_bf(now,request,allowed,previous):
-    results={}; halted=False
+    results={}; halted=ACCESS_PAUSED
     for area,(region,slug) in SLUGS.items():
         url=f"{BASE}/{region}/langlaufen/{slug}/"
         detail=url+"loipenplan/"
@@ -125,7 +127,7 @@ def collect_bf(now,request,allowed,previous):
             src.update(fields=f,report_at=stamp,retrieved_at=now,fetch_status="ok" if any(k!="total_count" for k in f) else "no_explicit_values")
         except Exception as e:
             if isinstance(e,HTTPError) and e.code in (403,429) or "challenge" in str(e):halted=True
-            src["fetch_status"]="unavailable";print("bergfex",area,type(e).__name__,str(e)[:120])
+            src["fetch_status"]="access_paused" if "not attempted" in str(e) else "forbidden" if isinstance(e,HTTPError) and e.code in (403,429) else "unavailable";print("bergfex",area,type(e).__name__,str(e)[:120])
         prior=next((x for x in previous.get(area,{}).get("sources",[]) if x.get("source")=="bergfex" and x.get("fields")),None)
         if src["fetch_status"]!="ok" and prior:src=dict(prior,fetch_status=src["fetch_status"],attempted_at=now)
         results[area]=src
