@@ -65,3 +65,6 @@ The reusable maintenance workflow is saved in docs/SKILL.md. It is a repository 
 - Operator and Bergfex values are selected field by field; independent source counts and snow can still be shown when Bergfex has kilometres only.
 - Public Bergfex API not identified. Terms require consultation regarding use of data. Direct import is user-triggered; no scheduled public Bergfex scraper has been enabled. A full automatic integration depends on source authorization and actual cross-origin connectivity.
 - Browser parser checks include relative and explicit report dates, decimal values and missing-report handling. Dedicated browser smoke fixtures test the private importer; live network results must be checked separately.
+
+### v1.3 test evidence
+GitHub Actions run 48872429144: 13 operator parser assertions passed; deterministic browser smoke test including private Bergfex import of twelve synthetic reports, missing-value handling and local persistence passed. Public Pages v1.3 loaded. Live direct Bergfex import returned zero imported reports (browser requests failed; cause not conclusively diagnosed as CORS vs source rejection). No bypass or public proxy was added. The separate live map check subsequently timed out waiting for a zoom label, so the complete live integration suite is not green; prior v1.2 successful checks remain historical evidence only.
