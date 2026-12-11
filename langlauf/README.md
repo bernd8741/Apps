@@ -68,3 +68,10 @@ The reusable maintenance workflow is saved in docs/SKILL.md. It is a repository 
 
 ### v1.3 test evidence
 GitHub Actions run 48872429144: 13 operator parser assertions passed; deterministic browser smoke test including private Bergfex import of twelve synthetic reports, missing-value handling and local persistence passed. Public Pages v1.3 loaded. Live direct Bergfex import returned zero imported reports (browser requests failed; cause not conclusively diagnosed as CORS vs source rejection). No bypass or public proxy was added. The separate live map check subsequently timed out waiting for a zoom label, so the complete live integration suite is not green; prior v1.2 successful checks remain historical evidence only.
+
+## v1.4 – server-side Bergfex adapter
+The app owner reports permission for noncommercial use. No personal contact details are published. The adapter now supports 12 area reports, separate skiing techniques, explicit report dates and snow depths, and identified prepared trail rows. It retains source attribution and last known data. Modriach is retired and the Dachstein glacier is not assigned the Ramsau aggregate.
+
+Verified run 48874165898: 13 operator and 7 Bergfex parser assertions passed, but the first live Bergfex request returned HTTP 403. Remaining Bergfex requests were not attempted. The exact rejecting endpoint was not captured in that run. Automatic Bergfex network calls are therefore paused in scripts/bergfex_reports.py (ACCESS_PAUSED=True); the regular operator workflow continues. A provider-approved API/feed or technical access authorization for the Loipenradar server requests is needed. Resume only once access is enabled. No public proxy, evasion or guessed values.
+
+A queued-run git conflict was corrected by checking out the current main branch. Run 48874419078 successfully committed the report feed, including the paused status for all twelve Bergfex areas. The UI shows the actual automatic coverage and source status; existing browser-local data remains separate.
