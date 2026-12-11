@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": null,
+  "updated_at": "2026-12-11T19:49:15.001018+00:00",
   "areas": [
     {
       "id": "teichalm",
@@ -8,13 +8,13 @@
         {
           "source": "operator",
           "url": "https://www.teichalmlifte.at/",
+          "retrieved_at": "2026-12-11T19:49:15.001018+00:00",
           "report_at": null,
-          "retrieved_at": null,
-          "checked_at": "2026-12-11",
           "fields": {
-            "snow_cm": 10
+            "snow_cm": 10.0
           },
-          "fetch_status": "manual_snapshot"
+          "fetch_status": "ok",
+          "attempted_at": "2026-12-11T19:49:15.001018+00:00"
         }
       ]
     },
@@ -23,10 +23,12 @@
       "sources": [
         {
           "source": "operator",
+          "url": "https://www.orthofer.at/at/natur-bewegen/langlaufen/schneebericht",
+          "retrieved_at": "2026-12-11T19:49:15.001018+00:00",
           "report_at": null,
-          "retrieved_at": null,
           "fields": {},
-          "fetch_status": "pending"
+          "fetch_status": "no_explicit_values",
+          "attempted_at": "2026-12-11T19:49:15.001018+00:00"
         }
       ]
     },
@@ -35,10 +37,12 @@
       "sources": [
         {
           "source": "operator",
+          "url": "https://sport.erlebnis-hebalm.at/langlaufen",
+          "retrieved_at": "2026-12-11T19:49:15.001018+00:00",
           "report_at": null,
-          "retrieved_at": null,
           "fields": {},
-          "fetch_status": "pending"
+          "fetch_status": "no_explicit_values",
+          "attempted_at": "2026-12-11T19:49:15.001018+00:00"
         }
       ]
     },
@@ -48,18 +52,129 @@
         {
           "source": "operator",
           "url": "https://www.schladming-dachstein.at/de/aktivitaeten/langlaufen/geoeffnete-loipen",
+          "retrieved_at": "2026-12-11T19:49:15.001018+00:00",
           "report_at": null,
-          "retrieved_at": null,
-          "checked_at": "2026-12-11",
           "fields": {
             "open_count": 4,
             "total_count": 25,
             "status": "partial"
           },
-          "fetch_status": "manual_snapshot"
+          "fetch_status": "ok",
+          "attempted_at": "2026-12-11T19:49:15.001018+00:00"
+        }
+      ]
+    },
+    {
+      "id": "tragoess",
+      "sources": [
+        {
+          "source": "operator",
+          "url": "https://tragoess-gruenersee.at/",
+          "retrieved_at": "2026-12-11T19:49:15.001018+00:00",
+          "report_at": null,
+          "fields": {},
+          "fetch_status": "no_explicit_values",
+          "attempted_at": "2026-12-11T19:49:15.001018+00:00"
+        }
+      ]
+    },
+    {
+      "id": "thal",
+      "sources": [
+        {
+          "source": "operator",
+          "url": "https://www.graz.at/cms/beitrag/10362515/8106444/Langlaufen_auf_der_Loipe_Thal.html",
+          "retrieved_at": "2026-12-11T19:49:15.001018+00:00",
+          "report_at": null,
+          "fields": {},
+          "fetch_status": "no_explicit_values",
+          "attempted_at": "2026-12-11T19:49:15.001018+00:00"
+        }
+      ]
+    },
+    {
+      "id": "trofaiach",
+      "sources": [
+        {
+          "source": "operator",
+          "url": "https://www.trofaiach.gv.at/sites/langlaufen",
+          "retrieved_at": "2026-12-11T19:49:15.001018+00:00",
+          "report_at": null,
+          "fields": {},
+          "fetch_status": "no_explicit_values",
+          "attempted_at": "2026-12-11T19:49:15.001018+00:00"
+        }
+      ]
+    },
+    {
+      "id": "eisenerz",
+      "sources": [
+        {
+          "source": "operator",
+          "url": "https://www.erzbergarena.at/sportstatten/loipen-langlaufschule/",
+          "retrieved_at": "2026-12-11T19:49:15.001018+00:00",
+          "report_at": null,
+          "fields": {},
+          "fetch_status": "no_explicit_values",
+          "attempted_at": "2026-12-11T19:49:15.001018+00:00"
+        }
+      ]
+    },
+    {
+      "id": "seefeld",
+      "sources": [
+        {
+          "source": "operator",
+          "url": "https://www.seefeld.com/de/loipenbericht.html",
+          "retrieved_at": "2026-12-11T19:49:15.001018+00:00",
+          "report_at": null,
+          "fields": {},
+          "fetch_status": "no_explicit_values",
+          "attempted_at": "2026-12-11T19:49:15.001018+00:00"
+        }
+      ]
+    },
+    {
+      "id": "niederthai",
+      "sources": [
+        {
+          "source": "operator",
+          "url": "https://www.oetztal.com/de/aktivitaeten/winter/langlaufen",
+          "retrieved_at": "2026-12-11T19:49:15.001018+00:00",
+          "report_at": null,
+          "fields": {},
+          "fetch_status": "no_explicit_values",
+          "attempted_at": "2026-12-11T19:49:15.001018+00:00"
+        }
+      ]
+    },
+    {
+      "id": "hohentauern",
+      "sources": [
+        {
+          "source": "operator",
+          "url": "https://www.schilanglauf-hohentauern.at/",
+          "retrieved_at": "2026-12-11T19:49:15.001018+00:00",
+          "report_at": null,
+          "fields": {},
+          "fetch_status": "unavailable",
+          "attempted_at": "2026-12-11T19:49:15.001018+00:00"
+        }
+      ]
+    },
+    {
+      "id": "badmitterndorf",
+      "sources": [
+        {
+          "source": "operator",
+          "url": "https://langlaufen.at/regionen/ausseerland-salzkammergut/",
+          "retrieved_at": "2026-12-11T19:49:15.001018+00:00",
+          "report_at": null,
+          "fields": {},
+          "fetch_status": "no_explicit_values",
+          "attempted_at": "2026-12-11T19:49:15.001018+00:00"
         }
       ]
     }
-  ],
-  "snapshot_at": "2026-12-11"
+  ]
 }
