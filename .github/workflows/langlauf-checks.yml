@@ -26,3 +26,6 @@ jobs:
         run: |
           python3 -m http.server 8765 > /tmp/loipenradar-http.log 2>&1 &
           node langlauf/tests/smoke.cjs
+      - name: Live Pages integration check
+        continue-on-error: true
+        run: node langlauf/tests/live.cjs
