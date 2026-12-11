@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Low-frequency fetch of public operator facts. No Bergfex scraping.
+"""Low-frequency fetch of noncommercial trail report facts from operators and Bergfex.
 Run from repository root: python langlauf/scripts/refresh_reports.py
 """
 import datetime as dt
@@ -13,6 +13,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
+from bergfex_reports import collect_bf, selftest_bf
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "reports.json"
@@ -128,6 +129,9 @@ def collect(now):
         else:
             src["attempted_at"]=now
         rows.append({"id":area,"sources":[src]})
+    bf=collect_bf(now,request,allowed,old)
+    for row in rows:
+        if row["id"] in bf:row["sources"].append(bf[row["id"]])
     return {"schema_version":1,"updated_at":now,"areas":rows}
 
 def selftest():
@@ -152,6 +156,7 @@ def selftest():
     print("13 parser tests passed")
 if __name__=="__main__":
     selftest()
+    selftest_bf()
     if "--test" not in sys.argv:
         now=dt.datetime.now(dt.timezone.utc).isoformat()
         data=collect(now)
