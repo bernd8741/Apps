@@ -57,3 +57,11 @@ The reusable maintenance workflow is saved in docs/SKILL.md. It is a repository 
 - Added Erzberg Arena explicit winter status adapter; rejects summer roller-track descriptions. Report run 48870871646 succeeded at 20:38 UTC, with Teichalm 10 cm, Ramsau 4/25 trails, Eisenerz 2 km skating and 1 km classic. No explicit operator report timestamp was found, so retrieval time is not presented as measurement time.
 - Live run 48870871722 confirmed v1.2 on Pages, attribution size, marker clusters, zoom labels, full-map popup, location-specific weather, actual map tiles, weather raster and routing. 13 parser tests passed.
 - Actual automated trail values remain missing for other areas; no invented zeroes. The later collision-label refinement uses the same browser test suite.
+
+## v1.3 – private Bergfex integration
+- App panel offers direct, browser-side requests to 12 mapped Bergfex reports. No backend proxy, no cookies, no public republication; access failures stop the batch early and are identified.
+- Parses explicit Skating/classic totals, conditions, original date, explicitly marked snow depth and identifiable prepared trail rows. Relative date is resolved only against a live retrieval or a user's fresh pasted report; saved HTML does not assume a date. Advertised network lengths and "keine Meldung" are never counted as open.
+- Alternative import supports multiple locally saved HTML reports and a private batch URL fragment with user confirmation. Imported data stays in browser localStorage. The discontinued Modriach and the Dachstein glacier without a separate verified aggregate report are excluded from direct import, to avoid duplicate/incorrect data.
+- Operator and Bergfex values are selected field by field; independent source counts and snow can still be shown when Bergfex has kilometres only.
+- Public Bergfex API not identified. Terms require consultation regarding use of data. Direct import is user-triggered; no scheduled public Bergfex scraper has been enabled. A full automatic integration depends on source authorization and actual cross-origin connectivity.
+- Browser parser checks include relative and explicit report dates, decimal values and missing-report handling. Dedicated browser smoke fixtures test the private importer; live network results must be checked separately.
