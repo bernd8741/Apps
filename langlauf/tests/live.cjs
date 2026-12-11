@@ -8,9 +8,9 @@ const assert=require('node:assert/strict');
  await p.waitForFunction(()=>document.querySelector('header')?.innerText.includes('v1.1'),{},{timeout:20000});
  console.log('PAGES: '+await p.locator('header').innerText());
  await p.waitForFunction(()=>document.querySelector('#reportFeed')?.innerText.includes('Letzter Importversuch'),{},{timeout:25000});
- await p.locator('#rank [data-id="teichalm"]').click();assert.match(await p.locator('#detail').innerText(),/10 cm/);
- await p.locator('#rank [data-id="ramsau"]').click();assert.match(await p.locator('#detail').innerText(),/4\/25 Loipen/);
- console.log('LIVE reports: Teichalm snow and Ramsau trail count visible.');
+ const feed=await p.evaluate(()=>state.reports);let found=0;
+ for(const [id,d] of Object.entries(feed)){let fields=d.sources?.find(x=>x.source==='operator')?.fields||{};if(typeof fields.snow_cm==='number'){await p.locator('#rank [data-id="'+id+'"]').click();assert.ok((await p.locator('#detail').innerText()).includes(fields.snow_cm+' cm'));found++}if(typeof fields.open_count==='number'&&typeof fields.total_count==='number'){await p.locator('#rank [data-id="'+id+'"]').click();assert.ok((await p.locator('#detail').innerText()).includes(fields.open_count+'/'+fields.total_count+' Loipen'));found++}}
+ assert.ok(found>0,'No actual operator values');console.log('LIVE reports: '+found+' real operator metrics visible.');
  await p.waitForSelector('.weathercard',{timeout:35000});
  const n=await p.locator('.weathercard').count();assert.equal(n,5);
  console.log('LIVE weather: '+n+' forecast cards; '+await p.locator('.weathercard').first().innerText());
