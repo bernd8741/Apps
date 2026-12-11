@@ -7,6 +7,10 @@ const assert=require('node:assert/strict');
  await p.goto('https://bernd8741.github.io/Apps/langlauf/?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:45000});
  await p.waitForFunction(()=>document.querySelector('header')?.innerText.includes('v1.3'),{},{timeout:20000});
  console.log('PAGES: '+await p.locator('header').innerText());
+ await p.locator('#bfDirect').click();
+ await p.waitForFunction(()=>!document.querySelector('#bfDirect')?.disabled,{},{timeout:110000});
+ console.log('LIVE private Bergfex direct import: '+await p.locator('#bfProgress').innerText());
+ 
  await p.waitForFunction(()=>document.querySelector('#reportFeed')?.innerText.includes('Letzter Importversuch'),{},{timeout:25000});
  const feed=await p.evaluate(()=>state.reports);let found=0;
  for(const [id,d] of Object.entries(feed)){let fields=d.sources?.find(x=>x.source==='operator')?.fields||{};if(typeof fields.snow_cm==='number'){await p.locator('#rank [data-id="'+id+'"]').click();assert.ok((await p.locator('#detail').innerText()).includes(fields.snow_cm+' cm'));found++}if(typeof fields.open_count==='number'&&typeof fields.total_count==='number'){await p.locator('#rank [data-id="'+id+'"]').click();assert.ok((await p.locator('#detail').innerText()).includes(fields.open_count+'/'+fields.total_count+' Loipen'));found++}}
@@ -20,9 +24,6 @@ const assert=require('node:assert/strict');
  await p.locator('#address').fill('Graz, Österreich');await p.locator('#search').click();await p.locator('#results button').first().click({timeout:20000});
  await p.waitForFunction(()=>document.querySelector('#originNote').innerText.includes('Fahrzeiten geschätzt'),{},{timeout:30000});
  console.log('LIVE address and route matrix: completed.');
- await p.locator('#bfDirect').click();
- await p.waitForFunction(()=>!document.querySelector('#bfDirect')?.disabled,{},{timeout:110000});
- console.log('LIVE private Bergfex direct import: '+await p.locator('#bfProgress').innerText());
  assert.deepEqual(errors,[]);
  await b.close();
 })().catch(e=>{console.error(e);process.exit(1)});
