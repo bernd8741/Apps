@@ -49,6 +49,16 @@ const assert=require('node:assert/strict');
  assert.match(await page.locator('#address').inputValue(),/Graz/);
  await page.locator('#rank [data-id="joglland"]').click();
  assert.match(await page.locator('#detail').innerText(),/19.7 km/);
+ // Private Bergfex parser and import, with synthetic fixtures only.
+ const parsed=await page.evaluate(()=>parseBergfexText('Loipenbericht\nGestern, 06:58\nBetrieb\ntäglich\nLoipen klassisch\n27,2 km gespurt (sehr gut)\nLoipen Skating\n19,7 km gespurt (sehr gut)','2026-12-11T20:00:00Z'));
+ assert.equal(parsed.fields.skating_km,19.7);assert.equal(parsed.stamp,'2026-12-10');
+ const missing=await page.evaluate(()=>parseBergfexText('Loipen Skating\n0 km gespurt (keine Meldung)'));
+ assert.equal(missing.fields.skating_km,undefined);
+ await page.route('https://www.bergfex.at/**',route=>route.fulfill({contentType:'text/html',headers:{'access-control-allow-origin':'*'},body:'<!doctype html><html><body><dl><dt>Loipenbericht</dt><dd>11.12.2026</dd><dt>Betrieb</dt><dd>täglich</dd><dt>Loipen klassisch</dt><dd>6 km gespurt (gut)</dd><dt>Loipen Skating</dt><dd>7 km gespurt (gut)</dd></dl><table><thead><tr><th>Loipe</th><th>Zustand</th><th>km</th></tr></thead><tbody><tr><td><a href="/loipen/123/">Testloipe</a></td><td>gut</td><td>2 von 3 km Skating</td></tr></tbody></table></body></html>'}));
+ await page.locator('#bfDirect').click();await page.waitForFunction(()=>!document.querySelector('#bfDirect').disabled);
+ assert.match(await page.locator('#bfProgress').innerText(),/12 übernommen/);
+ await page.locator('#rank [data-id="joglland"]').click();assert.match(await page.locator('#detail').innerText(),/7 km/);assert.match(await page.locator('#detail').innerText(),/1\/1 Loipen/);
+ console.log('PASS: private Bergfex direct import and local data parsing (mocked network), missing-value guard.');
  assert.deepEqual(errors,[]);
  console.log('PASS: 14 areas, fallback map, forecast cards/chart, snow, real-report schema, paste parser, local persistence, style switch, address search, route matrix, filtering, mobile layout (network fixtures).');
  await browser.close();
