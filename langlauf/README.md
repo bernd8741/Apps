@@ -48,3 +48,12 @@ No full live browser or automated test has yet been confirmed for this online ve
 GitHub Actions run 48863066173 completed successfully on 11 December 2026. Logs explicitly confirm the public Pages version v1.1, two live operator metrics visible, five forecast cards, real Leaflet tile loading, the optional weather grid, and the live address and road-route matrix. The deterministic browser checks and eleven parser tests also passed. This is a point-in-time integration test; external data services can change or become unavailable.
 
 The reusable maintenance workflow is saved in docs/SKILL.md. It is a repository document, not an installed ChatGPT skill.
+
+## v1.2 – Kartenbedienung und Quellen
+- Fixed oversized inline attribution SVG: only the fallback SVG directly inside #map uses full map dimensions; Leaflet's attribution SVG is small. OpenStreetMap attribution stays intact.
+- Screen-space marker clusters split as zoom increases; names appear from zoom 10 and colliding label boxes are suppressed. Clicking a cluster zooms to its members.
+- Full-viewport map mode with exit button/Escape, weather controls, and a compact clickable area popup (status, technique kilometres, trail count, reported/model snow, temperature, driving time, original report and webcam).
+- Weather heading names the selected area; rankings use clearly labelled model snow depth if no operator measurement is available.
+- Added Erzberg Arena explicit winter status adapter; rejects summer roller-track descriptions. Report run 48870871646 succeeded at 20:38 UTC, with Teichalm 10 cm, Ramsau 4/25 trails, Eisenerz 2 km skating and 1 km classic. No explicit operator report timestamp was found, so retrieval time is not presented as measurement time.
+- Live run 48870871722 confirmed v1.2 on Pages, attribution size, marker clusters, zoom labels, full-map popup, location-specific weather, actual map tiles, weather raster and routing. 13 parser tests passed.
+- Actual automated trail values remain missing for other areas; no invented zeroes. The later collision-label refinement uses the same browser test suite.
