@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "updated_at": null,
+  "areas": [
+    {
+      "id": "teichalm",
+      "sources": [
+        {
+          "source": "operator",
+          "report_at": null,
+          "retrieved_at": null,
+          "fields": {},
+          "fetch_status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "joglland",
+      "sources": [
+        {
+          "source": "operator",
+          "report_at": null,
+          "retrieved_at": null,
+          "fields": {},
+          "fetch_status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "hebalm",
+      "sources": [
+        {
+          "source": "operator",
+          "report_at": null,
+          "retrieved_at": null,
+          "fields": {},
+          "fetch_status": "pending"
+        }
+      ]
+    }
+  ]
+}
