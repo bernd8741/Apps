@@ -21,6 +21,15 @@ SOURCES = {
     "teichalm": "https://www.teichalmlifte.at/",
     "joglland": "https://www.orthofer.at/at/natur-bewegen/langlaufen/schneebericht",
     "hebalm": "https://sport.erlebnis-hebalm.at/langlaufen",
+    "ramsau": "https://www.schladming-dachstein.at/de/aktivitaeten/langlaufen/geoeffnete-loipen",
+    "tragoess": "https://tragoess-gruenersee.at/",
+    "thal": "https://www.graz.at/cms/beitrag/10362515/8106444/Langlaufen_auf_der_Loipe_Thal.html",
+    "trofaiach": "https://www.trofaiach.gv.at/sites/langlaufen",
+    "eisenerz": "https://www.erzbergarena.at/sportstatten/loipen-langlaufschule/",
+    "seefeld": "https://www.seefeld.com/de/loipenbericht.html",
+    "niederthai": "https://www.oetztal.com/de/aktivitaeten/winter/langlaufen",
+    "hohentauern": "https://www.schilanglauf-hohentauern.at/",
+    "badmitterndorf": "https://langlaufen.at/regionen/ausseerland-salzkammergut/",
 }
 class Text(HTMLParser):
     def __init__(self):
@@ -72,6 +81,15 @@ def parse(html, area, now):
         # Site labels a single general snow depth, not necessarily at the trail.
         m=re.search(r"Schneehöhe\s*:?\s*(\d{1,3}(?:[,.]\d+)?)\s*cm\b",t,re.I)
         if m and decimal(m[1])<=500: f["snow_cm"]=decimal(m[1])
+    if area=="ramsau":
+        m=re.search(r"\bRamsau am Dachstein\s+(\d{1,2})\s*/\s*(\d{1,2})\s*Details\b",t,re.I)
+        if m and 0<=int(m[1])<=int(m[2])<=99 and int(m[2])>0:
+            f.update(open_count=int(m[1]),total_count=int(m[2]))
+            f["status"]="closed" if int(m[1])==0 else "partial" if int(m[1])<int(m[2]) else "open"
+    if area=="tragoess":
+        m=re.search(r"LANGLAUF[\s-]*LOIPE\s*:\s*(geschlossen|geöffnet|offen|nicht in Betrieb)\b",t,re.I)
+        if m:
+            f["status"]="closed" if m[1].lower() in ("geschlossen","nicht in betrieb") else "open"
     # Strict explicit aggregates only. Never infer from advertised total network,
     # ski lift status, generic prose, unlabelled table columns or missing rows.
     for key,tech in (("skating_km",r"Skating"),("classic_km",r"Klassisch(?:e[rs]?)?")):
@@ -84,6 +102,9 @@ def parse(html, area, now):
 
 def collect(now):
     rows=[]
+    try: previous=json.loads(OUT.read_text(encoding="utf-8"))
+    except (OSError,ValueError): previous={}
+    old={x.get("id"):x for x in previous.get("areas",[])}
     for area,url in SOURCES.items():
         src={"source":"operator","url":url,"retrieved_at":now,"report_at":None,"fields":{}}
         try:
@@ -93,6 +114,13 @@ def collect(now):
         except Exception as e:
             src["fetch_status"]="unavailable"
             print(area,type(e).__name__,str(e)[:150],file=sys.stderr)
+        # On failure, retain last useful source facts with their original report
+        # and retrieval times; label the most recent attempt separately.
+        prior=next((x for x in old.get(area,{}).get("sources",[]) if x.get("source")=="operator" and x.get("fields")),None)
+        if not src["fields"] and prior:
+            src=dict(prior,fetch_status=src["fetch_status"],attempted_at=now)
+        else:
+            src["attempted_at"]=now
         rows.append({"id":area,"sources":[src]})
     return {"schema_version":1,"updated_at":now,"areas":rows}
 
@@ -108,7 +136,12 @@ def selftest():
     try: parse("One moment, please","teichalm",now)
     except ValueError: pass
     else: raise AssertionError("challenge accepted")
-    print("7 parser tests passed")
+    f,_=parse("<p>Ramsau am Dachstein 4 / 25 Details</p>","ramsau",now)
+    assert f=={"open_count":4,"total_count":25,"status":"partial"}
+    assert parse("<p>Ramsau am Dachstein 99 / 25 Details</p>","ramsau",now)[0]=={}
+    assert parse("<p>LANGLAUF-LOIPE: geschlossen</p>","tragoess",now)[0]=={"status":"closed"}
+    assert parse("<p>LANGLAUF-LOIPE: bei genügend Schnee geöffnet</p>","tragoess",now)[0]=={}
+    print("11 parser tests passed")
 if __name__=="__main__":
     selftest()
     if "--test" not in sys.argv:
