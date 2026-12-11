@@ -43,3 +43,8 @@ No full live browser or automated test has yet been confirmed for this online ve
 - GitHub Actions schedule: three times daily and on importer changes; raw feed is loaded on app open and refresh. User-triggered frontend refresh reloads the feed, not the server-side importer.
 - 11 Python parser tests and deterministic Playwright smoke tests passed (run 48862861986). Test fixtures cover 14 areas, fallback map, 5-day weather cards, temperature chart, report display, paste import, local persistence, style toggle, address and routing, mobile layout. Separate live Pages integration check is best-effort and results are visible under Actions.
 - Remaining gaps: permission/official Bergfex feed, trustworthy per-technique aggregates and per-trail counts for all areas, exact parking coordinates, independent live-service reliability, OneNote source-list reconciliation, authentication for any future private server-side data. Public Pages contains no personal address.
+
+### Verified deployment
+GitHub Actions run 48863066173 completed successfully on 11 December 2026. Logs explicitly confirm the public Pages version v1.1, two live operator metrics visible, five forecast cards, real Leaflet tile loading, the optional weather grid, and the live address and road-route matrix. The deterministic browser checks and eleven parser tests also passed. This is a point-in-time integration test; external data services can change or become unavailable.
+
+The reusable maintenance workflow is saved in docs/SKILL.md. It is a repository document, not an installed ChatGPT skill.
