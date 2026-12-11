@@ -7,10 +7,14 @@
       "sources": [
         {
           "source": "operator",
+          "url": "https://www.teichalmlifte.at/",
           "report_at": null,
           "retrieved_at": null,
-          "fields": {},
-          "fetch_status": "pending"
+          "checked_at": "2026-12-11",
+          "fields": {
+            "snow_cm": 10
+          },
+          "fetch_status": "manual_snapshot"
         }
       ]
     },
@@ -37,6 +41,25 @@
           "fetch_status": "pending"
         }
       ]
+    },
+    {
+      "id": "ramsau",
+      "sources": [
+        {
+          "source": "operator",
+          "url": "https://www.schladming-dachstein.at/de/aktivitaeten/langlaufen/geoeffnete-loipen",
+          "report_at": null,
+          "retrieved_at": null,
+          "checked_at": "2026-12-11",
+          "fields": {
+            "open_count": 4,
+            "total_count": 25,
+            "status": "partial"
+          },
+          "fetch_status": "manual_snapshot"
+        }
+      ]
     }
-  ]
+  ],
+  "snapshot_at": "2026-12-11"
 }
