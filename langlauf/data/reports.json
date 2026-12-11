@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T20:57:20.535003+00:00",
+  "updated_at": "2026-12-11T20:58:59.768243+00:00",
   "areas": [
     {
       "id": "teichalm",
@@ -8,13 +8,22 @@
         {
           "source": "operator",
           "url": "https://www.teichalmlifte.at/",
-          "retrieved_at": "2026-12-11T20:57:20.535003+00:00",
+          "retrieved_at": "2026-12-11T20:58:59.768243+00:00",
           "report_at": null,
           "fields": {
             "snow_cm": 10.0
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-11T20:57:20.535003+00:00"
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00"
+        },
+        {
+          "source": "bergfex",
+          "url": "https://www.bergfex.at/steiermark/langlaufen/teichalm/",
+          "retrieved_at": null,
+          "report_at": null,
+          "fields": {},
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00",
+          "fetch_status": "access_paused"
         }
       ]
     },
@@ -24,11 +33,20 @@
         {
           "source": "operator",
           "url": "https://www.orthofer.at/at/natur-bewegen/langlaufen/schneebericht",
-          "retrieved_at": "2026-12-11T20:57:20.535003+00:00",
+          "retrieved_at": "2026-12-11T20:58:59.768243+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-11T20:57:20.535003+00:00"
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00"
+        },
+        {
+          "source": "bergfex",
+          "url": "https://www.bergfex.at/steiermark/langlaufen/stjakobimwalde/",
+          "retrieved_at": null,
+          "report_at": null,
+          "fields": {},
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00",
+          "fetch_status": "access_paused"
         }
       ]
     },
@@ -38,11 +56,20 @@
         {
           "source": "operator",
           "url": "https://sport.erlebnis-hebalm.at/langlaufen",
-          "retrieved_at": "2026-12-11T20:57:20.535003+00:00",
+          "retrieved_at": "2026-12-11T20:58:59.768243+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-11T20:57:20.535003+00:00"
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00"
+        },
+        {
+          "source": "bergfex",
+          "url": "https://www.bergfex.at/steiermark/langlaufen/hebalm/",
+          "retrieved_at": null,
+          "report_at": null,
+          "fields": {},
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00",
+          "fetch_status": "access_paused"
         }
       ]
     },
@@ -52,7 +79,7 @@
         {
           "source": "operator",
           "url": "https://www.schladming-dachstein.at/de/aktivitaeten/langlaufen/geoeffnete-loipen",
-          "retrieved_at": "2026-12-11T20:57:20.535003+00:00",
+          "retrieved_at": "2026-12-11T20:58:59.768243+00:00",
           "report_at": null,
           "fields": {
             "open_count": 4,
@@ -60,7 +87,16 @@
             "status": "partial"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-11T20:57:20.535003+00:00"
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00"
+        },
+        {
+          "source": "bergfex",
+          "url": "https://www.bergfex.at/steiermark/langlaufen/ramsau/",
+          "retrieved_at": null,
+          "report_at": null,
+          "fields": {},
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00",
+          "fetch_status": "access_paused"
         }
       ]
     },
@@ -70,11 +106,20 @@
         {
           "source": "operator",
           "url": "https://tragoess-gruenersee.at/",
-          "retrieved_at": "2026-12-11T20:57:20.535003+00:00",
+          "retrieved_at": "2026-12-11T20:58:59.768243+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-11T20:57:20.535003+00:00"
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00"
+        },
+        {
+          "source": "bergfex",
+          "url": "https://www.bergfex.at/steiermark/langlaufen/tragoess/",
+          "retrieved_at": null,
+          "report_at": null,
+          "fields": {},
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00",
+          "fetch_status": "access_paused"
         }
       ]
     },
@@ -84,11 +129,20 @@
         {
           "source": "operator",
           "url": "https://www.graz.at/cms/beitrag/10362515/8106444/Langlaufen_auf_der_Loipe_Thal.html",
-          "retrieved_at": "2026-12-11T20:57:20.535003+00:00",
+          "retrieved_at": "2026-12-11T20:58:59.768243+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-11T20:57:20.535003+00:00"
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00"
+        },
+        {
+          "source": "bergfex",
+          "url": "https://www.bergfex.at/steiermark/langlaufen/graz-thal/",
+          "retrieved_at": null,
+          "report_at": null,
+          "fields": {},
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00",
+          "fetch_status": "access_paused"
         }
       ]
     },
@@ -98,11 +152,20 @@
         {
           "source": "operator",
           "url": "https://www.trofaiach.gv.at/sites/langlaufen",
-          "retrieved_at": "2026-12-11T20:57:20.535003+00:00",
+          "retrieved_at": "2026-12-11T20:58:59.768243+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-11T20:57:20.535003+00:00"
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00"
+        },
+        {
+          "source": "bergfex",
+          "url": "https://www.bergfex.at/steiermark/langlaufen/praebichl/",
+          "retrieved_at": null,
+          "report_at": null,
+          "fields": {},
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00",
+          "fetch_status": "access_paused"
         }
       ]
     },
@@ -112,7 +175,7 @@
         {
           "source": "operator",
           "url": "https://www.erzbergarena.at/sportstatten/",
-          "retrieved_at": "2026-12-11T20:57:20.535003+00:00",
+          "retrieved_at": "2026-12-11T20:58:59.768243+00:00",
           "report_at": null,
           "fields": {
             "skating_km": 2.0,
@@ -120,7 +183,16 @@
             "status": "open"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-11T20:57:20.535003+00:00"
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00"
+        },
+        {
+          "source": "bergfex",
+          "url": "https://www.bergfex.at/steiermark/langlaufen/eisenerz/",
+          "retrieved_at": null,
+          "report_at": null,
+          "fields": {},
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00",
+          "fetch_status": "access_paused"
         }
       ]
     },
@@ -130,11 +202,20 @@
         {
           "source": "operator",
           "url": "https://www.seefeld.com/de/loipenbericht.html",
-          "retrieved_at": "2026-12-11T20:57:20.535003+00:00",
+          "retrieved_at": "2026-12-11T20:58:59.768243+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-11T20:57:20.535003+00:00"
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00"
+        },
+        {
+          "source": "bergfex",
+          "url": "https://www.bergfex.at/tirol/langlaufen/olympiaregion-seefeld/",
+          "retrieved_at": null,
+          "report_at": null,
+          "fields": {},
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00",
+          "fetch_status": "access_paused"
         }
       ]
     },
@@ -144,11 +225,20 @@
         {
           "source": "operator",
           "url": "https://www.oetztal.com/de/aktivitaeten/winter/langlaufen",
-          "retrieved_at": "2026-12-11T20:57:20.535003+00:00",
+          "retrieved_at": "2026-12-11T20:58:59.768243+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-11T20:57:20.535003+00:00"
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00"
+        },
+        {
+          "source": "bergfex",
+          "url": "https://www.bergfex.at/tirol/langlaufen/niederthai-oetztal/",
+          "retrieved_at": null,
+          "report_at": null,
+          "fields": {},
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00",
+          "fetch_status": "access_paused"
         }
       ]
     },
@@ -158,11 +248,20 @@
         {
           "source": "operator",
           "url": "https://www.schilanglauf-hohentauern.at/",
-          "retrieved_at": "2026-12-11T20:57:20.535003+00:00",
+          "retrieved_at": "2026-12-11T20:58:59.768243+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "unavailable",
-          "attempted_at": "2026-12-11T20:57:20.535003+00:00"
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00"
+        },
+        {
+          "source": "bergfex",
+          "url": "https://www.bergfex.at/steiermark/langlaufen/hohentauern/",
+          "retrieved_at": null,
+          "report_at": null,
+          "fields": {},
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00",
+          "fetch_status": "access_paused"
         }
       ]
     },
@@ -172,11 +271,20 @@
         {
           "source": "operator",
           "url": "https://langlaufen.at/regionen/ausseerland-salzkammergut/",
-          "retrieved_at": "2026-12-11T20:57:20.535003+00:00",
+          "retrieved_at": "2026-12-11T20:58:59.768243+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-11T20:57:20.535003+00:00"
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00"
+        },
+        {
+          "source": "bergfex",
+          "url": "https://www.bergfex.at/steiermark/langlaufen/bad-mitterndorf/",
+          "retrieved_at": null,
+          "report_at": null,
+          "fields": {},
+          "attempted_at": "2026-12-11T20:58:59.768243+00:00",
+          "fetch_status": "access_paused"
         }
       ]
     }
