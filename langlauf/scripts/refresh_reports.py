@@ -25,7 +25,7 @@ SOURCES = {
     "tragoess": "https://tragoess-gruenersee.at/",
     "thal": "https://www.graz.at/cms/beitrag/10362515/8106444/Langlaufen_auf_der_Loipe_Thal.html",
     "trofaiach": "https://www.trofaiach.gv.at/sites/langlaufen",
-    "eisenerz": "https://www.erzbergarena.at/sportstatten/loipen-langlaufschule/",
+    "eisenerz": "https://www.erzbergarena.at/sportstatten/",
     "seefeld": "https://www.seefeld.com/de/loipenbericht.html",
     "niederthai": "https://www.oetztal.com/de/aktivitaeten/winter/langlaufen",
     "hohentauern": "https://www.schilanglauf-hohentauern.at/",
@@ -81,6 +81,12 @@ def parse(html, area, now):
         # Site labels a single general snow depth, not necessarily at the trail.
         m=re.search(r"Schneehöhe\s*:?\s*(\d{1,3}(?:[,.]\d+)?)\s*cm\b",t,re.I)
         if m and decimal(m[1])<=500: f["snow_cm"]=decimal(m[1])
+    if area=="eisenerz":
+        # Explicit winter trail statement in the operator's status box,
+        # not the summer roller-ski status or the advertised network length.
+        m=re.search(r"STATUS\s+LOIPEN\s*/\s*ROLLERSTRECKE\s+geöffnet\s+(\d{1,2}(?:[,.]\d+)?)\s*km\s+Skating\s+und\s+(\d{1,2}(?:[,.]\d+)?)\s*km\s+Klassisch\s+Kunstschneeloipe[^.]{0,150}\bpräpariert\b",t,re.I)
+        if m:
+            f.update(skating_km=decimal(m[1]),classic_km=decimal(m[2]),status="open")
     if area=="ramsau":
         m=re.search(r"\bRamsau am Dachstein\s+(\d{1,2})\s*/\s*(\d{1,2})\s*Details\b",t,re.I)
         if m and 0<=int(m[1])<=int(m[2])<=99 and int(m[2])>0:
@@ -141,7 +147,9 @@ def selftest():
     assert parse("<p>Ramsau am Dachstein 99 / 25 Details</p>","ramsau",now)[0]=={}
     assert parse("<p>LANGLAUF-LOIPE: geschlossen</p>","tragoess",now)[0]=={"status":"closed"}
     assert parse("<p>LANGLAUF-LOIPE: bei genügend Schnee geöffnet</p>","tragoess",now)[0]=={}
-    print("11 parser tests passed")
+    assert parse("<p>STATUS LOIPEN / ROLLERSTRECKE geöffnet 2 km Skating und 1 km Klassisch Kunstschneeloipe im Bereich des Biathlonstadions präpariert.</p>","eisenerz",now)[0]=={"skating_km":2.0,"classic_km":1.0,"status":"open"}
+    assert parse("<p>STATUS LOIPEN / ROLLERSTRECKE geöffnet Skirollerstrecke und Biathlonanlage geöffnet</p>","eisenerz",now)[0]=={}
+    print("13 parser tests passed")
 if __name__=="__main__":
     selftest()
     if "--test" not in sys.argv:
