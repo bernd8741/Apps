@@ -22,3 +22,13 @@ Private hobby project with a publicly accessible, static test interface. No pers
 5. Split stable modules and document reproducible workflows for a future skill.
 
 No full live browser or automated test has yet been confirmed for this online version. Existing Scullking files are untouched.
+
+## v0.8 scheduled operator feed
+- `scripts/refresh_reports.py`: dependency-free importer, checks robots.txt, rejects challenge pages and unexpected redirect hosts, extracts only explicitly labelled factual values.
+- `data/reports.json`: public feed with per-source retrieval and report timestamps, unknowns preserved.
+- `.github/workflows/langlauf-reports.yml` at repository root: runs at 06:17, 12:17, 18:17 UTC; supports manual workflow dispatch. Embedded seven parser assertions run before fetch. First successful live execution has not yet been verified.
+- Frontend reads the raw repository JSON on opening and on refresh (scheduled commits may not trigger a Pages rebuild).
+- Source publication dates and retrieval dates are separate. Missing dates do not imply freshness. Site snow depth is not necessarily measured at the trail.
+- Bergfex remains linked and supported by local JSON import; no automated Bergfex download is enabled because reuse terms are unresolved.
+- The strict parser currently supports explicit aggregate kilometres and Teichalm's general snow-depth label; Orthofer's per-trail table needs a validated adapter, and Hebalm's operator points to Bergfex. No inferred totals or invented statuses.
+- No live browser check or test execution has been confirmed for v0.8.
