@@ -1,6 +1,11 @@
 name: Loipenradar reports
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'langlauf/scripts/**'
+      - '.github/workflows/langlauf-reports.yml'
   schedule:
     - cron: '17 6,12,18 * * *'
 permissions:
@@ -11,7 +16,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - name: Fetch and validate reports
