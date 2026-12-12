@@ -3,7 +3,7 @@ const ids=['teichalm','badmitterndorf','ramsau','hebalm','seefeld','joglland','h
 (async()=>{const b=await chromium.launch({headless:true});const p=await b.newPage({viewport:{width:1366,height:900}});
 const errors=[];p.on('pageerror',e=>errors.push(String(e)));
 await p.goto('https://bernd8741.github.io/Apps/langlauf/?widgetcheck='+Date.now(),{waitUntil:'domcontentloaded',timeout:45000});
-await p.waitForFunction(()=>document.querySelector('header')?.innerText.includes('v1.8'),{},{timeout:75000});
+await p.waitForFunction(()=>document.querySelector('header')?.innerText.includes('v1.9'),{},{timeout:75000});
 await p.waitForFunction(()=>Object.keys(officialWidgets).length===8,{},{timeout:45000});
 console.log('PAGES VERSION '+await p.locator('header').innerText());
 for(const id of ids){
@@ -38,5 +38,23 @@ console.log('PASS 8 live embedded widgets, source attribution, area switching, m
  }
  await p.setViewportSize({width:1366,height:900});await p.locator('#skating').click();await p.waitForFunction(()=>!!document.querySelector('#sort option[value=longest]'),{},{timeout:20000});await p.locator('#sort').selectOption('longest');
  const expected=await p.evaluate(()=>areas.filter(a=>!a.closedPermanent&&Number.isFinite(report(a).longest)).sort((a,b)=>report(b).longest-report(a).longest)[0]?.id);assert.ok(expected);assert.equal(await p.locator('#rank .area').first().getAttribute('data-id'),expected);
+ await p.waitForFunction(()=>!!window.L&&!!map&&!!state.weather.teichalm?.daily?.time,{},{timeout:35000});
+ await p.evaluate(()=>{map.setView([47.34985,15.46138],15,{animate:false});draw()});
+ // Select the real marker by its exact title; collision-free labels can be hidden.
+ const marker=p.locator('#map .leaflet-marker-icon[title="Teichalm"]');
+ await marker.waitFor({state:'visible',timeout:15000});
+ await marker.click();
+ await p.waitForSelector('.map-quick .quick-weather');
+ const weather=await p.evaluate(()=>{const a=areas.find(x=>x.id==='teichalm'),i=todayWeatherIndex(a),c=i>=0?wx(a,'weather_code',i):null;return {c,icon:iconWeather(c)[0]}});
+ assert.notEqual(weather.c,null);
+ assert.equal(await p.locator('.map-quick .quick-weather-icon').innerText(),weather.icon);
+ assert.equal(await p.locator('.map-quick .quick-weather').getAttribute('data-weather-code'),String(weather.c));
+ assert.match(await p.locator('.map-quick').innerText(),/Heute · Prognose/);
+ console.log('PASS LIVE MAP WEATHER: '+weather.c+' '+weather.icon+' in actual Teichalm marker popup');
+ await p.locator('#fullMap').click();
+ await p.evaluate(()=>{map.setView([47.34985,15.46138],15,{animate:false});draw()});
+ await marker.click();
+ assert.equal(await p.locator('.map-quick .quick-weather-icon').innerText(),weather.icon);
+ console.log('PASS LIVE FULLSCREEN WEATHER POPUP');
  assert.deepEqual(errors,[]);
  console.log('PASS live trail tables: '+checked+' actual source entries; style filtering, unknown distances and longest-route ranking.');await b.close()})().catch(e=>{console.error(e);process.exit(1)});
