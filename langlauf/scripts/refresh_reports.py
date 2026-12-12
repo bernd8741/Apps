@@ -30,7 +30,7 @@ SOURCES = {
     "seefeld": "https://www.seefeld.com/de/loipenbericht.html",
     "niederthai": "https://www.oetztal.com/de/live-infos/status?card=crosscountryski",
     "hohentauern": "https://www.schilanglauf-hohentauern.at/",
-    "badmitterndorf": "https://langlaufen.at/regionen/ausseerland-salzkammergut/",
+    "badmitterndorf": "https://sdds4.intermaps.com/skigebietsmanager_template/Default.aspx?lang=de&region_id=1011",
 }
 class Text(HTMLParser):
     def __init__(self):
@@ -66,7 +66,44 @@ def allowed(url):
 def decimal(v):
     return float(v.replace(",","."))
 
+def parse_tauplitz(html, now):
+    """Parse only the official report's cross-country entries and its own status legend."""
+    t=text_of(html)
+    if not re.search(r"\bDie Tauplitz Bergbahnen\b",t,re.I):return {},None
+    start=re.search(r'<td\b[^>]*class="td_caption_v2"[^>]*>\s*Langlaufloipen\s*</td>',html,re.I)
+    end=re.search(r'<td\b[^>]*class="td_caption_v2"[^>]*>\s*Legende\s*</td>',html,re.I)
+    if not start or not end or start.end()>=end.start():return {},None
+    def rows(fragment):
+        for table in re.finditer(r'<table\b[^>]*class="tab_object_2_cols"[^>]*>(.*?)</table>',fragment,re.I|re.S):
+            part=table[1]
+            icon=re.search(r'<img\b[^>]*src="[^"]*/status_icon_set_\d+/(\d+)\.png"',part,re.I)
+            name=re.search(r'<td\b[^>]*class="td_icon_text_v3"[^>]*>(.*?)</td>',part,re.I|re.S)
+            if name:
+                yield text_of(name[1]).strip(),icon[1] if icon else None
+    legend={name.lower():icon for name,icon in rows(html[end.end():]) if name.lower() in ("offen","geschlossen")}
+    if len(legend)!=2 or not all(legend.values()) or len(set(legend.values()))!=2:return {},None
+    entries={}
+    for name,icon in rows(html[start.end():end.start()]):
+        if not name or re.search(r"\bnew object\b|^test\b|^dummy\b",name,re.I):continue
+        if not re.search(r"loipe|verbindung",name,re.I):return {},None
+        if name in entries or icon not in legend.values():return {},None
+        entries[name]=icon
+    if not entries or len(entries)>100:return {},None
+    opened=sum(icon==legend["offen"] for icon in entries.values())
+    f={"open_count":opened,"total_count":len(entries),"count_kind":"listed_entries"}
+    # Report time belongs to this provider's report, not a grooming event.
+    stamp=None
+    m=re.search(r'<b\b[^>]*class="last_update_2"[^>]*>\s*(\d{1,2})\s+([A-Za-zÄÖÜäöü]+)\s+(20\d{2})\s+(\d{1,2}):(\d{2}):(\d{2})',html,re.I)
+    months={n:i for i,n in enumerate("januar februar märz april mai juni juli august september oktober november dezember".split(),1)}
+    if m:
+        try:
+            d=dt.datetime(int(m[3]),months[m[2].lower()],int(m[1]),int(m[4]),int(m[5]),int(m[6]),tzinfo=ZoneInfo("Europe/Vienna"))
+            if d<=dt.datetime.fromisoformat(now)+dt.timedelta(minutes=5):stamp=d.isoformat()
+        except (ValueError,KeyError):pass
+    return f,stamp
+
 def parse(html, area, now):
+    if area=='badmitterndorf':return parse_tauplitz(html,now)
     t=text_of(html)
     if re.search(r"just a moment|verify you are human|access denied|one moment, please",t,re.I):
         raise ValueError("challenge page")
@@ -186,7 +223,16 @@ def selftest():
     assert parse("<p>LANGLAUF-LOIPE: Aufgrund der Wetterlage muss der geplante Loipenstart leider verschoben werden.</p>","tragoess",now)[0]=={"status":"closed"}
     assert parse("<p>Schneebericht Region Seefeld 3 cm Schneehöhe Berg 0 cm Schneehöhe Tal 0 cm Neuschnee 19.11.2026 Letzter Schneefall</p>","seefeld",now)[0]=={"snow_mountain_cm":3.0,"snow_valley_cm":0.0}
     assert parse("<p>Region Umhausen - Niederthai Menü Mehr erfahren Region Umhausen - Niederthai 6 / 14,3 km Langlaufloipen geöffnet Mehr erfahren</p>","niederthai",now)[0]["combined_km"]==6
-    print("20 operator parser tests passed")
+    def row(name,icon):
+        return f'<table class="tab_object_2_cols"><tr><td><img src="https://sdds4.intermaps.com/icons/status_icon_set_6/{icon}.png" </td><td class="td_icon_text_v3">{name}</td></tr></table>'
+    cap=lambda name:f'<td class="td_caption_v2">{name}</td>'
+    report='<p>Die Tauplitz Bergbahnen GmbH</p><b class="last_update_2">11 Dezember 2026 9:15:00</b>'+cap("Lifte")+row("Skilift","169")+cap("Langlaufloipen")+row("Loipe A","169")+row("Loipe B","94")+row("new object by Tauplitz","94")+cap("Legende")+row("offen","169")+row("geschlossen","94")
+    f,t=parse(report,"badmitterndorf",now)
+    assert f=={"open_count":1,"total_count":2,"count_kind":"listed_entries"} and t.startswith("2026-12-11T09:15")
+    assert parse(report.replace(row("Loipe A","169"),row("Loipe A","999")),"badmitterndorf",now)[0]=={}
+    assert parse(report.replace(cap("Langlaufloipen"),cap("Pisten")),"badmitterndorf",now)[0]=={}
+    assert parse(report.replace(row("Loipe A","169"),row("Loipe A","94")),"badmitterndorf",now)[0]["open_count"]==0
+    print("24 operator parser tests passed")
 if __name__=="__main__":
     selftest()
     selftest_bf()
