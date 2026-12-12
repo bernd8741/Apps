@@ -1,39 +1,36 @@
-from urllib.request import urlopen,Request
-from urllib.parse import urlsplit
-from html.parser import HTMLParser
-import re,sys,time
 from pathlib import Path
+import sys,re
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 from refresh_reports import request,allowed,text_of
-pages="https://bernd8741.github.io/Apps/langlauf/"
-for url in (pages+"?diagnostic="+str(int(time.time())),pages+"data/snowonline-widgets.json"):
+sources={
+"ramsau_report":"https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de",
+"ramsau":"https://www.schladming-dachstein.at/de/aktivitaeten/langlaufen/geoeffnete-loipen",
+"joglland":"https://www.orthofer.at/at/natur-bewegen/langlaufen/schneebericht",
+"thal":"https://www.graz.at/cms/beitrag/10362515/8106444/Langlaufen_auf_der_Loipe_Thal.html",
+"seefeld":"https://www.seefeld.com/de/loipenbericht.html",
+"niederthai":"https://www.tirol.at/aktivitaeten/sport/langlaufen/loipen/sonnenplateauloipe-umhausen-niederthai",
+"salzkammergut":"https://www.salzkammergut.at/erleben/winter/langlaufen/loipenberichte-salzkammergut.html",
+"hohentauern":"https://hohentauern.at/",
+"trofaiach":"https://www.trofaiach.gv.at/sites/langlaufen",
+"hebalm":"https://sport.erlebnis-hebalm.at/langlaufen"}
+markers={
+"ramsau_report":["Ramsauer Gletscherloipe","Letzte Aktualisierung","Legende","Nachtloipe"],
+"ramsau":["Nachtloipe","Dachstein Gletscher - Ramsauer Loipe"],
+"joglland":["Dieser zeigt die einzelnen Loipen","<iframe","bergfex","<table"],
+"thal":["Derzeit kein Langlaufbetrieb"],
+"seefeld":["Loipen geöffnet","Loipenstatus","A1 Seekirchl","geöffnete Loipen"],
+"niederthai":["Heute geöffnet","Sonnenplateau","Stil:"],
+"salzkammergut":["Bad Mitterndorf","Tauplitz"],
+"hohentauern":["Langlauf","Loipen"],
+"trofaiach":["Krumpenloipe"],
+"hebalm":["LOIPENBERICHT"]}
+for key,url in sources.items():
  try:
-  with urlopen(Request(url,headers={"Cache-Control":"no-cache","User-Agent":"Loipenradar deployment test"}),timeout=15) as r:
-   b=r.read(1000000).decode(errors="replace")
-   print("PAGES",r.status,r.geturl(),re.findall(r"v1\.\d+[^<]{0,40}",b)[:3],"widgets:",'snowonline-widgets' in b or '"widgets"' in b)
- except Exception as e:print("PAGES",type(e).__name__,str(e))
-for key,url,patterns in [
- ("joglland","https://www.orthofer.at/at/natur-bewegen/langlaufen/schneebericht",[r"Sport.Loipe",r"Schneebericht der Loipen"]),
- ("niederthai","https://www.oetztal.com/de/live-infos/loipenstatus",[r"Horlachtalloipe",r"Region Umhausen\s*[-–]\s*Niederthai"]),
- ("niederthai_summary","https://www.oetztal.com/de/live-infos/status?card=crosscountryski",[r"Langlaufloipen geöffnet"]),
- ("badmitterndorf","https://www.ausseerland.at/loipenbericht",[r"Loipenbericht",r"Tauplitzalm"]),
- ("ramsau","https://www.schladming-dachstein.at/de/aktivitaeten/langlaufen/geoeffnete-loipen",[r"Ramsau am Dachstein\s+\d+\s*/",r"Skating"]),
- ]:
- try:
-  if not allowed(url):print(key,"not allowed");continue
-  html=request(url);t=text_of(html)
-  print("SOURCE",key,"length",len(html))
-  for pat in patterns:
-   for m in list(re.finditer(pat,t,re.I))[-3:]:print("CONTEXT",key,repr(t[max(0,m.start()-120):m.end()+350]))
-  print("IFRAMES",key,re.findall(r'<iframe[^>]+src=["\x27]([^"\x27]+)',html,re.I)[:8])
- except Exception as e:print("SOURCE",key,type(e).__name__,str(e)[:200])
-
-url="https://sdds4.intermaps.com/skigebietsmanager_template/Default.aspx?lang=de&region_id=1011"
-try:
- if allowed(url):
-  h=request(url)
-  for marker in ("Langlaufloipen","Freibergloipe","Legende","Letzte Aktualisierung"):
-   m=re.search(marker,h,re.I)
-   if m:print("TAUPLITZ_HTML",marker,repr(h[max(0,m.start()-350):m.end()+3500]))
- else:print("TAUPLITZ robots disallows")
-except Exception as e:print("TAUPLITZ",type(e).__name__,str(e))
+  if not allowed(url):print("BLOCK",key);continue
+  h=request(url);t=text_of(h);print("SOURCE",key,len(h))
+  for marker in markers[key]:
+   for m in list(re.finditer(re.escape(marker),h,re.I))[-2:]:
+    print("HTML",key,marker,repr(h[max(0,m.start()-450):m.end()+1800]))
+   for m in list(re.finditer(re.escape(marker),t,re.I))[-1:]:
+    print("TEXT",key,marker,repr(t[max(0,m.start()-100):m.end()+500]))
+ except Exception as e:print("FAIL",key,type(e).__name__,str(e))
