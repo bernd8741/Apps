@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
  const p=await b.newPage({viewport:{width:1366,height:900}});
  const errors=[];p.on('pageerror',e=>errors.push(String(e)));
  await p.goto('https://bernd8741.github.io/Apps/langlauf/?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:45000});
- await p.waitForFunction(()=>document.querySelector('header')?.innerText.includes('v1.5'),{},{timeout:20000});
+ await p.waitForFunction(()=>document.querySelector('header')?.innerText.includes('v1.6'),{},{timeout:20000});
  console.log('PAGES: '+await p.locator('header').innerText());
 
  
