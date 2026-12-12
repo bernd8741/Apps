@@ -195,6 +195,30 @@ def parse(html, area, now):
                 f["status"]="closed" if decimal(m[1])==0 else "partial" if decimal(m[1])<decimal(m[2]) else "open"
                 break
     if area=="seefeld":
+        # The report groups regular routes by region. Exclude practice areas,
+        # night-loop duplicates, accessible-route duplicates and long round tours
+        # from any inferred distance. The count is explicitly a count of rows.
+        groups=[
+            ("Seefeld","Leutasch"),
+            ("Leutasch","Mösern - Buchen - Scharnitz - Reith"),
+            ("Mösern - Buchen - Scharnitz - Reith","Übungsgelände"),
+        ]
+        regions=[]
+        for start,end in groups:
+            m=re.search(re.escape(start)+r"\s+Status Titel Typ Schwierigkeit Länge\s+(.+?)\s+(\d+)\s+von\s+(\d+)\s+Anlagen geöffnet\s+Legende:\s+.*?(?="+re.escape(end)+r"\s+Status Titel Typ Schwierigkeit Länge)",t,re.I)
+            if not m:continue
+            entries=[]
+            for row in re.finditer(r"(Geöffnet|Geschlossen|Teilgeöffnet)\s+(.+?)\s+(Leicht|Mittel|Schwer)\s+(\d+(?:[,.]\d+)?)\s*(km|m)\s*/\s*(\d+(?:[,.]\d+)?)\s*(km|m)",m[1],re.I):
+                def km(v,u):return decimal(v)/(1000 if u.lower()=="m" else 1)
+                a,b=km(row[4],row[5]),km(row[6],row[7])
+                if not 0<=a<=b<=100 or b==0:continue
+                entries.append({"name":row[2],"status":row[1].lower(),"open_km":a,"total_km":b,"condition":"","skating":None,"classic":None})
+            if len(entries)==int(m[3]) and sum(e["status"] in ("geöffnet","teilgeöffnet") for e in entries)==int(m[2]):
+                regions.append((int(m[2]),int(m[3]),entries))
+        if len(regions)==3:
+            entries=[e for _,_,rs in regions for e in rs]
+            if len({e["name"] for e in entries})==len(entries):
+                f.update(open_count=sum(a for a,_,_ in regions),total_count=sum(b for _,b,_ in regions),count_kind="listed_entries",trail_entries=entries)
         # The region's snow report labels its current values immediately
         # before the individual trail sections. Do not treat snowfall date as
         # the report date, nor treat snow at altitude as trail snow.
@@ -319,7 +343,11 @@ def selftest():
     assert f["open_count"]==1 and f["total_count"]==2 and f["skating_longest_open_km"]==5 and "skating_km" not in f
     assert parse(report,"ramsau_detail",now)[0]=={}
     assert parse(report.replace("geschlossen","unbekannt"),"dachstein_detail",now)[0]=={}
-    print("29 operator parser tests passed")
+    sample="<p>Seefeld Status Titel Typ Schwierigkeit Länge Geöffnet A1 - Loipe Leicht 3,10 km / 3,10 km 1 von 1 Anlagen geöffnet Legende: Geöffnet Klassisch Skating Leutasch Status Titel Typ Schwierigkeit Länge Teilgeöffnet A2 - Loipe Mittel 500 m / 2 km 1 von 1 Anlagen geöffnet Legende: Geöffnet Klassisch Skating Mösern - Buchen - Scharnitz - Reith Status Titel Typ Schwierigkeit Länge Geschlossen B6 - Loipe Schwer 0 m / 500 m 0 von 1 Anlagen geöffnet Legende: Geschlossen Klassisch Skating Übungsgelände Status Titel Typ Schwierigkeit Länge</p>"
+    f,_=parse(sample,"seefeld",now)
+    assert f["open_count"]==2 and f["total_count"]==3 and f["trail_entries"][1]["open_km"]==0.5 and f["trail_entries"][0]["skating"] is None
+    assert "trail_entries" not in parse(sample.replace("1 von 1 Anlagen geöffnet","2 von 1 Anlagen geöffnet",1),"seefeld",now)[0]
+    print("31 operator parser tests passed")
 if __name__=="__main__":
     selftest()
     selftest_bf()
