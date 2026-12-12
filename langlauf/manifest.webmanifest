@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Loipenradar",
+  "short_name": "Loipenradar",
+  "description": "Loipenberichte, Wetter und Anfahrt für 14 Langlaufgebiete.",
+  "lang": "de-AT",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#153b50",
+  "theme_color": "#153b50",
+  "icons": [
+    {
+      "src": "./icons/berg-loipe-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/berg-loipe-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    }
+  ]
+}

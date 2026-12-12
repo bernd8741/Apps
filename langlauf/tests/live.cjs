@@ -4,8 +4,18 @@ const assert=require('node:assert/strict');
  const b=await chromium.launch({headless:true}),p=await b.newPage({viewport:{width:1366,height:900}});
  const errors=[];p.on('pageerror',e=>errors.push(String(e)));
  await p.goto('https://bernd8741.github.io/Apps/langlauf/?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:45000});
- await p.waitForFunction(()=>document.querySelector('header')?.innerText.includes('v2.1')&&!!document.querySelector('#appNav'),{},{timeout:75000});
+ await p.waitForFunction(()=>document.querySelector('header')?.innerText.includes('v2.1')&&!!document.querySelector('#appNav')&&!!document.querySelector('header .brand-icon'),{},{timeout:75000});
  console.log('PAGES: '+await p.locator('header').innerText());
+ await p.waitForFunction(()=>document.querySelector('header .brand-icon')?.naturalWidth===512);
+ const branding=await p.evaluate(async()=>{
+  const link=document.querySelector('link[rel="manifest"]'), m=await (await fetch(link.href,{cache:'no-store'})).json();
+  const dims=await Promise.all(m.icons.map(i=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve([img.naturalWidth,img.naturalHeight]);img.onerror=reject;img.src=new URL(i.src,link.href).href})));
+  const reg=await Promise.race([navigator.serviceWorker.ready,new Promise(resolve=>setTimeout(()=>resolve(null),10000))]);
+  return {name:m.name,display:m.display,start:m.start_url,scope:m.scope,dims,active:!!reg?.active,workerScope:reg?.scope,touch:!!document.querySelector('link[rel="apple-touch-icon"]'),favicon:!!document.querySelector('link[rel="icon"]')};
+ });
+ assert.equal(branding.name,'Loipenradar');assert.equal(branding.display,'standalone');assert.equal(branding.start,'./');assert.equal(branding.scope,'./');assert.deepEqual(branding.dims,[[192,192],[512,512]]);assert.ok(branding.active&&branding.workerScope.endsWith('/langlauf/'));assert.ok(branding.touch&&branding.favicon);
+ console.log('PASS: Berg & Loipe logo, both icon files, standalone manifest, scoped service worker and favicon/touch icon.');
+
  const nav=async view=>p.locator('#appNav [data-view="'+view+'"]').click();
  const select=async id=>{await nav('rank');await p.locator('#rank [data-id="'+id+'"]').click();await p.locator('#sheetExpand').click();};
  assert.equal(await p.locator('#sheet').isVisible(),false);assert.equal(await p.locator('#appNav button').count(),4);

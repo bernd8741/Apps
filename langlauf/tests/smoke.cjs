@@ -14,6 +14,16 @@ const assert=require('node:assert/strict');
  // Make the fallback deterministic even if an external CDN is down.
  await page.route('https://unpkg.com/**',r=>r.abort());
  await page.goto('http://127.0.0.1:8765/langlauf/');
+ await page.waitForFunction(()=>document.querySelector('header .brand-icon')?.naturalWidth===512);
+ const branding=await page.evaluate(async()=>{
+  const link=document.querySelector('link[rel="manifest"]'), m=await (await fetch(link.href,{cache:'no-store'})).json();
+  const dims=await Promise.all(m.icons.map(i=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve([img.naturalWidth,img.naturalHeight]);img.onerror=reject;img.src=new URL(i.src,link.href).href})));
+  const reg=await Promise.race([navigator.serviceWorker.ready,new Promise(resolve=>setTimeout(()=>resolve(null),10000))]);
+  return {name:m.name,display:m.display,start:m.start_url,scope:m.scope,dims,active:!!reg?.active,workerScope:reg?.scope,touch:!!document.querySelector('link[rel="apple-touch-icon"]'),favicon:!!document.querySelector('link[rel="icon"]')};
+ });
+ assert.equal(branding.name,'Loipenradar');assert.equal(branding.display,'standalone');assert.equal(branding.start,'./');assert.equal(branding.scope,'./');assert.deepEqual(branding.dims,[[192,192],[512,512]]);assert.ok(branding.active&&branding.workerScope.endsWith('/langlauf/'));assert.ok(branding.touch&&branding.favicon);
+ console.log('PASS: Berg & Loipe logo, both icon files, standalone manifest, scoped service worker and favicon/touch icon.');
+
  await page.waitForSelector('.weathercard',{state:'attached'});
  await page.waitForFunction(()=>document.querySelector('#reportFeed').textContent.includes('Importversuch'));
  const nav=async view=>page.locator('#appNav [data-view="'+view+'"]').click();
