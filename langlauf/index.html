@@ -124,7 +124,7 @@ function updateOfficialWidget(a){
  const code=officialWidgets[a.id],panel=$('snowOnlinePanel');
  if(!code){panel.hidden=true;widgetSelected=null;$('snowOnlineEmbed').replaceChildren();return;}
  panel.hidden=false;$('snowOnlineTitle').textContent='SnowOnline · '+a.name;
- $('snowOnlineNote').textContent='Original-Widget des Anbieters; Angaben werden nicht in die Rangliste übernommen. Gebietsgrenzen können abweichen.';
+ $('snowOnlineNote').textContent='Original-Widget des Anbieters; Angaben werden nicht in die Rangliste übernommen. '+(a.id==='joglland'?'Achtung: SnowOnline berichtet über die größere Region Joglland-Hauereck, nicht ausschließlich die Jogllandloipe.':a.id==='teichalm'?'Berichtsregion Teichalm–Sommeralm.':'Gebietsgrenzen können abweichen.');
  if(widgetSelected===a.id)return;widgetSelected=a.id;
  $('snowOnlineEmbed').innerHTML=code;
 }
