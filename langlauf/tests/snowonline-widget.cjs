@@ -3,7 +3,7 @@ const ids=['teichalm','badmitterndorf','ramsau','hebalm','seefeld','joglland','h
 (async()=>{const b=await chromium.launch({headless:true});const p=await b.newPage({viewport:{width:1366,height:900}});
 const errors=[];p.on('pageerror',e=>errors.push(String(e)));
 await p.goto('https://bernd8741.github.io/Apps/langlauf/?widgetcheck='+Date.now(),{waitUntil:'domcontentloaded',timeout:45000});
-await p.waitForFunction(()=>document.querySelector('header')?.innerText.includes('v1.6'),{},{timeout:75000});
+await p.waitForFunction(()=>document.querySelector('header')?.innerText.includes('v1.7'),{},{timeout:75000});
 await p.waitForFunction(()=>Object.keys(officialWidgets).length===8,{},{timeout:45000});
 console.log('PAGES VERSION '+await p.locator('header').innerText());
 for(const id of ids){
