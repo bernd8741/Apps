@@ -54,7 +54,20 @@ console.log('PASS 8 live embedded widgets, source attribution, area switching, m
  await p.locator('#fullMap').click();
  await p.evaluate(()=>{map.setView([47.34985,15.46138],15,{animate:false});draw()});
  await marker.click();
+ await p.waitForFunction(()=>document.querySelectorAll('.map-quick .quick-weather-icon').length===1,{},{timeout:10000});
  assert.equal(await p.locator('.map-quick .quick-weather-icon').innerText(),weather.icon);
  console.log('PASS LIVE FULLSCREEN WEATHER POPUP');
+ await p.locator('#fullMap').click();
+ await p.locator('#rank [data-id="hohentauern"]').click();
+ const scope=await p.evaluate(()=>report(areas.find(a=>a.id==='hohentauern')));
+ assert.equal(scope.km,null);assert.ok(scope.scoped.length>0);
+ assert.match(await p.locator('#detail').innerText(),/einzelne Tour laut steiermark.com, kein Gesamtgebiet/);
+ console.log('PASS LIVE Hohentauern scoped tour status, no false overall kilometres');
+ await p.locator('#rank [data-id="joglland"]').click();
+ assert.match(await p.locator('#detail').innerText(),/Bergfex-Momentaufnahme · nicht live bestätigt/);
+ assert.equal(await p.evaluate(()=>report(areas.find(a=>a.id==='joglland')).km),19.7);
+ assert.match(await p.locator('#detail').innerText(),/Original-Meldedatum nicht sicher bestimmbar/);
+ console.log('PASS LIVE Joglland historical snapshot clearly marked, not live');
+
  assert.deepEqual(errors,[]);
  console.log('PASS live trail tables: '+checked+' actual source entries; style filtering, unknown distances and longest-route ranking.');await b.close()})().catch(e=>{console.error(e);process.exit(1)});
