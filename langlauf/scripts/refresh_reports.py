@@ -36,6 +36,7 @@ EXTRA_SOURCES = [
     ("ramsau","https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de","ramsau_detail"),
     ("dachstein","https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de","dachstein_detail"),
     ("niederthai","https://www.tirol.at/aktivitaeten/sport/langlaufen/loipen?listpos=1&regions%5B0%5D%5B0%5D=14","niederthai_list"),
+    ("hebalm","https://www.kluglifte.at/","hebalm_klug"),
 ]
 class Text(HTMLParser):
     def __init__(self):
@@ -187,13 +188,16 @@ def parse(html, area, now):
         try:
             stamp=dt.datetime(int(d[3]),int(d[2]),int(d[1]),tzinfo=ZoneInfo("Europe/Vienna")).isoformat()
         except ValueError: pass
+    if area=="hebalm_klug":
+        m=re.search(r"Lifte:\s*(?:geschlossen|geöffnet|offen)\s*\|\s*Loipe:\s*(geschlossen|geöffnet|offen)\s*\|\s*Gipfl-Hitt",t,re.I)
+        if m:f.update(local_status="closed" if m[1].lower()=="geschlossen" else "open",local_scope="Kluglifte Hebalm – eigene Betriebsmeldung, nicht das gesamte Langlaufzentrum")
     if area=="trofaiach":
         # Parse only the latest full dated diary entry, not older teasers.
         m=re.search(r"(\d{1,2})\.\s*(Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|\d{1,2}\.)\s*(20\d{2})\s*,?\s*(\d{1,2}):(\d{2})\s*(?:Uhr)?\s*(?:\.{3})?\s*Liebe Langlauffreunde!?\s*(.{0,1500}?)(?=Impressum|Datenschutz|Weiterlesen|$)",t,re.I)
         if m:
             body=m[6]
             # Do not let a subsequent news entry determine this entry's status.
-            if re.search(r"Loipe\s+(?:ist\s+)?(?:leider\s+)?noch nicht in Betrieb|Öffnung der Loipe\s+(?:ist\s+)?(?:somit\s+)?(?:noch\s+)?(?:nicht möglich|nicht möglich geworden)|Loipe\s+(?:ist\s+)?(?:derzeit\s+)?geschlossen",body,re.I):
+            if re.search(r"Loipe\s+(?:ist\s+)?(?:leider\s+)?noch nicht in Betrieb|Öffnung der Loipe\s+(?:ist\s+)?(?:somit\s+)?(?:noch\s+)?(?:nicht möglich|nicht möglich geworden|wieder weiter nach hinten gerückt)|Loipe\s+(?:ist\s+)?(?:derzeit\s+)?geschlossen",body,re.I):
                 f["status"]="closed"
             elif re.search(r"Loipe\s+(?:ist\s+)?(?:ab heute\s+)?(?:wieder\s+)?(?:in Betrieb|geöffnet)\b",body,re.I) and not re.search(r"\bnicht\b.{0,25}\b(?:in Betrieb|geöffnet)\b",body,re.I):
                 f["status"]="open"
@@ -417,7 +421,12 @@ def selftest():
     f=parse_niederthai_pages(["<p>Biathlon Loipe - Umhausen-Niederthai Öffnungszeiten: Geöffnet Schwierigkeit: mittelschwierig Länge: 1,1 km Dauer: 0:15 h Höhenmeter bergauf: 14 m : Stil: klassisch Zur Loipe</p>"])
     assert f["open_count"]==1 and f["trail_entries"][0]["open_km"] is None and f["trail_entries"][0]["skating"] is None
     assert parse_niederthai_pages(["<p>Loipe Ochsengarten Öffnungszeiten: Geöffnet Schwierigkeit: schwierig Länge: 4,9 km Dauer: 1:00 h Höhenmeter bergauf: 87 m : Stil: klassisch</p>"])=={}
-    print("35 operator parser tests passed")
+    f,d=parse("<h1>11. Dezember 2026, 07:30 Uhr</h1><p>Liebe Langlauffreunde! Leider ist die Öffnung der Loipe somit wieder weiter nach hinten gerückt!</p>","trofaiach",now)
+    assert f=={"status":"closed"} and d.startswith("2026-12-11")
+    f,_=parse("<p>Lifte: geschlossen | Loipe: geschlossen | Gipfl-Hitt'n: geschlossen</p>","hebalm_klug",now)
+    assert f["local_status"]=="closed" and "status" not in f
+    assert parse("<p>Lifte: geschlossen | Gipfl-Hitt'n: geschlossen</p>","hebalm_klug",now)[0]=={}
+    print("38 operator parser tests passed")
 if __name__=="__main__":
     selftest()
     selftest_bf()
