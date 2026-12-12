@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-12T07:25:31.523304+00:00",
+  "updated_at": "2026-12-12T07:27:44.267760+00:00",
   "areas": [
     {
       "id": "teichalm",
@@ -8,13 +8,13 @@
         {
           "source": "operator",
           "url": "https://www.teichalmlifte.at/",
-          "retrieved_at": "2026-12-12T07:25:31.523304+00:00",
+          "retrieved_at": "2026-12-12T07:27:44.267760+00:00",
           "report_at": null,
           "fields": {
             "snow_cm": 10.0
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00"
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00"
         },
         {
           "source": "bergfex",
@@ -22,7 +22,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00",
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -33,11 +33,11 @@
         {
           "source": "operator",
           "url": "https://www.orthofer.at/at/natur-bewegen/langlaufen/schneebericht",
-          "retrieved_at": "2026-12-12T07:25:31.523304+00:00",
+          "retrieved_at": "2026-12-12T07:27:44.267760+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00"
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00"
         },
         {
           "source": "bergfex",
@@ -45,7 +45,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00",
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -56,11 +56,11 @@
         {
           "source": "operator",
           "url": "https://sport.erlebnis-hebalm.at/langlaufen",
-          "retrieved_at": "2026-12-12T07:25:31.523304+00:00",
+          "retrieved_at": "2026-12-12T07:27:44.267760+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00"
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00"
         },
         {
           "source": "bergfex",
@@ -68,7 +68,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00",
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -79,7 +79,7 @@
         {
           "source": "operator",
           "url": "https://www.schladming-dachstein.at/de/aktivitaeten/langlaufen/geoeffnete-loipen",
-          "retrieved_at": "2026-12-12T07:25:31.523304+00:00",
+          "retrieved_at": "2026-12-12T07:27:44.267760+00:00",
           "report_at": null,
           "fields": {
             "open_count": 4,
@@ -87,7 +87,7 @@
             "status": "partial"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00"
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00"
         },
         {
           "source": "bergfex",
@@ -95,7 +95,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00",
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -106,11 +106,13 @@
         {
           "source": "operator",
           "url": "https://tragoess-gruenersee.at/",
-          "retrieved_at": "2026-12-12T07:25:31.523304+00:00",
+          "retrieved_at": "2026-12-12T07:27:44.267760+00:00",
           "report_at": null,
-          "fields": {},
-          "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00"
+          "fields": {
+            "status": "closed"
+          },
+          "fetch_status": "ok",
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00"
         },
         {
           "source": "bergfex",
@@ -118,7 +120,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00",
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -129,11 +131,11 @@
         {
           "source": "operator",
           "url": "https://www.graz.at/cms/beitrag/10362515/8106444/Langlaufen_auf_der_Loipe_Thal.html",
-          "retrieved_at": "2026-12-12T07:25:31.523304+00:00",
+          "retrieved_at": "2026-12-12T07:27:44.267760+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00"
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00"
         },
         {
           "source": "bergfex",
@@ -141,7 +143,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00",
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -152,11 +154,11 @@
         {
           "source": "operator",
           "url": "https://www.trofaiach.gv.at/sites/langlaufen",
-          "retrieved_at": "2026-12-12T07:25:31.523304+00:00",
+          "retrieved_at": "2026-12-12T07:27:44.267760+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00"
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00"
         },
         {
           "source": "bergfex",
@@ -164,7 +166,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00",
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -175,7 +177,7 @@
         {
           "source": "operator",
           "url": "https://www.erzbergarena.at/sportstatten/",
-          "retrieved_at": "2026-12-12T07:25:31.523304+00:00",
+          "retrieved_at": "2026-12-12T07:27:44.267760+00:00",
           "report_at": null,
           "fields": {
             "skating_km": 2.0,
@@ -183,7 +185,7 @@
             "status": "open"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00"
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00"
         },
         {
           "source": "bergfex",
@@ -191,7 +193,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00",
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -202,11 +204,14 @@
         {
           "source": "operator",
           "url": "https://www.seefeld.com/de/loipenbericht.html",
-          "retrieved_at": "2026-12-12T07:25:31.523304+00:00",
+          "retrieved_at": "2026-12-12T07:27:44.267760+00:00",
           "report_at": null,
-          "fields": {},
-          "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00"
+          "fields": {
+            "snow_mountain_cm": 65.0,
+            "snow_valley_cm": 6.0
+          },
+          "fetch_status": "ok",
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00"
         },
         {
           "source": "bergfex",
@@ -214,7 +219,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00",
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -225,11 +230,11 @@
         {
           "source": "operator",
           "url": "https://www.oetztal.com/de/live-infos/status?card=crosscountryski",
-          "retrieved_at": "2026-12-12T07:25:31.523304+00:00",
+          "retrieved_at": "2026-12-12T07:27:44.267760+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00"
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00"
         },
         {
           "source": "bergfex",
@@ -237,7 +242,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00",
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -248,11 +253,11 @@
         {
           "source": "operator",
           "url": "https://www.schilanglauf-hohentauern.at/",
-          "retrieved_at": "2026-12-12T07:25:31.523304+00:00",
+          "retrieved_at": "2026-12-12T07:27:44.267760+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "unavailable",
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00"
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00"
         },
         {
           "source": "bergfex",
@@ -260,7 +265,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00",
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -271,11 +276,11 @@
         {
           "source": "operator",
           "url": "https://langlaufen.at/regionen/ausseerland-salzkammergut/",
-          "retrieved_at": "2026-12-12T07:25:31.523304+00:00",
+          "retrieved_at": "2026-12-12T07:27:44.267760+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00"
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00"
         },
         {
           "source": "bergfex",
@@ -283,7 +288,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T07:25:31.523304+00:00",
+          "attempted_at": "2026-12-12T07:27:44.267760+00:00",
           "fetch_status": "access_paused"
         }
       ]
