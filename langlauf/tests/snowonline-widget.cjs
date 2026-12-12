@@ -1,15 +1,19 @@
-const {chromium}=require('playwright');
-const assert=require('node:assert/strict');
-const areas=[['teichalm','Teichalm','teichalm'],['badmitterndorf','Bad Mitterndorf','tauplitz-bad-mitterndorf'],['ramsau','Ramsau am Dachstein','ramsau-am-dachstein'],['hebalm','Hebalm','hebalm'],['seefeld','Seefeld','olympiaregion-seefeld'],['joglland','Joglland','skiregion-joglland-hauereck'],['hohentauern','Hohentauern','hohentauern'],['eisenerz','Eisenerz','eisenerz'],['niederthai','Niederthai','niederthai'],['thal','Thal','graz-thal'],['tragoess','Tragöß','tragoess']];
-(async()=>{const b=await chromium.launch({headless:true});const p=await b.newPage();await p.goto('https://www.snow-online.de/widget-configure/',{waitUntil:'domcontentloaded',timeout:45000});await p.getByText('Nur notwendige akzeptieren',{exact:true}).first().click({timeout:4000}).catch(()=>{});
-for(const [id,query,slug] of areas){try{
-const input=p.locator('#widgetSearch');await input.fill(query);await input.press('End');
-const target=p.locator('#JS_filterResultsWidget a[data-target-url="/langlauf/'+slug+'.html"]');
-await target.waitFor({state:'visible',timeout:5000});await target.click();
-await p.waitForFunction(slug=>document.querySelector('#codeContainer')?.value.includes('/widget/langlauf/'+slug),slug,{timeout:5000});
-for(const selector of ['#radioWidgetFormatMedium','#checkboxSnowHeight','#checkboxSlopeStatus']){let el=p.locator(selector);if(await el.isVisible()&&!(await el.isChecked())){await el.check({force:true}).catch(async()=>{await p.locator('label[for="'+selector.slice(1)+'"]').click()});}}
-await p.waitForTimeout(500);
-const code=await p.locator('#codeContainer').inputValue();assert.ok(code.includes('/widget/langlauf/'+slug));assert.ok(code.includes('Daten: SnowOnline'));console.log('WIDGET '+JSON.stringify({id,code}));
-const src=code.match(/<iframe[^>]+src="([^"]+)"/)?.[1];assert.ok(src);const response=await p.request.get(src,{timeout:15000});console.log('CHECK '+id+' HTTP '+response.status());
-}catch(e){console.log('SKIP '+id+' '+String(e).slice(0,200));console.log('CANDIDATES '+id+' '+JSON.stringify(await p.locator('#JS_filterResultsWidget a[data-target-url*="/langlauf/"]').evaluateAll(es=>es.map(e=>({path:e.getAttribute('data-target-url'),name:e.innerText})))));}}
-await b.close()})().catch(e=>{console.error(e);process.exit(1)});
+const {chromium}=require('playwright');const assert=require('node:assert/strict');
+const ids=['teichalm','badmitterndorf','ramsau','hebalm','seefeld','joglland','hohentauern','tragoess'];
+(async()=>{const b=await chromium.launch({headless:true});const p=await b.newPage({viewport:{width:1366,height:900}});
+const errors=[];p.on('pageerror',e=>errors.push(String(e)));
+await p.goto('https://bernd8741.github.io/Apps/langlauf/?widgetcheck='+Date.now(),{waitUntil:'domcontentloaded',timeout:45000});
+await p.waitForFunction(()=>document.querySelector('header')?.innerText.includes('v1.6'),{},{timeout:60000});
+await p.waitForFunction(()=>Object.keys(officialWidgets).length===8,{},{timeout:45000});
+for(const id of ids){
+ await p.locator('#rank [data-id="'+id+'"]').click();
+ const frame=p.locator('#snowOnlineEmbed iframe');await frame.waitFor({state:'visible',timeout:15000});
+ const url=await frame.getAttribute('src');assert.ok(url.includes('/widget/langlauf/'));assert.equal(await p.locator('#snowOnlineEmbed iframe').count(),1);
+ assert.match(await p.locator('#snowOnlineEmbed a').innerText(),/SnowOnline/);
+ const body=frame.contentFrame().locator('body');await body.waitFor({state:'visible',timeout:20000});
+ await body.getByText(/Schneehöhe|Schnee|Loipen|gespurt/i).first().waitFor({state:'visible',timeout:15000});
+ console.log('LIVE WIDGET '+id+' loaded with snow/trail content and attribution');
+}
+await p.locator('#rank [data-id="modriach"]').click();assert.equal(await p.locator('#snowOnlinePanel').isVisible(),false);assert.equal(await p.locator('#snowOnlineEmbed iframe').count(),0);
+await p.setViewportSize({width:390,height:844});await p.locator('#rank [data-id="badmitterndorf"]').click();await p.locator('#snowOnlineEmbed iframe').waitFor({state:'visible'});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),true);assert.deepEqual(errors,[]);
+console.log('PASS 8 live embedded widgets, source attribution, area switching, missing-area fallback and mobile layout');await b.close()})().catch(e=>{console.error(e);process.exit(1)});
