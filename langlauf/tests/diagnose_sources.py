@@ -27,3 +27,13 @@ for key,url,patterns in [
    for m in list(re.finditer(pat,t,re.I))[-3:]:print("CONTEXT",key,repr(t[max(0,m.start()-120):m.end()+350]))
   print("IFRAMES",key,re.findall(r'<iframe[^>]+src=["\x27]([^"\x27]+)',html,re.I)[:8])
  except Exception as e:print("SOURCE",key,type(e).__name__,str(e)[:200])
+
+url="https://sdds4.intermaps.com/skigebietsmanager_template/Default.aspx?lang=de&region_id=1011"
+try:
+ if allowed(url):
+  h=request(url)
+  for marker in ("Langlaufloipen","Freibergloipe","Legende","Letzte Aktualisierung"):
+   m=re.search(marker,h,re.I)
+   if m:print("TAUPLITZ_HTML",marker,repr(h[max(0,m.start()-350):m.end()+3500]))
+ else:print("TAUPLITZ robots disallows")
+except Exception as e:print("TAUPLITZ",type(e).__name__,str(e))
