@@ -28,7 +28,7 @@ SOURCES = {
     "trofaiach": "https://www.trofaiach.gv.at/sites/langlaufen",
     "eisenerz": "https://www.erzbergarena.at/sportstatten/",
     "seefeld": "https://www.seefeld.com/de/loipenbericht.html",
-    "niederthai": "https://www.oetztal.com/de/aktivitaeten/winter/langlaufen",
+    "niederthai": "https://www.oetztal.com/de/live-infos/status?card=crosscountryski",
     "hohentauern": "https://www.schilanglauf-hohentauern.at/",
     "badmitterndorf": "https://langlaufen.at/regionen/ausseerland-salzkammergut/",
 }
@@ -88,6 +88,21 @@ def parse(html, area, now):
         m=re.search(r"STATUS\s+LOIPEN\s*/\s*ROLLERSTRECKE\s+geöffnet\s+(\d{1,2}(?:[,.]\d+)?)\s*km\s+Skating\s+und\s+(\d{1,2}(?:[,.]\d+)?)\s*km\s+Klassisch\s+Kunstschneeloipe[^.]{0,150}\bpräpariert\b",t,re.I)
         if m:
             f.update(skating_km=decimal(m[1]),classic_km=decimal(m[2]),status="open")
+    if area=="niederthai":
+        # The official region summary explicitly names the open distance.
+        # It is an aggregate, NOT a per-technique distance.
+        region=re.search(r"Region Umhausen\s*[-–]\s*Niederthai\b(.{0,700}?)(?=Region Längenfeld|Mehr erfahren|$)",t,re.I)
+        if region:
+            m=re.search(r"(\d{1,3}(?:[,.]\d+)?)\s*/\s*(\d{1,3}(?:[,.]\d+)?)\s*km\s+Langlaufloipen\s+geöffnet",region[1],re.I)
+            if m and 0<=decimal(m[1])<=decimal(m[2])<=100 and decimal(m[2])>0:
+                f.update(combined_km=decimal(m[1]),combined_total_km=decimal(m[2]))
+                f["status"]="closed" if decimal(m[1])==0 else "partial" if decimal(m[1])<decimal(m[2]) else "open"
+    if area=="seefeld":
+        # Match Loipen, not the neighboring lifts or winter activities.
+        m=re.search(r"\b(\d{1,3})\s+von\s+(\d{1,3})\s+(?:Langlauf)?loipen\s+geöffnet\b",t,re.I)
+        if m and 0<=int(m[1])<=int(m[2])<=200 and int(m[2])>0:
+            f.update(open_count=int(m[1]),total_count=int(m[2]))
+            f["status"]="closed" if int(m[1])==0 else "partial" if int(m[1])<int(m[2]) else "open"
     if area=="ramsau":
         m=re.search(r"\bRamsau am Dachstein\s+(\d{1,2})\s*/\s*(\d{1,2})\s*Details\b",t,re.I)
         if m and 0<=int(m[1])<=int(m[2])<=99 and int(m[2])>0:
@@ -153,7 +168,12 @@ def selftest():
     assert parse("<p>LANGLAUF-LOIPE: bei genügend Schnee geöffnet</p>","tragoess",now)[0]=={}
     assert parse("<p>STATUS LOIPEN / ROLLERSTRECKE geöffnet 2 km Skating und 1 km Klassisch Kunstschneeloipe im Bereich des Biathlonstadions präpariert.</p>","eisenerz",now)[0]=={"skating_km":2.0,"classic_km":1.0,"status":"open"}
     assert parse("<p>STATUS LOIPEN / ROLLERSTRECKE geöffnet Skirollerstrecke und Biathlonanlage geöffnet</p>","eisenerz",now)[0]=={}
-    print("13 parser tests passed")
+    f,_=parse("<div>Region Umhausen - Niederthai 0 / 3 Lifte geöffnet 0 / 4 km Pisten geöffnet 8,5 / 14,3 km Langlaufloipen geöffnet Mehr erfahren Region Längenfeld 40 / 40 km Langlaufloipen geöffnet</div>","niederthai",now)
+    assert f=={"combined_km":8.5,"combined_total_km":14.3,"status":"partial"}
+    assert parse("<div>Region Umhausen - Niederthai 0 / 3 Lifte geöffnet Mehr erfahren Region Längenfeld 40 / 40 km Langlaufloipen geöffnet</div>","niederthai",now)[0]=={}
+    assert parse("<p>3 von 15 Loipen geöffnet. 0 von 6 Anlagen geöffnet.</p>","seefeld",now)[0]=={"open_count":3,"total_count":15,"status":"partial"}
+    assert parse("<p>0 von 6 Anlagen geöffnet</p>","seefeld",now)[0]=={}
+    print("17 operator parser tests passed")
 if __name__=="__main__":
     selftest()
     selftest_bf()
