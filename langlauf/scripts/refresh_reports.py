@@ -35,6 +35,7 @@ SOURCES = {
 EXTRA_SOURCES = [
     ("ramsau","https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de","ramsau_detail"),
     ("dachstein","https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de","dachstein_detail"),
+    ("niederthai","https://www.tirol.at/aktivitaeten/sport/langlaufen/loipen?listpos=1&regions%5B0%5D%5B0%5D=14","niederthai_list"),
 ]
 class Text(HTMLParser):
     def __init__(self):
@@ -154,7 +155,25 @@ def parse_ramsau_detail(html,area,now):
         except ValueError:pass
     return f,stamp
 
+def parse_niederthai_pages(pages):
+    # Explicitly selected local names; the list is a subset, never a full region total.
+    names=("Biathlon Loipe - Umhausen-Niederthai","Lehen Loipe - Umhausen-Niederthai","Matau Loipe - Umhausen-Niederthai","Horlachtalloipe","Sonnenplateauloipe Umhausen-Niederthai","Tauferbergloipe")
+    entries={}
+    for html in pages:
+        t=text_of(html)
+        for name in names:
+            m=re.search(re.escape(name)+r"\s+Öffnungszeiten:\s*(Geöffnet|gesperrt|Geschlossen)\s+Schwierigkeit:\s*\S+\s+Länge:\s*(\d+(?:[,.]\d+)?)\s*(km|m)\s+Dauer:[^:]{0,40}:\d{2}\s*h\s+Höhenmeter bergauf:\s*\d+\s*m\s*:\s*Stil:\s*(klassisch|skating)(?:\s+und\s+(klassisch|skating))?",t,re.I)
+            if not m:continue
+            total=decimal(m[2])/(1000 if m[3].lower()=="m" else 1)
+            if not 0<total<=30:continue
+            # Open status doesn't prove every metre groomed.
+            style={m[4].lower(),(m[5] or "").lower()}
+            entries[name]={"name":name,"status":"offen" if m[1].lower()=="geöffnet" else "geschlossen","open_km":None if m[1].lower()=="geöffnet" else 0,"total_km":total,"condition":"Öffnungsstatus; präparierte Länge nicht angegeben","classic":True if "klassisch" in style else None,"skating":True if "skating" in style else None}
+    if not entries:return {}
+    return {"open_count":sum(e["status"]=="offen" for e in entries.values()),"total_count":len(entries),"count_kind":"listed_entries","trail_entries":list(entries.values())}
+
 def parse(html, area, now):
+    if area=='niederthai_list':return parse_niederthai_pages([html]),None
     if area in ('ramsau_detail','dachstein_detail'):return parse_ramsau_detail(html,area,now)
     if area=='badmitterndorf':return parse_tauplitz(html,now)
     t=text_of(html)
@@ -321,7 +340,16 @@ def collect(now):
             if url not in cache:
                 if not allowed(url):raise ValueError("robots.txt disallows access")
                 cache[url]=request(url)
-            f,stamp=parse(cache[url],adapter,now)
+            if adapter=="niederthai_list":
+                pages=[cache[url]]
+                for n in (2,3,4):
+                    next_url=url.replace("listpos=1",f"listpos={n}")
+                    try:
+                        if allowed(next_url):pages.append(request(next_url))
+                    except Exception as e:print("niederthai page",n,type(e).__name__)
+                f,stamp=parse_niederthai_pages(pages),None
+            else:
+                f,stamp=parse(cache[url],adapter,now)
             src.update(fields=f,report_at=stamp,retrieved_at=now,fetch_status="ok" if f else "no_explicit_values")
         except Exception as e:
             src["fetch_status"]="unavailable";print(adapter,type(e).__name__,str(e)[:150],file=sys.stderr)
@@ -386,7 +414,10 @@ def selftest():
     f,d=parse("<h1>11. Dezember 2026, 07:30 Uhr</h1><p>Liebe Langlauffreunde! Die Loipe ist leider noch nicht in Betrieb.</p><p>Impressum</p>","trofaiach",now)
     assert f=={"status":"closed"} and d.startswith("2026-12-11T07:30")
     assert parse("<h1>11. Dezember 2026, 07:30 Uhr</h1><p>Liebe Langlauffreunde! Leider ist die Öffnung der Loipe somit ... Weiterlesen</p>","trofaiach",now)[0]=={}
-    print("33 operator parser tests passed")
+    f=parse_niederthai_pages(["<p>Biathlon Loipe - Umhausen-Niederthai Öffnungszeiten: Geöffnet Schwierigkeit: mittelschwierig Länge: 1,1 km Dauer: 0:15 h Höhenmeter bergauf: 14 m : Stil: klassisch Zur Loipe</p>"])
+    assert f["open_count"]==1 and f["trail_entries"][0]["open_km"] is None and f["trail_entries"][0]["skating"] is None
+    assert parse_niederthai_pages(["<p>Loipe Ochsengarten Öffnungszeiten: Geöffnet Schwierigkeit: schwierig Länge: 4,9 km Dauer: 1:00 h Höhenmeter bergauf: 87 m : Stil: klassisch</p>"])=={}
+    print("35 operator parser tests passed")
 if __name__=="__main__":
     selftest()
     selftest_bf()
