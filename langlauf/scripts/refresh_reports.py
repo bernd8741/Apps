@@ -33,6 +33,7 @@ SOURCES = {
     "badmitterndorf": "https://sdds4.intermaps.com/skigebietsmanager_template/Default.aspx?lang=de&region_id=1011",
 }
 EXTRA_SOURCES = [
+    ("badmitterndorf","https://www.steiermark.com/de/Ausseerland-Salzkammergut/Region/Winterfrische/Langlaufen/Loipenbericht-Ausseerland","ausseerland_list"),
     ("ramsau","https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de","ramsau_detail"),
     ("dachstein","https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de","dachstein_detail"),
     ("niederthai","https://www.tirol.at/aktivitaeten/sport/langlaufen/loipen?listpos=1&regions%5B0%5D%5B0%5D=14","niederthai_list"),
@@ -178,6 +179,20 @@ def parse_niederthai_pages(pages):
     if not entries:return {}
     return {"open_count":sum(e["status"]=="offen" for e in entries.values()),"total_count":len(entries),"count_kind":"listed_entries","trail_entries":list(entries.values())}
 
+def parse_ausseerland_pages(pages):
+    entries={}
+    for html in pages:
+        for card in re.findall(r'<section\b[^>]*class="[^"]*\btour-teaser\b[^"]*"[^>]*>(.*?)</section>',html,re.I|re.S):
+            t=text_of(card)
+            m=re.search(r"^(Geöffnet|Geschlossen|Teilweise geöffnet)\s+(.+?)\s+Strecke\s+(\d+(?:[,.]\d+)?)\s*km\s+(?:Dauer\s+\d+:\d+\s*h\s+)?Start\s+Bad Mitterndorf\s+Schwierigkeit\b",t,re.I)
+            if not m:continue
+            status={"geöffnet":"offen","geschlossen":"geschlossen","teilweise geöffnet":"teilweise geöffnet"}[m[1].lower()]
+            total=decimal(m[3])
+            if not 0<total<=100:continue
+            entries[m[2]]={"name":m[2],"status":status,"open_km":0 if status=="geschlossen" else None,"total_km":total,"condition":"Tourenstatus; präparierte Länge und Technik nicht angegeben","classic":None,"skating":None}
+    if not entries:return {}
+    return {"open_count":sum(e["status"]!="geschlossen" for e in entries.values()),"total_count":len(entries),"count_kind":"listed_entries","trail_entries":list(entries.values()),"count_scope":"Tourismusliste mit Start Bad Mitterndorf; keine eindeutige Netzsumme"}
+
 TOUR_NAMES={
     "hohentauern":"Schilanglauf Hohentauern",
     "kulm_tour":"Kunstschneeloipe am Kulm",
@@ -196,6 +211,7 @@ def parse_tour_status(html,area):
     return {"local_status":{"geschlossen":"closed","geöffnet":"open","teilweise geöffnet":"partial"}[m[1].lower()],"local_scope":name+" – einzelne Tour laut steiermark.com, kein Gesamtgebiet"},None
 
 def parse(html, area, now):
+    if area=='ausseerland_list':return parse_ausseerland_pages([html]),None
     if area in TOUR_NAMES:return parse_tour_status(html,area)
     if area=='niederthai_list':return parse_niederthai_pages([html]),None
     if area in ('ramsau_detail','dachstein_detail'):return parse_ramsau_detail(html,area,now)
@@ -367,7 +383,12 @@ def collect(now):
             if url not in cache:
                 if not allowed(url):raise ValueError("robots.txt disallows access")
                 cache[url]=request(url)
-            if adapter=="niederthai_list":
+            if adapter=="ausseerland_list":
+                pages=[cache[url]]
+                if 'data-page="2"' in cache[url] and allowed(url+"?page=2"):
+                    pages.append(request(url+"?page=2"))
+                f,stamp=parse_ausseerland_pages(pages),None
+            elif adapter=="niederthai_list":
                 pages=[cache[url]]
                 for n in (2,3,4):
                     next_url=url.replace("listpos=1",f"listpos={n}")
@@ -389,6 +410,10 @@ def collect(now):
     return {"schema_version":1,"updated_at":now,"areas":rows}
 
 def selftest():
+    test_cards='<section class="tour-teaser"><span>Geöffnet</span><h3>Testloipe</h3><div>Strecke 6,0 km Dauer 1:40 h Start Bad Mitterndorf Schwierigkeit mittel</div></section><section class="tour-teaser"><span>Geschlossen</span><h3>Andere</h3><div>Strecke 2 km Start Altaussee Schwierigkeit leicht</div></section>'
+    result=parse_ausseerland_pages([test_cards,test_cards])
+    assert result["open_count"]==result["total_count"]==1 and result["trail_entries"][0]["open_km"] is None
+
     now="2026-12-11T12:00:00+00:00"
     assert parse("<p>Schneehöhe 10cm</p>","teichalm",now)[0]=={"snow_cm":10.0}
     assert parse("<p>12 km Loipen. Skating 21 km</p>","hebalm",now)[0]=={}
