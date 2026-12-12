@@ -33,6 +33,7 @@ SOURCES = {
     "badmitterndorf": "https://sdds4.intermaps.com/skigebietsmanager_template/Default.aspx?lang=de&region_id=1011",
 }
 EXTRA_SOURCES = [
+    ("hohentauern","https://www.langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/murtal","hohentauern_murtal"),
     ("badmitterndorf","https://www.steiermark.com/de/Ausseerland-Salzkammergut/Region/Winterfrische/Langlaufen/Loipenbericht-Ausseerland","ausseerland_list"),
     ("ramsau","https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de","ramsau_detail"),
     ("dachstein","https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de","dachstein_detail"),
@@ -210,7 +211,38 @@ def parse_tour_status(html,area):
     if not m:return {},None
     return {"local_status":{"geschlossen":"closed","geöffnet":"open","teilweise geöffnet":"partial"}[m[1].lower()],"local_scope":name+" – einzelne Tour laut steiermark.com, kein Gesamtgebiet"},None
 
+
+def parse_hohentauern_murtal(html):
+    """Three uniquely scoped core trails; exclude identically named Murtal routes."""
+    t=text_of(html)
+    if not re.search(r"Loipen & Loipenbericht",t,re.I) or "Langlaufloipen im Murtal" not in t:return {},None
+    # The portal separates open and closed groups. Exact altitude pairs distinguish
+    # the Hohentauern Sportloipe from the other Sportloipe in the Murtal.
+    section=t.split("Langlaufloipen im Murtal",1)[1].split("Hotels für deinen Wintersport-Urlaub",1)[0]
+    groups=list(re.finditer(r"\b(Geöffnet|Geschlossen)\b\s+(?=[A-ZÄÖÜ])",section))
+    names=(("Tauernloipe","1207","1248"),("Zentralloipe","1218","1243"),("Sportloipe","1194","1227"))
+    entries=[]
+    for name,lo,hi in names:
+        pat=r"\b"+name+r"\s+(?:Leicht|Mittel|Schwer)\s+Seehöhe\s+"+lo+r"\s*[-–]\s*"+hi+r"\s*hm\s*\|\s*Höhenmeter\s+\d+\s*hm\s+Klassisch\s+(\d+(?:[.,]\d+)?)\s*/\s*(\d+(?:[.,]\d+)?)\s*km\s+Skating\s+(\d+(?:[.,]\d+)?)\s*/\s*(\d+(?:[.,]\d+)?)\s*km"
+        matches=list(re.finditer(pat,section,re.I))
+        if len(matches)!=1:continue
+        m=matches[0]
+        before=[g for g in groups if g.start()<m.start()]
+        if not before:continue
+        status=before[-1][1].lower()
+        c,ct,k,kt=map(decimal,m.groups())
+        if not (0<=c<=ct<=25 and 0<=k<=kt<=25 and ct>0 and kt>0):continue
+        if status=="geschlossen" and (c>0 or k>0) or status=="geöffnet" and max(c,k)==0:continue
+        entries.append({"name":name,"status":"offen" if status=="geöffnet" else "geschlossen","open_km":max(c,k),"total_km":max(ct,kt),"condition":"Portalbericht; Datum nicht angegeben","classic":True,"skating":True})
+    if not entries:return {},None
+    opened=sum(e["status"]=="offen" for e in entries)
+    f={"open_count":opened,"total_count":len(entries),"count_kind":"listed_entries","trail_entries":entries,"count_scope":"Hohentauern – eindeutig zugeordnete Kernloipen im Murtal-Portal"}
+    if opened:f.update(local_status="open",local_scope="Hohentauern – Kernloipen im Murtal-Portal")
+    elif len(entries)==3:f.update(local_status="closed",local_scope="Tauernloipe, Zentralloipe und Sportloipe; Meldedatum unbekannt")
+    return f,None
+
 def parse(html, area, now):
+    if area=='hohentauern_murtal':return parse_hohentauern_murtal(html)
     if area=='ausseerland_list':return parse_ausseerland_pages([html]),None
     if area in TOUR_NAMES:return parse_tour_status(html,area)
     if area=='niederthai_list':return parse_niederthai_pages([html]),None
@@ -477,6 +509,7 @@ def collect(now):
             src["fetch_status"]="unavailable";print(adapter,type(e).__name__,str(e)[:150],file=sys.stderr)
         prior=next((x for x in old.get(area,{}).get("sources",[]) if x.get("url")==url and x.get("fields")),None)
         if not src["fields"] and prior:src=dict(prior,fetch_status=src["fetch_status"],attempted_at=now)
+        if adapter=="hohentauern_murtal":src["source"]="regional_portal"
         row["sources"].append(src)
     xc=collect_xc(now,old)
     for row in rows:
@@ -557,6 +590,14 @@ def selftest():
     assert parse("<p>Zurück zur Übersicht Geöffnet Kunstschneeloipe am Kulm Eigenschaften Technik</p>","kulm_tour",now)[0]["local_status"]=="open"
     assert parse("<p>Geschlossen Restaurant Zurück zur Übersicht Hebalm Runde Eigenschaften</p>","hebalm_tour",now)[0]=={}
     assert parse("<p>Zurück zur Übersicht Teilweise geöffnet Verbindungsloipe V1 Tour in Zahlen</p>","v1_tour",now)[0]["local_status"]=="partial"
+
+    murtal="<h1>Loipen & Loipenbericht</h1><h2>Langlaufloipen im Murtal</h2> Klassisch: 6.85/56.55km gespurt - 2/12 geöffnet Skating: 6.85/39.35km gespurt - 2/11 geöffnet Geöffnet Sportloipe Schwer Klassisch 1.65 / 1.65km Skating 1.65 / 1.65km Geschlossen Tauernloipe Leicht Seehöhe 1207 - 1248 hm | Höhenmeter 29 hm Klassisch 0 / 6.8km Skating 0 / 6.8km Zentralloipe Mittel Seehöhe 1218 - 1243 hm | Höhenmeter 10 hm Klassisch 0 / 2.3km Skating 0 / 2.3km Sportloipe Schwer Seehöhe 1194 - 1227 hm | Höhenmeter 7 hm Klassisch 0 / 1.9km Skating 0 / 1.9km Hotels für deinen Wintersport-Urlaub"
+    f,d=parse_hohentauern_murtal(murtal)
+    assert f["open_count"]==0 and f["total_count"]==3 and f["local_status"]=="closed" and "status" not in f and d is None
+    f,_=parse_hohentauern_murtal(murtal.replace("1194 - 1227","1000 - 1200"))
+    assert f["total_count"]==2 and "local_status" not in f
+    assert parse_hohentauern_murtal("Geöffnet Sportloipe Schwer Klassisch 1.65 / 1.65km")==({},None)
+    print("3 Murtal portal parser tests passed")
     print("43 operator parser tests passed")
 if __name__=="__main__":
     selftest()
