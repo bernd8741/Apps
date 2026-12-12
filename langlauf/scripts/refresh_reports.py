@@ -11,7 +11,7 @@ import urllib.error
 import urllib.robotparser
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urljoin
 from zoneinfo import ZoneInfo
 from bergfex_reports import collect_bf, selftest_bf
 
@@ -25,7 +25,7 @@ SOURCES = {
     "ramsau": "https://www.schladming-dachstein.at/de/aktivitaeten/langlaufen/geoeffnete-loipen",
     "tragoess": "https://tragoess-gruenersee.at/",
     "thal": "https://www.graz.at/cms/beitrag/10362515/8106444/Langlaufen_auf_der_Loipe_Thal.html",
-    "trofaiach": "https://www.trofaiach.gv.at/sites/langlaufen",
+    "trofaiach": "https://www.krumpenloipe.at/",
     "eisenerz": "https://www.erzbergarena.at/sportstatten/",
     "seefeld": "https://www.seefeld.com/de/loipenbericht.html",
     "niederthai": "https://www.oetztal.com/de/live-infos/status?card=crosscountryski",
@@ -168,6 +168,22 @@ def parse(html, area, now):
         try:
             stamp=dt.datetime(int(d[3]),int(d[2]),int(d[1]),tzinfo=ZoneInfo("Europe/Vienna")).isoformat()
         except ValueError: pass
+    if area=="trofaiach":
+        # Parse only the latest full dated diary entry, not older teasers.
+        m=re.search(r"(\d{1,2})\.\s*(Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|\d{1,2}\.)\s*(20\d{2})\s*,?\s*(\d{1,2}):(\d{2})\s*(?:Uhr)?\s*(?:\.{3})?\s*Liebe Langlauffreunde!?\s*(.{0,1500}?)(?=Impressum|Datenschutz|Weiterlesen|$)",t,re.I)
+        if m:
+            body=m[6]
+            # Do not let a subsequent news entry determine this entry's status.
+            if re.search(r"Loipe\s+(?:ist\s+)?(?:leider\s+)?noch nicht in Betrieb|Öffnung der Loipe\s+(?:ist\s+)?(?:somit\s+)?(?:noch\s+)?(?:nicht möglich|nicht möglich geworden)|Loipe\s+(?:ist\s+)?(?:derzeit\s+)?geschlossen",body,re.I):
+                f["status"]="closed"
+            elif re.search(r"Loipe\s+(?:ist\s+)?(?:ab heute\s+)?(?:wieder\s+)?(?:in Betrieb|geöffnet)\b",body,re.I) and not re.search(r"\bnicht\b.{0,25}\b(?:in Betrieb|geöffnet)\b",body,re.I):
+                f["status"]="open"
+            if f:
+                months={n:i for i,n in enumerate("januar februar märz april mai juni juli august september oktober november dezember".split(),1)}
+                try:
+                    month=int(m[2].rstrip(".")) if m[2][0].isdigit() else months[m[2].lower()]
+                    stamp=dt.datetime(int(m[3]),month,int(m[1]),int(m[4]),int(m[5]),tzinfo=ZoneInfo("Europe/Vienna")).isoformat()
+                except (KeyError,ValueError):stamp=None
     if area=="thal":
         m=re.search(r"Langlaufen auf der Loipe Thal\s+(\d{1,2})\.(\d{1,2})\.(20\d{2})\s+Derzeit kein Langlaufbetrieb auf den Loipen in Thal\b",t,re.I)
         if m:
@@ -218,7 +234,18 @@ def parse(html, area, now):
         if len(regions)==3:
             entries=[e for _,_,rs in regions for e in rs]
             if len({e["name"] for e in entries})==len(entries):
+                # Read only icons in the matching tour row's type cell.
+                for e in entries:
+                    pattern=r'<a\b[^>]*href="/de/touren/[^"]+"[^>]*>\s*<span[^>]*>\s*'+re.escape(e["name"])+r'\s*</span>\s*</a>\s*</div>\s*<div\b[^>]*class="[^"]*_types[^"]*"[^>]*>(.*?)</div>'
+                    found=re.findall(pattern,html,re.I|re.S)
+                    if len(found)==1:
+                        e["skating"]="icon-tourism-cross-country-skating" in found[0]
+                        e["classic"]="icon-tourism-cross-country-classic" in found[0]
+                        if not e["skating"] and not e["classic"]:e["skating"]=e["classic"]=None
                 f.update(open_count=sum(a for a,_,_ in regions),total_count=sum(b for _,b,_ in regions),count_kind="listed_entries",trail_entries=entries)
+                for tech in ("skating","classic"):
+                    vals=[e["open_km"] for e in entries if e[tech] and e["status"] in ("geöffnet","teilgeöffnet") and e["open_km"]>0]
+                    if vals:f[tech+"_longest_open_km"]=max(vals)
         # The region's snow report labels its current values immediately
         # before the individual trail sections. Do not treat snowfall date as
         # the report date, nor treat snow at altitude as trail snow.
@@ -261,7 +288,16 @@ def collect(now):
         src={"source":"operator","url":url,"retrieved_at":now,"report_at":None,"fields":{}}
         try:
             if not allowed(url): raise ValueError("robots.txt disallows access")
-            f,stamp=parse(request(url),area,now)
+            html=request(url)
+            if area=="trofaiach":
+                # First diary link is the latest published update on the operator homepage.
+                links=re.findall(r'<a\b[^>]*href="(/tagebuch/[^"]+)"',html,re.I)
+                if links:
+                    article=urljoin(url,links[0])
+                    if urlsplit(article).hostname==urlsplit(url).hostname and allowed(article):
+                        html=request(article)
+                        src["report_url"]=article
+            f,stamp=parse(html,area,now)
             src.update(fields=f,report_at=stamp,fetch_status="ok" if f else "no_explicit_values")
         except Exception as e:
             src["fetch_status"]="unavailable"
@@ -347,7 +383,10 @@ def selftest():
     f,_=parse(sample,"seefeld",now)
     assert f["open_count"]==2 and f["total_count"]==3 and f["trail_entries"][1]["open_km"]==0.5 and f["trail_entries"][0]["skating"] is None
     assert "trail_entries" not in parse(sample.replace("1 von 1 Anlagen geöffnet","2 von 1 Anlagen geöffnet",1),"seefeld",now)[0]
-    print("31 operator parser tests passed")
+    f,d=parse("<h1>11. Dezember 2026, 07:30 Uhr</h1><p>Liebe Langlauffreunde! Die Loipe ist leider noch nicht in Betrieb.</p><p>Impressum</p>","trofaiach",now)
+    assert f=={"status":"closed"} and d.startswith("2026-12-11T07:30")
+    assert parse("<h1>11. Dezember 2026, 07:30 Uhr</h1><p>Liebe Langlauffreunde! Leider ist die Öffnung der Loipe somit ... Weiterlesen</p>","trofaiach",now)[0]=={}
+    print("33 operator parser tests passed")
 if __name__=="__main__":
     selftest()
     selftest_bf()
