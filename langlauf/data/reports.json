@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-12T08:47:54.579762+00:00",
+  "updated_at": "2026-12-12T08:58:22.303070+00:00",
   "areas": [
     {
       "id": "teichalm",
@@ -8,13 +8,13 @@
         {
           "source": "operator",
           "url": "https://www.teichalmlifte.at/",
-          "retrieved_at": "2026-12-12T08:47:54.579762+00:00",
+          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
           "report_at": null,
           "fields": {
             "snow_cm": 10.0
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00"
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
         },
         {
           "source": "bergfex",
@@ -22,7 +22,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00",
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -33,11 +33,11 @@
         {
           "source": "operator",
           "url": "https://www.orthofer.at/at/natur-bewegen/langlaufen/schneebericht",
-          "retrieved_at": "2026-12-12T08:47:54.579762+00:00",
+          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00"
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
         },
         {
           "source": "bergfex",
@@ -45,7 +45,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00",
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -56,11 +56,11 @@
         {
           "source": "operator",
           "url": "https://sport.erlebnis-hebalm.at/langlaufen",
-          "retrieved_at": "2026-12-12T08:47:54.579762+00:00",
+          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00"
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
         },
         {
           "source": "bergfex",
@@ -68,7 +68,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00",
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -79,7 +79,7 @@
         {
           "source": "operator",
           "url": "https://www.schladming-dachstein.at/de/aktivitaeten/langlaufen/geoeffnete-loipen",
-          "retrieved_at": "2026-12-12T08:47:54.579762+00:00",
+          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
           "report_at": null,
           "fields": {
             "open_count": 4,
@@ -87,7 +87,222 @@
             "status": "partial"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00"
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
+        },
+        {
+          "source": "operator",
+          "url": "https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de",
+          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
+          "report_at": "2026-12-12T08:46:00+01:00",
+          "fields": {
+            "open_count": 4,
+            "total_count": 22,
+            "count_kind": "listed_entries",
+            "trail_entries": [
+              {
+                "name": "Standardloipe West (2)",
+                "status": "offen",
+                "condition": "gut",
+                "open_km": 6.2,
+                "total_km": 6.2,
+                "skating": true,
+                "classic": true
+              },
+              {
+                "name": "Nachtloipe (2)",
+                "status": "offen",
+                "condition": "gut",
+                "open_km": 2.8,
+                "total_km": 2.8,
+                "skating": true,
+                "classic": true
+              },
+              {
+                "name": "Stadion Loipe (2)",
+                "status": "offen",
+                "condition": "gut",
+                "open_km": 6.3,
+                "total_km": 6.3,
+                "skating": true,
+                "classic": true
+              },
+              {
+                "name": "Weltcup Loipe (12)",
+                "status": "offen",
+                "condition": "gut",
+                "open_km": 2.5,
+                "total_km": 2.5,
+                "skating": true,
+                "classic": false
+              },
+              {
+                "name": "Sonnenloipe West (1)",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 1.8,
+                "skating": false,
+                "classic": true
+              },
+              {
+                "name": "Sonnenloipe Ost (1)",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 4.6,
+                "skating": false,
+                "classic": true
+              },
+              {
+                "name": "Standardloipe Ost (2)",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 4.2,
+                "skating": true,
+                "classic": true
+              },
+              {
+                "name": "Leitenloipe (3)",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 6.3,
+                "skating": false,
+                "classic": true
+              },
+              {
+                "name": "Kulmdörfl-Loipe (4)",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 2.4,
+                "skating": true,
+                "classic": true
+              },
+              {
+                "name": "Kulmloipe (5)",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 4.7,
+                "skating": true,
+                "classic": true
+              },
+              {
+                "name": "Zottlschleife (6)",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 1.9,
+                "skating": false,
+                "classic": true
+              },
+              {
+                "name": "Steirerloipe (7)",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 4.9,
+                "skating": true,
+                "classic": true
+              },
+              {
+                "name": "Rittisloipe (8)",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 8.5,
+                "skating": false,
+                "classic": true
+              },
+              {
+                "name": "Halserloipe (9)",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 7.3,
+                "skating": false,
+                "classic": true
+              },
+              {
+                "name": "Herold-Loipe (10)",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 2.7,
+                "skating": true,
+                "classic": true
+              },
+              {
+                "name": "Rössingloipe (11)",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 7.4,
+                "skating": false,
+                "classic": true
+              },
+              {
+                "name": "Vorbergloipe (13)",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 8.3,
+                "skating": false,
+                "classic": true
+              },
+              {
+                "name": "Hierzeggloipe (14)",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 3.6,
+                "skating": false,
+                "classic": true
+              },
+              {
+                "name": "Kulmberg Waldloipe (15)",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 4.4,
+                "skating": true,
+                "classic": true
+              },
+              {
+                "name": "Märchenwiese-Loipe (16)",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 3.1,
+                "skating": true,
+                "classic": true
+              },
+              {
+                "name": "Lärchenwald-Loipe (18)",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 2.0,
+                "skating": true,
+                "classic": true
+              },
+              {
+                "name": "Höhenloipe Rittisberg 1500",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 5.2,
+                "skating": true,
+                "classic": true
+              }
+            ],
+            "skating_longest_open_km": 6.3,
+            "classic_longest_open_km": 6.3
+          },
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
+          "fetch_status": "ok"
         },
         {
           "source": "bergfex",
@@ -95,7 +310,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00",
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -106,13 +321,13 @@
         {
           "source": "operator",
           "url": "https://tragoess-gruenersee.at/",
-          "retrieved_at": "2026-12-12T08:47:54.579762+00:00",
+          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
           "report_at": null,
           "fields": {
             "status": "closed"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00"
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
         },
         {
           "source": "bergfex",
@@ -120,7 +335,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00",
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -131,11 +346,13 @@
         {
           "source": "operator",
           "url": "https://www.graz.at/cms/beitrag/10362515/8106444/Langlaufen_auf_der_Loipe_Thal.html",
-          "retrieved_at": "2026-12-12T08:47:54.579762+00:00",
-          "report_at": null,
-          "fields": {},
-          "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00"
+          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
+          "report_at": "2026-11-27T00:00:00+01:00",
+          "fields": {
+            "status": "closed"
+          },
+          "fetch_status": "ok",
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
         },
         {
           "source": "bergfex",
@@ -143,7 +360,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00",
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -154,11 +371,11 @@
         {
           "source": "operator",
           "url": "https://www.trofaiach.gv.at/sites/langlaufen",
-          "retrieved_at": "2026-12-12T08:47:54.579762+00:00",
+          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00"
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
         },
         {
           "source": "bergfex",
@@ -166,7 +383,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00",
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -177,7 +394,7 @@
         {
           "source": "operator",
           "url": "https://www.erzbergarena.at/sportstatten/",
-          "retrieved_at": "2026-12-12T08:47:54.579762+00:00",
+          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
           "report_at": null,
           "fields": {
             "skating_km": 2.0,
@@ -185,7 +402,7 @@
             "status": "open"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00"
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
         },
         {
           "source": "bergfex",
@@ -193,7 +410,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00",
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -204,14 +421,14 @@
         {
           "source": "operator",
           "url": "https://www.seefeld.com/de/loipenbericht.html",
-          "retrieved_at": "2026-12-12T08:47:54.579762+00:00",
+          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
           "report_at": null,
           "fields": {
             "snow_mountain_cm": 81.0,
             "snow_valley_cm": 25.0
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00"
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
         },
         {
           "source": "bergfex",
@@ -219,7 +436,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00",
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -230,11 +447,11 @@
         {
           "source": "operator",
           "url": "https://www.oetztal.com/de/live-infos/status?card=crosscountryski",
-          "retrieved_at": "2026-12-12T08:47:54.579762+00:00",
+          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00"
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
         },
         {
           "source": "bergfex",
@@ -242,7 +459,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00",
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -253,11 +470,11 @@
         {
           "source": "operator",
           "url": "https://www.schilanglauf-hohentauern.at/",
-          "retrieved_at": "2026-12-12T08:47:54.579762+00:00",
+          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "unavailable",
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00"
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
         },
         {
           "source": "bergfex",
@@ -265,7 +482,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00",
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -276,15 +493,15 @@
         {
           "source": "operator",
           "url": "https://sdds4.intermaps.com/skigebietsmanager_template/Default.aspx?lang=de&region_id=1011",
-          "retrieved_at": "2026-12-12T08:47:54.579762+00:00",
-          "report_at": "2026-12-12T09:48:22+01:00",
+          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
+          "report_at": "2026-12-12T09:58:47+01:00",
           "fields": {
             "open_count": 0,
             "total_count": 10,
             "count_kind": "listed_entries"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00"
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
         },
         {
           "source": "bergfex",
@@ -292,8 +509,46 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:47:54.579762+00:00",
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
           "fetch_status": "access_paused"
+        }
+      ]
+    },
+    {
+      "id": "dachstein",
+      "sources": [
+        {
+          "source": "operator",
+          "url": "https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de",
+          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
+          "report_at": "2026-12-12T08:46:00+01:00",
+          "fields": {
+            "open_count": 0,
+            "total_count": 2,
+            "count_kind": "listed_entries",
+            "trail_entries": [
+              {
+                "name": "Ramsauer Gletscherloipe am Dachstein",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 5.0,
+                "skating": true,
+                "classic": true
+              },
+              {
+                "name": "Hallstätter Gletscherloipe am Dachstein",
+                "status": "geschlossen",
+                "condition": "keine Meldung",
+                "open_km": 0.0,
+                "total_km": 10.0,
+                "skating": true,
+                "classic": true
+              }
+            ]
+          },
+          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
+          "fetch_status": "ok"
         }
       ]
     }
