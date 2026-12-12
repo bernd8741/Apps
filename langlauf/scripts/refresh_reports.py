@@ -341,6 +341,74 @@ def parse(html, area, now):
         pass
     return f,stamp
 
+
+# Secondary editorial reports: only explicit Austrian area totals and publication
+# dates. Never infer zero kilometres from an area not mentioned in an article.
+XC_INDEX="https://www.xc-ski.de/loipen/loipenbericht/"
+XC_SEED=XC_INDEX+"loipenbericht-weiterer-anstieg-der-loipenkilometer-im-alpenraum/"
+XC_MONTHS={"januar":1,"februar":2,"märz":3,"april":4,"mai":5,"juni":6,"juli":7,"august":8,"september":9,"oktober":10,"november":11,"dezember":12}
+def parse_xc_report(html,now):
+    t=text_of(html)
+    m=re.search(r"\b(\d{1,2})\.\s*("+"|".join(XC_MONTHS)+r")\s+(20\d{2})\b",t,re.I)
+    if not m:return {},None
+    try: day=dt.date(int(m[3]),XC_MONTHS[m[2].lower()],int(m[1]))
+    except ValueError:return {},None
+    if day>dt.datetime.fromisoformat(now).astimezone(ZoneInfo("Europe/Vienna")).date():return {},None
+    section=re.search(r"\bÖsterreich\s+(.*?)(?:Weitere offene Loipen|Schweiz\b|$)",t,re.I)
+    if not section:return {},None
+    # Restrict to actual numeric kilometres and known wording in the editorial
+    # sentences. Unknown/ambiguous wording remains unparsed.
+    patterns={
+        "joglland":r"(\d+(?:[,.]\d+)?) Kilometer sind es bereits auf der Jogllandloipe in St\.\s*Jakob im Walde",
+        "seefeld":r"Region Seefeld kann (?:inzwischen|ebenfalls|bereits)?\s*(\d+(?:[,.]\d+)?) Kilometer bieten",
+        "ramsau":r"In Ramsau am Dachstein sind (?:bereits\s+)?(\d+(?:[,.]\d+)?) Kilometer präpariert",
+        "badmitterndorf":r"Auf der Tauplitzalm sind mittlerweile (\d+(?:[,.]\d+)?) Kilometer in Betrieb",
+    }
+    result={}
+    for area,pattern in patterns.items():
+        match=re.search(pattern,section[1],re.I)
+        if not match:continue
+        km=decimal(match[1])
+        if not 0<km<=250:continue
+        if area=="badmitterndorf":
+            result[area]={"local_status":"open","local_scope":"Tauplitzalm","local_open_km":km}
+        else:result[area]={"combined_km":km,"status":"open"}
+    return result,day.isoformat()
+def collect_xc(now,old):
+    # First discover article URLs, then verify the dates in each article itself.
+    urls=[XC_SEED]
+    try:
+        if not allowed(XC_INDEX):raise ValueError("robots.txt disallows access")
+        html=request(XC_INDEX)
+        for href in re.findall(r'href=["\x27]([^"\x27]+)["\x27]',html,re.I):
+            url=urljoin(XC_INDEX,href).split("?")[0].split("#")[0]
+            if re.fullmatch(re.escape(XC_INDEX)+r"loipenbericht-[a-z0-9-]+/",url) and url not in urls:urls.append(url)
+    except Exception as e:print("xc-ski index",type(e).__name__,file=sys.stderr)
+    found={}
+    for url in urls[:5]:
+        try:
+            if not allowed(url):continue
+            fields,stamp=parse_xc_report(request(url),now)
+            for area,f in fields.items():
+                if area not in found or stamp>found[area]["report_at"]:
+                    found[area]={"source":"xc_ski","url":url,"report_at":stamp,"retrieved_at":now,"attempted_at":now,"fetch_status":"ok","fields":f}
+        except Exception as e:print("xc-ski report",type(e).__name__,file=sys.stderr)
+    for area in ("joglland","seefeld","ramsau","badmitterndorf"):
+        prior=next((s for s in old.get(area,{}).get("sources",[]) if s.get("source")=="xc_ski" and s.get("fields")),None)
+        if prior and (area not in found or prior.get("report_at","")>found[area]["report_at"]):
+            found[area]=dict(prior,attempted_at=now,fetch_status="unavailable")
+    return found
+def selftest_xc():
+    html="<h1>Loipenbericht</h1><p>Mario - 9. Dezember 2026</p><h2>Österreich</h2><p>Die Region Seefeld kann inzwischen 21 Kilometer bieten. In Ramsau am Dachstein sind 11,5 Kilometer präpariert. Sogar 27 Kilometer sind es bereits auf der Jogllandloipe in St. Jakob im Walde. Auf der Tauplitzalm sind mittlerweile 11 Kilometer in Betrieb.</p><h2>Schweiz</h2>"
+    now="2026-12-12T14:00:00+00:00"
+    f,d=parse_xc_report(html,now)
+    assert d=="2026-12-09" and f["joglland"]["combined_km"]==27 and f["seefeld"]["combined_km"]==21 and f["ramsau"]["combined_km"]==11.5
+    assert f["badmitterndorf"]["local_open_km"]==11 and "combined_km" not in f["badmitterndorf"]
+    assert parse_xc_report(html.replace("9. Dezember","19. Dezember"),now)==({},None)
+    assert parse_xc_report(html.replace("9. Dezember 2026","undatiert"),now)==({},None)
+    assert parse_xc_report(html.replace("Österreich","Deutschland"),now)==({},None)
+    print("5 XC-Ski parser tests passed")
+
 def collect(now):
     rows=[]
     try: previous=json.loads(OUT.read_text(encoding="utf-8"))
@@ -404,6 +472,9 @@ def collect(now):
         prior=next((x for x in old.get(area,{}).get("sources",[]) if x.get("url")==url and x.get("fields")),None)
         if not src["fields"] and prior:src=dict(prior,fetch_status=src["fetch_status"],attempted_at=now)
         row["sources"].append(src)
+    xc=collect_xc(now,old)
+    for row in rows:
+        if row["id"] in xc:row["sources"].append(xc[row["id"]])
     bf=collect_bf(now,request,allowed,old)
     for row in rows:
         if row["id"] in bf:row["sources"].append(bf[row["id"]])
@@ -484,6 +555,7 @@ def selftest():
 if __name__=="__main__":
     selftest()
     selftest_bf()
+    selftest_xc()
     if "--test" not in sys.argv:
         now=dt.datetime.now(dt.timezone.utc).isoformat()
         data=collect(now)
