@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-12T09:02:49.330582+00:00",
+  "updated_at": "2026-12-12T09:06:07.123830+00:00",
   "areas": [
     {
       "id": "teichalm",
@@ -8,13 +8,13 @@
         {
           "source": "operator",
           "url": "https://www.teichalmlifte.at/",
-          "retrieved_at": "2026-12-12T09:02:49.330582+00:00",
+          "retrieved_at": "2026-12-12T09:06:07.123830+00:00",
           "report_at": null,
           "fields": {
             "snow_cm": 10.0
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00"
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00"
         },
         {
           "source": "bergfex",
@@ -22,7 +22,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00",
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -33,11 +33,11 @@
         {
           "source": "operator",
           "url": "https://www.orthofer.at/at/natur-bewegen/langlaufen/schneebericht",
-          "retrieved_at": "2026-12-12T09:02:49.330582+00:00",
+          "retrieved_at": "2026-12-12T09:06:07.123830+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00"
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00"
         },
         {
           "source": "bergfex",
@@ -45,7 +45,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00",
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -56,11 +56,23 @@
         {
           "source": "operator",
           "url": "https://sport.erlebnis-hebalm.at/langlaufen",
-          "retrieved_at": "2026-12-12T09:02:49.330582+00:00",
+          "retrieved_at": "2026-12-12T09:06:07.123830+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00"
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00"
+        },
+        {
+          "source": "operator",
+          "url": "https://www.kluglifte.at/",
+          "retrieved_at": "2026-12-12T09:06:07.123830+00:00",
+          "report_at": null,
+          "fields": {
+            "local_status": "closed",
+            "local_scope": "Kluglifte Hebalm – eigene Betriebsmeldung, nicht das gesamte Langlaufzentrum"
+          },
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00",
+          "fetch_status": "ok"
         },
         {
           "source": "bergfex",
@@ -68,7 +80,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00",
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -79,7 +91,7 @@
         {
           "source": "operator",
           "url": "https://www.schladming-dachstein.at/de/aktivitaeten/langlaufen/geoeffnete-loipen",
-          "retrieved_at": "2026-12-12T09:02:49.330582+00:00",
+          "retrieved_at": "2026-12-12T09:06:07.123830+00:00",
           "report_at": null,
           "fields": {
             "open_count": 4,
@@ -87,12 +99,12 @@
             "status": "partial"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00"
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00"
         },
         {
           "source": "operator",
           "url": "https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de",
-          "retrieved_at": "2026-12-12T09:02:49.330582+00:00",
+          "retrieved_at": "2026-12-12T09:06:07.123830+00:00",
           "report_at": "2026-12-12T08:46:00+01:00",
           "fields": {
             "open_count": 4,
@@ -301,7 +313,7 @@
             "skating_longest_open_km": 6.3,
             "classic_longest_open_km": 6.3
           },
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00",
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00",
           "fetch_status": "ok"
         },
         {
@@ -310,7 +322,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00",
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -321,13 +333,13 @@
         {
           "source": "operator",
           "url": "https://tragoess-gruenersee.at/",
-          "retrieved_at": "2026-12-12T09:02:49.330582+00:00",
+          "retrieved_at": "2026-12-12T09:06:07.123830+00:00",
           "report_at": null,
           "fields": {
             "status": "closed"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00"
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00"
         },
         {
           "source": "bergfex",
@@ -335,7 +347,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00",
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -346,13 +358,13 @@
         {
           "source": "operator",
           "url": "https://www.graz.at/cms/beitrag/10362515/8106444/Langlaufen_auf_der_Loipe_Thal.html",
-          "retrieved_at": "2026-12-12T09:02:49.330582+00:00",
+          "retrieved_at": "2026-12-12T09:06:07.123830+00:00",
           "report_at": "2026-11-27T00:00:00+01:00",
           "fields": {
             "status": "closed"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00"
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00"
         },
         {
           "source": "bergfex",
@@ -360,7 +372,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00",
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -371,12 +383,14 @@
         {
           "source": "operator",
           "url": "https://www.krumpenloipe.at/",
-          "retrieved_at": "2026-12-12T09:02:49.330582+00:00",
-          "report_at": null,
-          "fields": {},
+          "retrieved_at": "2026-12-12T09:06:07.123830+00:00",
+          "report_at": "2026-12-11T07:30:00+01:00",
+          "fields": {
+            "status": "closed"
+          },
           "report_url": "https://www.krumpenloipe.at/tagebuch/11-dezember-2026-07-30-uhr",
-          "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00"
+          "fetch_status": "ok",
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00"
         },
         {
           "source": "bergfex",
@@ -384,7 +398,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00",
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -395,7 +409,7 @@
         {
           "source": "operator",
           "url": "https://www.erzbergarena.at/sportstatten/",
-          "retrieved_at": "2026-12-12T09:02:49.330582+00:00",
+          "retrieved_at": "2026-12-12T09:06:07.123830+00:00",
           "report_at": null,
           "fields": {
             "skating_km": 2.0,
@@ -403,7 +417,7 @@
             "status": "open"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00"
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00"
         },
         {
           "source": "bergfex",
@@ -411,7 +425,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00",
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -422,7 +436,7 @@
         {
           "source": "operator",
           "url": "https://www.seefeld.com/de/loipenbericht.html",
-          "retrieved_at": "2026-12-12T09:02:49.330582+00:00",
+          "retrieved_at": "2026-12-12T09:06:07.123830+00:00",
           "report_at": null,
           "fields": {
             "open_count": 10,
@@ -787,7 +801,7 @@
             "snow_valley_cm": 25.0
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00"
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00"
         },
         {
           "source": "bergfex",
@@ -795,7 +809,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00",
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -806,16 +820,16 @@
         {
           "source": "operator",
           "url": "https://www.oetztal.com/de/live-infos/status?card=crosscountryski",
-          "retrieved_at": "2026-12-12T09:02:49.330582+00:00",
+          "retrieved_at": "2026-12-12T09:06:07.123830+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00"
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00"
         },
         {
           "source": "operator",
           "url": "https://www.tirol.at/aktivitaeten/sport/langlaufen/loipen?listpos=1&regions%5B0%5D%5B0%5D=14",
-          "retrieved_at": "2026-12-12T09:02:49.330582+00:00",
+          "retrieved_at": "2026-12-12T09:06:07.123830+00:00",
           "report_at": null,
           "fields": {
             "open_count": 3,
@@ -878,7 +892,7 @@
               }
             ]
           },
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00",
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00",
           "fetch_status": "ok"
         },
         {
@@ -887,7 +901,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00",
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -898,11 +912,11 @@
         {
           "source": "operator",
           "url": "https://www.schilanglauf-hohentauern.at/",
-          "retrieved_at": "2026-12-12T09:02:49.330582+00:00",
+          "retrieved_at": "2026-12-12T09:06:07.123830+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "unavailable",
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00"
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00"
         },
         {
           "source": "bergfex",
@@ -910,7 +924,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00",
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -921,15 +935,15 @@
         {
           "source": "operator",
           "url": "https://sdds4.intermaps.com/skigebietsmanager_template/Default.aspx?lang=de&region_id=1011",
-          "retrieved_at": "2026-12-12T09:02:49.330582+00:00",
-          "report_at": "2026-12-12T10:03:17+01:00",
+          "retrieved_at": "2026-12-12T09:06:07.123830+00:00",
+          "report_at": "2026-12-12T10:06:37+01:00",
           "fields": {
             "open_count": 0,
             "total_count": 10,
             "count_kind": "listed_entries"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00"
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00"
         },
         {
           "source": "bergfex",
@@ -937,7 +951,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00",
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -948,7 +962,7 @@
         {
           "source": "operator",
           "url": "https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de",
-          "retrieved_at": "2026-12-12T09:02:49.330582+00:00",
+          "retrieved_at": "2026-12-12T09:06:07.123830+00:00",
           "report_at": "2026-12-12T08:46:00+01:00",
           "fields": {
             "open_count": 0,
@@ -975,7 +989,7 @@
               }
             ]
           },
-          "attempted_at": "2026-12-12T09:02:49.330582+00:00",
+          "attempted_at": "2026-12-12T09:06:07.123830+00:00",
           "fetch_status": "ok"
         }
       ]
