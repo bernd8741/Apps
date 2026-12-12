@@ -3,7 +3,7 @@ const ids=['teichalm','badmitterndorf','ramsau','hebalm','seefeld','joglland','h
 (async()=>{const b=await chromium.launch({headless:true});const p=await b.newPage({viewport:{width:1366,height:900}});
 const errors=[];p.on('pageerror',e=>errors.push(String(e)));
 await p.goto('https://bernd8741.github.io/Apps/langlauf/?widgetcheck='+Date.now(),{waitUntil:'domcontentloaded',timeout:45000});
-await p.waitForFunction(()=>document.querySelector('header')?.innerText.includes('v1.7'),{},{timeout:75000});
+await p.waitForFunction(()=>document.querySelector('header')?.innerText.includes('v1.8'),{},{timeout:75000});
 await p.waitForFunction(()=>Object.keys(officialWidgets).length===8,{},{timeout:45000});
 console.log('PAGES VERSION '+await p.locator('header').innerText());
 for(const id of ids){
@@ -17,4 +17,26 @@ for(const id of ids){
 }
 await p.locator('#rank [data-id="modriach"]').click();assert.equal(await p.locator('#snowOnlinePanel').isVisible(),false);assert.equal(await p.locator('#snowOnlineEmbed iframe').count(),0);
 await p.setViewportSize({width:390,height:844});await p.locator('#rank [data-id="badmitterndorf"]').click();await p.locator('#snowOnlineEmbed iframe').waitFor({state:'visible'});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),true);assert.deepEqual(errors,[]);
-console.log('PASS 8 live embedded widgets, source attribution, area switching, missing-area fallback and mobile layout');await b.close()})().catch(e=>{console.error(e);process.exit(1)});
+console.log('PASS 8 live embedded widgets, source attribution, area switching, missing-area fallback and mobile layout');
+ await p.waitForFunction(()=>document.querySelector('#reportFeed')?.innerText.includes('Gebiete mit Berichtsdaten'),{},{timeout:25000});
+ const feed=await p.evaluate(()=>state.reports);let checked=0;
+ for(const id of ['ramsau','seefeld','dachstein','niederthai']){
+   const source=feed[id]?.sources?.find(s=>s.fields?.trail_entries?.length);
+   assert.ok(source,'No actual trail entries for '+id);
+   await p.locator('#rank [data-id="'+id+'"]').click();
+   assert.match(await p.locator('#detail').innerText(),/Einzelne Loipen/);
+   for(const style of ['skating','classic']){
+     await p.locator('#'+style).click();
+     const rows=source.fields.trail_entries.filter(t=>t[style]===true||t[style]==null);
+     const table=p.locator('#detail table');
+     assert.equal(await table.locator('tbody tr').count(),rows.length);
+     for(const row of rows.filter(x=>x.open_km==null))assert.match(await table.innerText(),/—/);
+   }
+   assert.equal(await p.evaluate(id=>report(areas.find(a=>a.id===id)).km,id),null);
+   checked+=source.fields.trail_entries.length;
+   console.log('LIVE TRAILS '+id+' '+source.fields.open_count+'/'+source.fields.total_count+' rows; no fabricated aggregate');
+ }
+ await p.locator('#skating').click();await p.locator('#sort').selectOption('longest');
+ assert.equal(await p.locator('#rank .area').first().getAttribute('data-id'),'seefeld');
+ assert.deepEqual(errors,[]);
+ console.log('PASS live trail tables: '+checked+' actual source entries; style filtering, unknown distances and longest-route ranking.');await b.close()})().catch(e=>{console.error(e);process.exit(1)});
