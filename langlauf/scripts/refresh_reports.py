@@ -354,21 +354,25 @@ def parse_xc_report(html,now):
     try: day=dt.date(int(m[3]),XC_MONTHS[m[2].lower()],int(m[1]))
     except ValueError:return {},None
     if day>dt.datetime.fromisoformat(now).astimezone(ZoneInfo("Europe/Vienna")).date():return {},None
-    section=re.search(r"\bÖsterreich\s+(.*?)(?:Weitere offene Loipen|Schweiz\b|$)",t,re.I)
-    if not section:return {},None
+    heading=re.search(r"<h[2-4]\b[^>]*>\s*Österreich\s*</h[2-4]\s*>",html,re.I)
+    body=text_of(re.split(r"<h[2-4]\b",html[heading.end():],maxsplit=1,flags=re.I)[0]) if heading else t
+    section=re.search(r"\bÖsterreich\s+(.*?)(?:Weitere offene Loipen|Schweiz\b|$)",t,re.I) if not heading else None
+    if not heading and not section:return {},None
+    body=section[1] if not heading else body
     # Restrict to actual numeric kilometres and known wording in the editorial
     # sentences. Unknown/ambiguous wording remains unparsed.
     patterns={
         "joglland":r"(\d+(?:[,.]\d+)?) Kilometer sind es bereits auf der Jogllandloipe in St\.\s*Jakob im Walde",
         "seefeld":r"Region Seefeld kann (?:inzwischen|ebenfalls|bereits)?\s*(\d+(?:[,.]\d+)?) Kilometer bieten",
         "ramsau":r"In Ramsau am Dachstein sind (?:bereits\s+)?(\d+(?:[,.]\d+)?) Kilometer präpariert",
-        "badmitterndorf":r"Auf der Tauplitzalm sind mittlerweile (\d+(?:[,.]\d+)?) Kilometer in Betrieb",
+        "badmitterndorf":r"Auf der Tauplitzalm sind mittlerweile (\d+(?:[,.]\d+)?|elf|neun|zehn|zwölf) Kilometer in Betrieb",
     }
     result={}
     for area,pattern in patterns.items():
-        match=re.search(pattern,section[1],re.I)
+        match=re.search(pattern,body,re.I)
         if not match:continue
-        km=decimal(match[1])
+        km={"elf":11,"neun":9,"zehn":10,"zwölf":12}.get(match[1].lower())
+        if km is None:km=decimal(match[1])
         if not 0<km<=250:continue
         if area=="badmitterndorf":
             result[area]={"local_status":"open","local_scope":"Tauplitzalm","local_open_km":km}
@@ -387,8 +391,10 @@ def collect_xc(now,old):
     found={}
     for url in urls[:5]:
         try:
-            if not allowed(url):continue
+            if not allowed(url):
+                print("xc-ski robots excludes",url,file=sys.stderr);continue
             fields,stamp=parse_xc_report(request(url),now)
+            print("xc-ski article",url,stamp,sorted(fields),file=sys.stderr)
             for area,f in fields.items():
                 if area not in found or stamp>found[area]["report_at"]:
                     found[area]={"source":"xc_ski","url":url,"report_at":stamp,"retrieved_at":now,"attempted_at":now,"fetch_status":"ok","fields":f}
