@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-12T08:58:22.303070+00:00",
+  "updated_at": "2026-12-12T09:01:13.287724+00:00",
   "areas": [
     {
       "id": "teichalm",
@@ -8,13 +8,13 @@
         {
           "source": "operator",
           "url": "https://www.teichalmlifte.at/",
-          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
+          "retrieved_at": "2026-12-12T09:01:13.287724+00:00",
           "report_at": null,
           "fields": {
             "snow_cm": 10.0
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00"
         },
         {
           "source": "bergfex",
@@ -22,7 +22,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -33,11 +33,11 @@
         {
           "source": "operator",
           "url": "https://www.orthofer.at/at/natur-bewegen/langlaufen/schneebericht",
-          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
+          "retrieved_at": "2026-12-12T09:01:13.287724+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00"
         },
         {
           "source": "bergfex",
@@ -45,7 +45,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -56,11 +56,11 @@
         {
           "source": "operator",
           "url": "https://sport.erlebnis-hebalm.at/langlaufen",
-          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
+          "retrieved_at": "2026-12-12T09:01:13.287724+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00"
         },
         {
           "source": "bergfex",
@@ -68,7 +68,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -79,7 +79,7 @@
         {
           "source": "operator",
           "url": "https://www.schladming-dachstein.at/de/aktivitaeten/langlaufen/geoeffnete-loipen",
-          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
+          "retrieved_at": "2026-12-12T09:01:13.287724+00:00",
           "report_at": null,
           "fields": {
             "open_count": 4,
@@ -87,12 +87,12 @@
             "status": "partial"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00"
         },
         {
           "source": "operator",
           "url": "https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de",
-          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
+          "retrieved_at": "2026-12-12T09:01:13.287724+00:00",
           "report_at": "2026-12-12T08:46:00+01:00",
           "fields": {
             "open_count": 4,
@@ -301,7 +301,7 @@
             "skating_longest_open_km": 6.3,
             "classic_longest_open_km": 6.3
           },
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00",
           "fetch_status": "ok"
         },
         {
@@ -310,7 +310,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -321,13 +321,13 @@
         {
           "source": "operator",
           "url": "https://tragoess-gruenersee.at/",
-          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
+          "retrieved_at": "2026-12-12T09:01:13.287724+00:00",
           "report_at": null,
           "fields": {
             "status": "closed"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00"
         },
         {
           "source": "bergfex",
@@ -335,7 +335,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -346,13 +346,13 @@
         {
           "source": "operator",
           "url": "https://www.graz.at/cms/beitrag/10362515/8106444/Langlaufen_auf_der_Loipe_Thal.html",
-          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
+          "retrieved_at": "2026-12-12T09:01:13.287724+00:00",
           "report_at": "2026-11-27T00:00:00+01:00",
           "fields": {
             "status": "closed"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00"
         },
         {
           "source": "bergfex",
@@ -360,7 +360,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -371,11 +371,11 @@
         {
           "source": "operator",
           "url": "https://www.trofaiach.gv.at/sites/langlaufen",
-          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
+          "retrieved_at": "2026-12-12T09:01:13.287724+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00"
         },
         {
           "source": "bergfex",
@@ -383,7 +383,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -394,7 +394,7 @@
         {
           "source": "operator",
           "url": "https://www.erzbergarena.at/sportstatten/",
-          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
+          "retrieved_at": "2026-12-12T09:01:13.287724+00:00",
           "report_at": null,
           "fields": {
             "skating_km": 2.0,
@@ -402,7 +402,7 @@
             "status": "open"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00"
         },
         {
           "source": "bergfex",
@@ -410,7 +410,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -421,14 +421,370 @@
         {
           "source": "operator",
           "url": "https://www.seefeld.com/de/loipenbericht.html",
-          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
+          "retrieved_at": "2026-12-12T09:01:13.287724+00:00",
           "report_at": null,
           "fields": {
+            "open_count": 10,
+            "total_count": 39,
+            "count_kind": "listed_entries",
+            "trail_entries": [
+              {
+                "name": "A1 - Seekirchl Loipe",
+                "status": "geöffnet",
+                "open_km": 3.1,
+                "total_km": 3.1,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "A1 - Nachtloipe (MO - FR 17:00 - 20:30)",
+                "status": "geöffnet",
+                "open_km": 3.1,
+                "total_km": 3.1,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "A3 - Torfstich",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 1.8,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "B1 - Mösern",
+                "status": "teilgeöffnet",
+                "open_km": 1.91,
+                "total_km": 6.0,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "B3 - Wildmoos See",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 2.9,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "B9 - Triendlsäge",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 3.0,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "C1 - WM-Loipe 2019",
+                "status": "teilgeöffnet",
+                "open_km": 12.2,
+                "total_km": 14.3,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "C2 - Wildmoos",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 5.0,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "C5 - Kaserwald",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 2.0,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "A2 - Snowfarmingloipe Leutasch",
+                "status": "geöffnet",
+                "open_km": 2.8,
+                "total_km": 2.8,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "A4 - Muggenmoos",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 1.6,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "A5 - Obern",
+                "status": "teilgeöffnet",
+                "open_km": 1.76,
+                "total_km": 5.3,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "A6 - Alpenbad",
+                "status": "geöffnet",
+                "open_km": 5.19,
+                "total_km": 5.2,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "A7 - Gasse",
+                "status": "geöffnet",
+                "open_km": 4.7,
+                "total_km": 4.7,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "A8 - Lehner",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 1.9,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "A9 - Unterleutasch",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 13.9,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "A10 - Weidach",
+                "status": "teilgeöffnet",
+                "open_km": 1.17,
+                "total_km": 2.5,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "A14 - Bärenwirt",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 1.2,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "B4 - Skatingzentrum",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 1.2,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "B5 - Katzenloch",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 5.0,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "B7 - Panorama",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 2.4,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "B11 - Waldloipe",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 2.7,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "B14 - Waldloipe Alpenbad",
+                "status": "geöffnet",
+                "open_km": 2.95,
+                "total_km": 3.0,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "B15 - Höhenloipe Leutasch-Wildmoos",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 7.6,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "C3 - Neuleutasch",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 5.2,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "C7 - Bichlwald",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 3.6,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "C8 - Rauthgatter",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 3.0,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "C9 - Plaik",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 8.7,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "C10 - Mundeknie",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 2.5,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "A11 - Bodenalm",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 6.9,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "A12 - Scharnitz",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 7.3,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "A13 - Scharnitz - Klassik",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 2.0,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "B6 - Interalpen Zubringer Ost",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 0.5,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "B8 - Interalpen Zubringer West",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 0.4,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "B10 - Möserer See",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 2.5,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "B12 - Mösern Ortszentrum",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 1.0,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "B13 - Lottensee-Möserer See",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 2.9,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "C6 - Buchen",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 3.1,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              },
+              {
+                "name": "C11 - Lottensee",
+                "status": "geschlossen",
+                "open_km": 0.0,
+                "total_km": 3.5,
+                "condition": "",
+                "skating": null,
+                "classic": null
+              }
+            ],
             "snow_mountain_cm": 81.0,
             "snow_valley_cm": 25.0
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00"
         },
         {
           "source": "bergfex",
@@ -436,7 +792,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -447,11 +803,11 @@
         {
           "source": "operator",
           "url": "https://www.oetztal.com/de/live-infos/status?card=crosscountryski",
-          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
+          "retrieved_at": "2026-12-12T09:01:13.287724+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00"
         },
         {
           "source": "bergfex",
@@ -459,7 +815,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -470,11 +826,11 @@
         {
           "source": "operator",
           "url": "https://www.schilanglauf-hohentauern.at/",
-          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
+          "retrieved_at": "2026-12-12T09:01:13.287724+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "unavailable",
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00"
         },
         {
           "source": "bergfex",
@@ -482,7 +838,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -493,15 +849,15 @@
         {
           "source": "operator",
           "url": "https://sdds4.intermaps.com/skigebietsmanager_template/Default.aspx?lang=de&region_id=1011",
-          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
-          "report_at": "2026-12-12T09:58:47+01:00",
+          "retrieved_at": "2026-12-12T09:01:13.287724+00:00",
+          "report_at": "2026-12-12T10:01:39+01:00",
           "fields": {
             "open_count": 0,
             "total_count": 10,
             "count_kind": "listed_entries"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00"
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00"
         },
         {
           "source": "bergfex",
@@ -509,7 +865,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -520,7 +876,7 @@
         {
           "source": "operator",
           "url": "https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de",
-          "retrieved_at": "2026-12-12T08:58:22.303070+00:00",
+          "retrieved_at": "2026-12-12T09:01:13.287724+00:00",
           "report_at": "2026-12-12T08:46:00+01:00",
           "fields": {
             "open_count": 0,
@@ -547,7 +903,7 @@
               }
             ]
           },
-          "attempted_at": "2026-12-12T08:58:22.303070+00:00",
+          "attempted_at": "2026-12-12T09:01:13.287724+00:00",
           "fetch_status": "ok"
         }
       ]
