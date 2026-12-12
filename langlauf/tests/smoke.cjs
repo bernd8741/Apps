@@ -17,6 +17,18 @@ const assert=require('node:assert/strict');
  await page.waitForFunction(()=>document.querySelector('#reportFeed').innerText.includes('Importversuch'));
  assert.equal(await page.locator('#rank .area').count(),14);
  assert.equal(await page.locator('.weathercard').count(),5);
+ // Map popup uses the Vienna calendar day and doesn't display stale data as today.
+ const result=await page.evaluate(()=>{
+   const a=areas.find(x=>x.id==='teichalm'),old=state.weather[a.id],today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Vienna',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+   const codes=[0,2,3,45,71,61,95],out=[];
+   for(const c of codes){state.weather[a.id]={daily:{time:[today],weather_code:[c],temperature_2m_max:[2],temperature_2m_min:[-4],snowfall_sum:[3],sunshine_duration:[7200]}};const d=new DOMParser().parseFromString(quickInfo(a),'text/html');out.push([d.querySelector('.quick-weather').dataset.weatherCode,d.querySelector('.quick-weather-icon').textContent,d.querySelector('.quick-weather').textContent]);}
+   state.weather[a.id]={daily:{time:['2000-01-01'],weather_code:[0]}};const stale=quickWeather(a);state.weather[a.id]=old;return {out,stale};
+ });
+ assert.deepEqual(result.out.map(x=>x[1]),['☀️','🌤️','☁️','🌫️','🌨️','🌧️','⛈️']);
+ assert.ok(result.out.every(x=>x[2].includes('2 °C')&&x[2].includes('-4 °C')&&x[2].includes('Neuschnee')));
+ assert.match(result.stale,/Wetterdaten fehlen/);
+ console.log('PASS: map weather popup for seven weather types, today date guard and missing data.');
+
  assert.equal(await page.locator('#map svg').count(),1);
  assert.match(await page.locator('#detail').innerText(),/Temperaturtrend/);
  assert.match(await page.locator('#detail').innerText(),/20 cm/);
