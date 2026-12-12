@@ -19,8 +19,9 @@ await p.locator('#rank [data-id="modriach"]').click();assert.equal(await p.locat
 await p.setViewportSize({width:390,height:844});await p.locator('#rank [data-id="badmitterndorf"]').click();await p.locator('#snowOnlineEmbed iframe').waitFor({state:'visible'});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),true);assert.deepEqual(errors,[]);
 console.log('PASS 8 live embedded widgets, source attribution, area switching, missing-area fallback and mobile layout');
  await p.waitForFunction(()=>document.querySelector('#reportFeed')?.innerText.includes('Gebiete mit Berichtsdaten'),{},{timeout:25000});
+ await p.waitForFunction(()=>state.reports.hohentauern?.sources?.some(s=>s.fields?.local_status)&&state.reports.badmitterndorf?.sources?.some(s=>s.url?.includes('Loipenbericht-Ausseerland')&&s.fields?.trail_entries?.length),{},{timeout:20000});
  const feed=await p.evaluate(()=>state.reports);let checked=0;
- for(const id of ['ramsau','seefeld','dachstein','niederthai']){
+ for(const id of ['ramsau','seefeld','dachstein','niederthai','badmitterndorf']){
    const source=feed[id]?.sources?.find(s=>s.fields?.trail_entries?.length);
    assert.ok(source,'No actual trail entries for '+id);
    await p.locator('#rank [data-id="'+id+'"]').click();
