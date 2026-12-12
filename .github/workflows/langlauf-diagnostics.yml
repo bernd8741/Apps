@@ -1,0 +1,17 @@
+name: Loipenradar diagnostics
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'langlauf/tests/diagnose_sources.py'
+      - '.github/workflows/langlauf-diagnostics.yml'
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 langlauf/tests/diagnose_sources.py
