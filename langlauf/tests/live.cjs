@@ -5,13 +5,15 @@ const assert=require('node:assert/strict');
  const p=await b.newPage({viewport:{width:1366,height:900}});
  const errors=[];p.on('pageerror',e=>errors.push(String(e)));
  await p.goto('https://bernd8741.github.io/Apps/langlauf/?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:45000});
- await p.waitForFunction(()=>document.querySelector('header')?.innerText.includes('v1.4'),{},{timeout:20000});
+ await p.waitForFunction(()=>document.querySelector('header')?.innerText.includes('v1.5'),{},{timeout:20000});
  console.log('PAGES: '+await p.locator('header').innerText());
 
  
  await p.waitForFunction(()=>document.querySelector('#reportFeed')?.innerText.includes('Letzter Importversuch'),{},{timeout:25000});
  const feed=await p.evaluate(()=>state.reports);console.log('LIVE Bergfex coverage: '+await p.locator('#bfSummary').innerText());let found=0;
  for(const [id,d] of Object.entries(feed)){let fields=d.sources?.find(x=>x.source==='operator')?.fields||{};if(typeof fields.snow_cm==='number'){await p.locator('#rank [data-id="'+id+'"]').click();assert.ok((await p.locator('#detail').innerText()).includes(fields.snow_cm+' cm'));found++}if(typeof fields.open_count==='number'&&typeof fields.total_count==='number'){await p.locator('#rank [data-id="'+id+'"]').click();assert.ok((await p.locator('#detail').innerText()).includes(fields.open_count+'/'+fields.total_count+' Loipen'));found++}}
+ for(const [id,d] of Object.entries(feed)){const f=d.sources?.find(x=>x.source==='operator')?.fields||{};if(typeof f.snow_valley_cm==='number'&&typeof f.snow_mountain_cm==='number'){await p.locator('#rank [data-id="'+id+'"]').click();const content=await p.locator('#detail').innerText();assert.ok(content.includes(f.snow_valley_cm+' cm Tal'));assert.ok(content.includes(f.snow_mountain_cm+' cm Berg'));found++}}
+ await p.locator('#rank [data-id="badmitterndorf"]').click();assert.ok(await p.locator('#detail a[href*="snow-online.de/loipenbericht/langlauf/tauplitz-bad-mitterndorf"]').count());assert.ok(await p.locator('#detail a[href*="langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/ausseerland-salzkammergut"]').count());console.log('LIVE alternative source links verified.');
  assert.ok(found>0,'No actual operator values');console.log('LIVE reports: '+found+' real operator metrics visible.');
  await p.waitForSelector('.weathercard',{timeout:35000});
  const n=await p.locator('.weathercard').count();assert.equal(n,5);
