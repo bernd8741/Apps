@@ -17,6 +17,12 @@ const assert=require('node:assert/strict');
  await page.waitForSelector('.weathercard');
  await page.waitForFunction(()=>document.querySelector('#reportFeed').innerText.includes('Importversuch'));
  assert.equal(await page.locator('#rank .area').count(),14);
+ const amp=await page.evaluate(()=>{const now=Date.parse('2026-12-12T15:00:00+01:00'),stamp='2026-12-12T10:00:00+01:00',s=(fields,extra={})=>({source:'operator',fetch_status:'ok',report_at:stamp,fields,...extra}),k=(sources,id='x',permanent=false)=>mapStatusFor(id,sources,permanent,now).kind;return [k([s({open_count:3})]),k([s({status:'partial'})]),k([s({status:'closed'})]),k([s({snow_cm:10})]),k([s({local_status:'closed',local_scope:'one trail'})]),k([s({open_count:0,total_count:10})]),k([s({status:'open'},{source:'bergfex_snapshot'})]),k([s({status:'closed'},{report_at:'2026-11-27'})]),k([s({status:'closed'}),s({status:'open'})]),k([], 'modriach',true),k([s({status:'open'},{report_at:null,retrieved_at:stamp})]),k([s({status:'open'},{fetch_status:'error'})]),k([s({open_count:0,total_count:2,trail_entries:[{status:'geschlossen'},{status:'geschlossen'}]})],'dachstein')]});
+ assert.deepEqual(amp,['open','open','closed','unknown','unknown','unknown','unknown','unknown','unknown','closed','open','unknown','closed']);
+ assert.match(await page.locator('#legend').innerText(),/Mind. eine Loipe offen/);
+ assert.equal(await page.evaluate(()=>color(areas.find(a=>a.id==='modriach'))),'#ad4848');
+ console.log('PASS: three-state marker logic, source scope, freshness, conflicting reports and legend.');
+
  assert.equal(await page.locator('.weathercard').count(),5);
  // Map popup uses the Vienna calendar day and doesn't display stale data as today.
  const result=await page.evaluate(()=>{
