@@ -29,7 +29,7 @@ SOURCES = {
     "eisenerz": "https://www.erzbergarena.at/sportstatten/",
     "seefeld": "https://www.seefeld.com/de/loipenbericht.html",
     "niederthai": "https://www.oetztal.com/de/live-infos/status?card=crosscountryski",
-    "hohentauern": "https://www.schilanglauf-hohentauern.at/",
+    "hohentauern": "https://www.steiermark.com/de/Murtal/Aktivitaeten/Tourenportal/Schilanglauf-Hohentauern_tour_324985",
     "badmitterndorf": "https://sdds4.intermaps.com/skigebietsmanager_template/Default.aspx?lang=de&region_id=1011",
 }
 EXTRA_SOURCES = [
@@ -37,6 +37,11 @@ EXTRA_SOURCES = [
     ("dachstein","https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de","dachstein_detail"),
     ("niederthai","https://www.tirol.at/aktivitaeten/sport/langlaufen/loipen?listpos=1&regions%5B0%5D%5B0%5D=14","niederthai_list"),
     ("hebalm","https://www.kluglifte.at/","hebalm_klug"),
+    ("badmitterndorf","https://www.steiermark.com/de/Ausseerland-Salzkammergut/Urlaub-planen/Touren/Kunstschneeloipe-am-Kulm_tour_8310736","kulm_tour"),
+    ("badmitterndorf","https://www.steiermark.com/de/Ausseerland-Salzkammergut/Urlaub-planen/Touren/Verbindungsloipe-V1_tour_58157944","v1_tour"),
+    ("joglland","https://www.steiermark.com/de/Oststeiermark/Urlaub-planen/Tourenportal/Joglland-Loipe-Sankt-Jakob-im-Walde-Wanderloipe-St.Jakob-im-Walde_tour_854173","joglland_tour"),
+    ("hebalm","https://www.steiermark.com/de/Region-Graz/Urlaub-planen/Touren/Hebalm-Runde_tour_1430692","hebalm_tour"),
+    ("hebalm","https://www.steiermark.com/de/Region-Graz/Urlaub-planen/Touren/Seerunde-und-Grenzloipe_tour_56779812","hebalm_see"),
 ]
 class Text(HTMLParser):
     def __init__(self):
@@ -173,7 +178,25 @@ def parse_niederthai_pages(pages):
     if not entries:return {}
     return {"open_count":sum(e["status"]=="offen" for e in entries.values()),"total_count":len(entries),"count_kind":"listed_entries","trail_entries":list(entries.values())}
 
+TOUR_NAMES={
+    "hohentauern":"Schilanglauf Hohentauern",
+    "kulm_tour":"Kunstschneeloipe am Kulm",
+    "v1_tour":"Verbindungsloipe V1",
+    "joglland_tour":"Joglland Loipe Sankt Jakob im Walde - Wanderloipe, St. Jakob im Walde",
+    "hebalm_tour":"Hebalm Runde",
+    "hebalm_see":"Seerunde und Grenzloipe",
+}
+def parse_tour_status(html,area):
+    # The explicit status immediately precedes the exact tour title.
+    # No badge means unknown, not open; no inference from advertised length.
+    name=TOUR_NAMES[area]
+    t=text_of(html)
+    m=re.search(r"Zurück zur Übersicht\s+(Geschlossen|Teilweise geöffnet|Geöffnet)\s+"+re.escape(name)+r"\s+(?:Eigenschaften|Tour in Zahlen)",t,re.I)
+    if not m:return {},None
+    return {"local_status":{"geschlossen":"closed","geöffnet":"open","teilweise geöffnet":"partial"}[m[1].lower()],"local_scope":name+" – einzelne Tour laut steiermark.com, kein Gesamtgebiet"},None
+
 def parse(html, area, now):
+    if area in TOUR_NAMES:return parse_tour_status(html,area)
     if area=='niederthai_list':return parse_niederthai_pages([html]),None
     if area in ('ramsau_detail','dachstein_detail'):return parse_ramsau_detail(html,area,now)
     if area=='badmitterndorf':return parse_tauplitz(html,now)
@@ -426,7 +449,13 @@ def selftest():
     f,_=parse("<p>Lifte: geschlossen | Loipe: geschlossen | Gipfl-Hitt'n: geschlossen</p>","hebalm_klug",now)
     assert f["local_status"]=="closed" and "status" not in f
     assert parse("<p>Lifte: geschlossen | Gipfl-Hitt'n: geschlossen</p>","hebalm_klug",now)[0]=={}
-    print("38 operator parser tests passed")
+    f,d=parse("<p>Zurück zur Übersicht Geschlossen Schilanglauf Hohentauern Eigenschaften Technik Kondition Tour in Zahlen Strecke 14,4 km</p>","hohentauern",now)
+    assert f["local_status"]=="closed" and "status" not in f and d is None
+    assert parse("<p>Zurück zur Übersicht Schilanglauf Hohentauern Eigenschaften Technik Kondition Tour in Zahlen Strecke 14,4 km</p>","hohentauern",now)[0]=={}
+    assert parse("<p>Zurück zur Übersicht Geöffnet Kunstschneeloipe am Kulm Eigenschaften Technik</p>","kulm_tour",now)[0]["local_status"]=="open"
+    assert parse("<p>Geschlossen Restaurant Zurück zur Übersicht Hebalm Runde Eigenschaften</p>","hebalm_tour",now)[0]=={}
+    assert parse("<p>Zurück zur Übersicht Teilweise geöffnet Verbindungsloipe V1 Tour in Zahlen</p>","v1_tour",now)[0]["local_status"]=="partial"
+    print("43 operator parser tests passed")
 if __name__=="__main__":
     selftest()
     selftest_bf()
