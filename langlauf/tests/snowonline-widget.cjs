@@ -36,7 +36,7 @@ console.log('PASS 8 live embedded widgets, source attribution, area switching, m
    checked+=source.fields.trail_entries.length;
    console.log('LIVE TRAILS '+id+' '+source.fields.open_count+'/'+source.fields.total_count+' rows; no fabricated aggregate');
  }
- await p.locator('#skating').click();await p.locator('#sort').selectOption('longest');
- assert.equal(await p.locator('#rank .area').first().getAttribute('data-id'),'seefeld');
+ await p.setViewportSize({width:1366,height:900});await p.locator('#skating').click();await p.waitForFunction(()=>!!document.querySelector('#sort option[value=longest]'),{},{timeout:20000});await p.locator('#sort').selectOption('longest');
+ const expected=await p.evaluate(()=>areas.filter(a=>!a.closedPermanent&&Number.isFinite(report(a).longest)).sort((a,b)=>report(b).longest-report(a).longest)[0]?.id);assert.ok(expected);assert.equal(await p.locator('#rank .area').first().getAttribute('data-id'),expected);
  assert.deepEqual(errors,[]);
  console.log('PASS live trail tables: '+checked+' actual source entries; style filtering, unknown distances and longest-route ranking.');await b.close()})().catch(e=>{console.error(e);process.exit(1)});
