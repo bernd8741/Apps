@@ -32,6 +32,10 @@ SOURCES = {
     "hohentauern": "https://www.schilanglauf-hohentauern.at/",
     "badmitterndorf": "https://sdds4.intermaps.com/skigebietsmanager_template/Default.aspx?lang=de&region_id=1011",
 }
+EXTRA_SOURCES = [
+    ("ramsau","https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de","ramsau_detail"),
+    ("dachstein","https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de","dachstein_detail"),
+]
 class Text(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -102,7 +106,56 @@ def parse_tauplitz(html, now):
         except (ValueError,KeyError):pass
     return f,stamp
 
+def parse_ramsau_detail(html,area,now):
+    t=text_of(html)
+    if "Winterbericht Ramsau am Dachstein" not in t:return {},None
+    # Match the provider's own trail block and the documented icon legend.
+    block=re.search(r'<div\b[^>]*class="[^"]*\bloipen\b[^"]*"[^>]*>([\s\S]*?)(?=Legende)',html,re.I)
+    if not block:return {},None
+    legend=html[html.rfind("Legende"):]
+    icons={}
+    for m in re.finditer(r'icon_set/(\d+)\.png"[^>]*>\s*(offen|geschlossen|in Vorbereitung|teilweise geöffnet)',legend,re.I):
+        icons[m[1]]=m[2].lower()
+    if not {"offen","geschlossen"}.issubset(icons.values()):return {},None
+    entries=[]
+    pattern=r'<span\b[^>]*class="object_name"[^>]*>(.*?)</span>\s*<span[^>]*>(.*?)</span>\s*</div>\s*<div[^>]*>\s*<span[^>]*>\s*(\d+(?:[.,]\d+)?)\s+von\s+(\d+(?:[.,]\d+)?)\s*km\s+geöffnet'
+    for m in re.finditer(pattern,block[1],re.I|re.S):
+        name=text_of(m[1]).strip()
+        glacier="gletscherloipe am dachstein" in name.lower()
+        if glacier != (area=="dachstein_detail"):continue
+        status_icon=re.search(r'icon_set/(\d+)\.png',m[1],re.I)
+        if not status_icon or status_icon[1] not in icons:continue
+        status=icons[status_icon[1]]
+        length,total=decimal(m[3]),decimal(m[4])
+        if not 0<=length<=total<=100 or total==0:continue
+        condition=text_of(m[2]).strip()
+        classic=bool(re.search(r'icon_set/classic_(blue|red|black)\.png',m[1]))
+        skate=bool(re.search(r'icon_set/skating_(blue|red|black)\.png',m[1]))
+        if not classic and not skate:continue
+        if status=="geschlossen" and length>0 or status=="offen" and length==0:continue
+        entries.append({"name":name,"status":status,"condition":condition,"open_km":length,"total_km":total,"skating":skate,"classic":classic})
+    if not entries or len({e["name"] for e in entries})!=len(entries):return {},None
+    if area=="dachstein_detail" and len(entries)!=2:return {},None
+    if area=="ramsau_detail" and len(entries)<10:return {},None
+    opened=[e for e in entries if e["status"] in ("offen","teilweise geöffnet") and e["open_km"]>0]
+    f={"open_count":len(opened),"total_count":len(entries),"count_kind":"listed_entries","trail_entries":entries}
+    # Individual routes can overlap (e.g. stadium and night loop). Do not
+    # advertise summed lengths as unique trail kilometres. Provide a maximum
+    # single reported open route per technique instead.
+    for tech in ("skating","classic"):
+        positive=[e["open_km"] for e in opened if e[tech]]
+        if positive:f[tech+"_longest_open_km"]=max(positive)
+    d=re.search(r"Letzte Aktualisierung:\s*(\d{1,2})\.(\d{1,2})\.(20\d{2})\s+(\d{1,2}):(\d{2})",t)
+    stamp=None
+    if d:
+        try:
+            v=dt.datetime(int(d[3]),int(d[2]),int(d[1]),int(d[4]),int(d[5]),tzinfo=ZoneInfo("Europe/Vienna"))
+            if v<=dt.datetime.fromisoformat(now):stamp=v.isoformat()
+        except ValueError:pass
+    return f,stamp
+
 def parse(html, area, now):
+    if area in ('ramsau_detail','dachstein_detail'):return parse_ramsau_detail(html,area,now)
     if area=='badmitterndorf':return parse_tauplitz(html,now)
     t=text_of(html)
     if re.search(r"just a moment|verify you are human|access denied|one moment, please",t,re.I):
@@ -115,6 +168,12 @@ def parse(html, area, now):
         try:
             stamp=dt.datetime(int(d[3]),int(d[2]),int(d[1]),tzinfo=ZoneInfo("Europe/Vienna")).isoformat()
         except ValueError: pass
+    if area=="thal":
+        m=re.search(r"Langlaufen auf der Loipe Thal\s+(\d{1,2})\.(\d{1,2})\.(20\d{2})\s+Derzeit kein Langlaufbetrieb auf den Loipen in Thal\b",t,re.I)
+        if m:
+            try:stamp=dt.datetime(int(m[3]),int(m[2]),int(m[1]),tzinfo=ZoneInfo("Europe/Vienna")).isoformat()
+            except ValueError:stamp=None
+            f["status"]="closed"
     if area=="teichalm":
         # Site labels a single general snow depth, not necessarily at the trail.
         m=re.search(r"Schneehöhe\s*:?\s*(\d{1,3}(?:[,.]\d+)?)\s*cm\b",t,re.I)
@@ -185,12 +244,30 @@ def collect(now):
             print(area,type(e).__name__,str(e)[:150],file=sys.stderr)
         # On failure, retain last useful source facts with their original report
         # and retrieval times; label the most recent attempt separately.
-        prior=next((x for x in old.get(area,{}).get("sources",[]) if x.get("source")=="operator" and x.get("fields")),None)
+        prior=next((x for x in old.get(area,{}).get("sources",[]) if x.get("source")=="operator" and x.get("url")==url and x.get("fields")),None)
         if not src["fields"] and prior:
             src=dict(prior,fetch_status=src["fetch_status"],attempted_at=now)
         else:
             src["attempted_at"]=now
         rows.append({"id":area,"sources":[src]})
+    # Each source remains independent, with URL-specific retained data.
+    cache={}
+    for area,url,adapter in EXTRA_SOURCES:
+        row=next((x for x in rows if x["id"]==area),None)
+        if row is None:
+            row={"id":area,"sources":[]};rows.append(row)
+        src={"source":"operator","url":url,"retrieved_at":None,"report_at":None,"fields":{},"attempted_at":now}
+        try:
+            if url not in cache:
+                if not allowed(url):raise ValueError("robots.txt disallows access")
+                cache[url]=request(url)
+            f,stamp=parse(cache[url],adapter,now)
+            src.update(fields=f,report_at=stamp,retrieved_at=now,fetch_status="ok" if f else "no_explicit_values")
+        except Exception as e:
+            src["fetch_status"]="unavailable";print(adapter,type(e).__name__,str(e)[:150],file=sys.stderr)
+        prior=next((x for x in old.get(area,{}).get("sources",[]) if x.get("url")==url and x.get("fields")),None)
+        if not src["fields"] and prior:src=dict(prior,fetch_status=src["fetch_status"],attempted_at=now)
+        row["sources"].append(src)
     bf=collect_bf(now,request,allowed,old)
     for row in rows:
         if row["id"] in bf:row["sources"].append(bf[row["id"]])
@@ -232,7 +309,17 @@ def selftest():
     assert parse(report.replace(row("Loipe A","169"),row("Loipe A","999")),"badmitterndorf",now)[0]=={}
     assert parse(report.replace(cap("Langlaufloipen"),cap("Pisten")),"badmitterndorf",now)[0]=={}
     assert parse(report.replace(row("Loipe A","169"),row("Loipe A","94")),"badmitterndorf",now)[0]["open_count"]==0
-    print("24 operator parser tests passed")
+    f,d=parse("<h1>Langlaufen auf der Loipe Thal</h1><p>27.11.2026 Derzeit kein Langlaufbetrieb auf den Loipen in Thal.</p>","thal",now)
+    assert f=={"status":"closed"} and d.startswith("2026-11-27")
+    assert parse("<p>Derzeit kein Langlaufbetrieb auf den Loipen in Thal.</p>","thal",now)[0]=={}
+    def detailrow(name,icon,cond,length,total):
+        return f'<div><div><span class="object_name"><img src="./images/icon_set/{icon}.png"><img src="./images/icon_set/classic_red.png"><img src="./images/icon_set/skating_red.png">{name}</span><span>{cond}</span></div><div><span>{length} von {total} km geöffnet</span></div></div>'
+    report='<h1>Winterbericht Ramsau am Dachstein</h1><i>Letzte Aktualisierung: 11.12.2026 08:46</i><div class="col-md-12 cols-2 loipen">'+detailrow("Ramsauer Gletscherloipe am Dachstein","169","gut",5,5)+detailrow("Hallstätter Gletscherloipe am Dachstein","94","keine Meldung",0,10)+'</div>Legende <img src="./images/icon_set/169.png" /> offen <img src="./images/icon_set/94.png" /> geschlossen'
+    f,d=parse(report,"dachstein_detail",now)
+    assert f["open_count"]==1 and f["total_count"]==2 and f["skating_longest_open_km"]==5 and "skating_km" not in f
+    assert parse(report,"ramsau_detail",now)[0]=={}
+    assert parse(report.replace("geschlossen","unbekannt"),"dachstein_detail",now)[0]=={}
+    print("29 operator parser tests passed")
 if __name__=="__main__":
     selftest()
     selftest_bf()
