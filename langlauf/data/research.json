@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-12T16:10:00+01:00",
+  "updated_at": "2026-12-12T16:13:37+01:00",
   "areas": [
     {
       "id": "niederthai",
@@ -12,6 +12,36 @@
           "fields": {
             "status": "open"
           }
+        }
+      ]
+    },
+    {
+      "id": "teichalm",
+      "sources": [
+        {
+          "url": "https://www.bergfex.com/teichalm/",
+          "report_at": "2026-12-07T11:28:00+01:00",
+          "retrieved_at": "2026-12-12T16:13:37+01:00",
+          "fields": {
+            "status": "closed"
+          },
+          "note": "Datierter Betreiberhinweis im öffentlich indexierten Bergfex-Schneebericht: Loipen noch nicht in Betrieb. Nicht als heutiger Status verwenden."
+        }
+      ]
+    },
+    {
+      "id": "hebalm",
+      "sources": [
+        {
+          "url": "https://www.bergfex.com/steiermark/langlaufen/hebalm/loipen/",
+          "report_at": "2026-12-05T21:21:00+01:00",
+          "retrieved_at": "2026-12-12T16:13:37+01:00",
+          "fields": {
+            "skating_km": 11.5,
+            "classic_km": 1.6,
+            "status": "open"
+          },
+          "note": "Öffentlich indexierter Original-Loipenbericht. Kunstschnee sehr gut, Naturschnee befahrbar mit schlechteren Stellen. Kluglifte und SnowOnline melden abweichenden/undatierten Status. Historische Meldung, nicht heute bestätigt."
         }
       ]
     }
