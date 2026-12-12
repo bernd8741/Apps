@@ -91,13 +91,20 @@ def parse(html, area, now):
     if area=="niederthai":
         # The official region summary explicitly names the open distance.
         # It is an aggregate, NOT a per-technique distance.
-        region=re.search(r"Region Umhausen\s*[-–]\s*Niederthai\b(.{0,700}?)(?=Region Längenfeld|Mehr erfahren|$)",t,re.I)
-        if region:
+        regions=re.finditer(r"Region Umhausen\s*[-–]\s*Niederthai\b(.{0,700}?)(?=Region Längenfeld|Mehr erfahren|$)",t,re.I)
+        for region in regions:
             m=re.search(r"(\d{1,3}(?:[,.]\d+)?)\s*/\s*(\d{1,3}(?:[,.]\d+)?)\s*km\s+Langlaufloipen\s+geöffnet",region[1],re.I)
             if m and 0<=decimal(m[1])<=decimal(m[2])<=100 and decimal(m[2])>0:
                 f.update(combined_km=decimal(m[1]),combined_total_km=decimal(m[2]))
                 f["status"]="closed" if decimal(m[1])==0 else "partial" if decimal(m[1])<decimal(m[2]) else "open"
+                break
     if area=="seefeld":
+        # The region's snow report labels its current values immediately
+        # before the individual trail sections. Do not treat snowfall date as
+        # the report date, nor treat snow at altitude as trail snow.
+        snow=re.search(r"Schneebericht\s+Region Seefeld\s+(\d{1,3}(?:[,.]\d+)?)\s*cm\s+Schneehöhe Berg\s+(\d{1,3}(?:[,.]\d+)?)\s*cm\s+Schneehöhe Tal",t,re.I)
+        if snow and all(decimal(x)<=500 for x in snow.groups()):
+            f.update(snow_mountain_cm=decimal(snow[1]),snow_valley_cm=decimal(snow[2]))
         # Match Loipen, not the neighboring lifts or winter activities.
         m=re.search(r"\b(\d{1,3})\s+von\s+(\d{1,3})\s+(?:Langlauf)?loipen\s+geöffnet\b",t,re.I)
         if m and 0<=int(m[1])<=int(m[2])<=200 and int(m[2])>0:
@@ -109,6 +116,9 @@ def parse(html, area, now):
             f.update(open_count=int(m[1]),total_count=int(m[2]))
             f["status"]="closed" if int(m[1])==0 else "partial" if int(m[1])<int(m[2]) else "open"
     if area=="tragoess":
+        # Explicit notice of postponed season opening, not a generic forecast.
+        if re.search(r"LANGLAUF[\s-]*LOIPE\s*:\s*Aufgrund der Wetterlage muss der geplante Loipenstart leider verschoben werden",t,re.I):
+            f["status"]="closed"
         m=re.search(r"LANGLAUF[\s-]*LOIPE\s*:\s*(geschlossen|geöffnet|offen|nicht in Betrieb)\b",t,re.I)
         if m:
             f["status"]="closed" if m[1].lower() in ("geschlossen","nicht in betrieb") else "open"
@@ -173,7 +183,10 @@ def selftest():
     assert parse("<div>Region Umhausen - Niederthai 0 / 3 Lifte geöffnet Mehr erfahren Region Längenfeld 40 / 40 km Langlaufloipen geöffnet</div>","niederthai",now)[0]=={}
     assert parse("<p>3 von 15 Loipen geöffnet. 0 von 6 Anlagen geöffnet.</p>","seefeld",now)[0]=={"open_count":3,"total_count":15,"status":"partial"}
     assert parse("<p>0 von 6 Anlagen geöffnet</p>","seefeld",now)[0]=={}
-    print("17 operator parser tests passed")
+    assert parse("<p>LANGLAUF-LOIPE: Aufgrund der Wetterlage muss der geplante Loipenstart leider verschoben werden.</p>","tragoess",now)[0]=={"status":"closed"}
+    assert parse("<p>Schneebericht Region Seefeld 3 cm Schneehöhe Berg 0 cm Schneehöhe Tal 0 cm Neuschnee 19.11.2026 Letzter Schneefall</p>","seefeld",now)[0]=={"snow_mountain_cm":3.0,"snow_valley_cm":0.0}
+    assert parse("<p>Region Umhausen - Niederthai Menü Mehr erfahren Region Umhausen - Niederthai 6 / 14,3 km Langlaufloipen geöffnet Mehr erfahren</p>","niederthai",now)[0]["combined_km"]==6
+    print("20 operator parser tests passed")
 if __name__=="__main__":
     selftest()
     selftest_bf()
