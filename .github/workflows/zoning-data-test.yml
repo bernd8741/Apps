@@ -23,12 +23,12 @@ jobs:
           json.dump(d,open('output/catalog.json','w'))
           print('LAYERS',json.dumps(d.get('layers',[]),ensure_ascii=False),flush=True)
           for l in d.get('layers',[]):
-              if l['id'] not in [2,14,45,22,50,13,40,12,10,11,47,63,21]:continue
+              if l['id'] not in [2,14]:continue
               i=str(l['id'])
               try:
                   meta=json.loads(get(base+'/'+i,{'f':'json'}))
                   json.dump(meta,open('output/layer_'+i+'_meta.json','w'))
-                  p=dict(f='geojson',where='1=1',geometry='15.494,46.976,15.510,46.988',geometryType='esriGeometryEnvelope',inSR=4326,outSR=4326,spatialRel='esriSpatialRelIntersects',outFields='*',returnGeometry='true')
+                  p=dict(f='geojson',where='1=1',geometry='15.497,46.979,15.507,46.985',geometryType='esriGeometryEnvelope',inSR=4326,outSR=4326,spatialRel='esriSpatialRelIntersects',outFields='*',returnGeometry='true')
                   a=json.loads(get(base+'/'+i+'/query',p))
                   json.dump(a,open('output/layer_'+i+'.json','w'))
                   print(i,l['name'],len(a.get('features',[])),a.get('error'),flush=True)
@@ -37,6 +37,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: public-local-zoning
+          name: public-local-parcels
           path: output/
           retention-days: 1
