@@ -39,6 +39,65 @@ const assert=require('node:assert/strict');
  assert.equal(await page.evaluate(()=>color(areas.find(a=>a.id==='modriach'))),'#ad4848');
  console.log('PASS: three-state marker logic, source scope, freshness, conflicting reports and legend.');
 
+ // Fresh distances and stale area totals must stay distinct when filters are combined.
+ await page.setViewportSize({width:375,height:812});
+ await nav('rank');
+ const filterResults = await page.evaluate(() => {
+  const saved = {reports:state.reports,routes:state.routes,weather:state.weather};
+  const now = new Date();
+  const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Vienna',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+  const source = (fields,age=0) => ({source:'operator',fields,report_at:new Date(now-age).toISOString()});
+  const weather = hours => ({daily:{time:[today],sunshine_duration:[hours*3600]}});
+  const change = (id,value) => {
+   const input = document.getElementById(id);
+   if (input.type==='checkbox') input.checked=value;
+   else input.value=value;
+   input.dispatchEvent(new Event('change'));
+  };
+  const ids = selector => Array.from(document.querySelectorAll(selector),node=>node.dataset.id);
+  const rows = () => ids('#rank .area');
+  try {
+   state.reports = {
+    teichalm:{sources:[source({combined_km:10})]},
+    hebalm:{sources:[source({classic_km:7,skating_km:8})]},
+    seefeld:{sources:[source({combined_km:20})]},
+    ramsau:{sources:[source({combined_km:25},72*3600000),source({open_count:1,trail_entries:[{status:'offen',open_km:6}]})]},
+    eisenerz:{sources:[source({combined_km:15})]},
+    niederthai:{sources:[source({open_count:2})]}
+   };
+   state.routes = {teichalm:{min:60},seefeld:{min:59},hebalm:{min:61}};
+   state.weather = {teichalm:weather(6),seefeld:weather(3)};
+   change('minKm','5');
+   const five = rows().sort();
+   change('minKm','20');
+   const twenty = rows();
+   change('minKm','10');
+   const ten = rows().sort();
+   change('limit','60');
+   change('onlyOpen',true);
+   change('sort','sun');
+   return {five,ten,twenty,combined:rows(),markers:ids('#map [data-id]').sort(),
+    summary:document.getElementById('rankFilterSummary').textContent,
+    fits:document.documentElement.scrollWidth<=innerWidth+2};
+  } finally {
+   Object.assign(state,saved);
+   change('minKm','0');
+   change('limit','0');
+   change('onlyOpen',false);
+   change('sort','km');
+  }
+ });
+ assert.deepEqual(filterResults.five,['eisenerz','hebalm','ramsau','seefeld','teichalm']);
+ assert.deepEqual(filterResults.ten,['eisenerz','seefeld','teichalm']);
+ assert.deepEqual(filterResults.twenty,['seefeld']);
+ assert.deepEqual(filterResults.combined,['teichalm','seefeld']);
+ assert.deepEqual(filterResults.markers,['seefeld','teichalm']);
+ assert.match(filterResults.summary,/60 min.*10 km.*Nur offen.*2 von 14/);
+ assert.ok(filterResults.fits);
+ assert.equal(await page.locator('#rank .area').count(),14);
+ await nav('map');
+ await page.setViewportSize({width:1366,height:900});
+ console.log('PASS: minimum distance, freshness, lower bounds, combined filters and sunshine order.');
  assert.equal(await page.locator('.weathercard').count(),5);
  // Map popup uses the Vienna calendar day and doesn't display stale data as today.
  const result=await page.evaluate(()=>{
