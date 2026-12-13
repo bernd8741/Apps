@@ -23,8 +23,8 @@ jobs:
           def folder(f):
               try:
                   d=get(base+'/'+f+'?f=json')
-                  print('FOLDER',f,json.dumps([v for v in d.get('services',[]) if any(k in v['name'].lower() for k in ['wasser','natur','geol','gefahr','hydro','rutsch','flie','hang','raum','boden','wildbach'])],ensure_ascii=False),flush=True)
+                  print('FOLDER',f,json.dumps({'services':d.get('services',[]),'layers':d.get('layers',[]),'error':d.get('error')},ensure_ascii=False),flush=True)
               except Exception as e: print(f,str(e),flush=True)
-          fs=['Services','wms','INSPIRE','wsa']
+          fs=['Services','wms','INSPIRE','wsa','OGD/GefahrenzonenBWV/MapServer','INSPIRE/AT_0023_25_Natur_Risken/MapServer']
           with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:list(ex.map(folder,fs))
           PY
