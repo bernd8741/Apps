@@ -130,3 +130,8 @@ A queued-run git conflict was corrected by checking out the current main branch.
 
 ### Verified v2.0 deployment
 GitHub Actions run 48987113677 (12 December 2026, 14:44 UTC) completed successfully. Logs confirm 43 operator and 7 Bergfex parser tests; deterministic browser fixtures for navigation, three sheet sizes, status colors, weather icons, private imports and routing; and actual public Pages v2.0 with 12 areas containing report data, live map tiles, marker weather, detail tabs, address search, house marker and mobile navigation without document scrolling. The separate eight-widget live regression run 48987019445 was still in progress at the time of this verification. This UI release does not resolve missing live grooming distances.
+
+## v2.5 – Report freshness and regional coverage
+The status map uses yellow for the last dated open report older than 48 hours and at most seven days old. A more recent closure or an equally dated conflict prevents this fallback. Yellow and unknown locations stay out of the open-only and minimum-distance filters. The selected weather day affects forecasts only.
+
+The scheduled importer also reads the regional Langlauf-Urlaub summaries for Ausseerland, Schladming-Dachstein and Seefeld. Undated regional values appear for comparison under Loipen and Quellen and do not determine individual opening status or distance rankings. The BR reports linked for St. Jakob, Teichalm and Kluglifte may share VDS/Bergfex data. The separate daily review retains original timestamps in data/research.json. Local closures, regional totals and a missing report can leave the area status unresolved. SnowOnline supplies embedded widgets and outbound links.

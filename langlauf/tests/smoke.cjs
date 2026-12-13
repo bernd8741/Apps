@@ -37,7 +37,33 @@ const assert=require('node:assert/strict');
  assert.deepEqual(amp,['open','open','closed','unknown','unknown','unknown','unknown','unknown','unknown','closed','open','unknown','closed']);
  assert.match(await page.locator('#legend').innerText(),/Mind. eine Loipe offen/);
  assert.equal(await page.evaluate(()=>color(areas.find(a=>a.id==='modriach'))),'#ad4848');
- console.log('PASS: three-state marker logic, source scope, freshness, conflicting reports and legend.');
+ const historyChecks = await page.evaluate(() => {
+  const hour = 3600000;
+  const now = Date.parse('2026-12-13T10:00:00+01:00');
+  const reported = (hours,status) => ({source:'operator',fields:{status},report_at:new Date(now-hours*hour).toISOString()});
+  const kind = (...records) => mapStatusFor('joglland',records,false,now).kind;
+  const stale = reported(72,'open');
+  const area = areas.find(a => a.id === 'teichalm');
+  const saved = state.reports[area.id];
+  try {
+   state.reports[area.id]={sources:[{...stale,report_at:new Date(Date.now()-72*hour).toISOString()}]};
+   const marker = color(area);
+   document.getElementById('onlyOpen').checked = true;
+   const passes = visibleArea(area,0);
+   return {marker,passes,label:mapStatusFor('joglland',[stale],false,now).label,
+    kinds:[kind(reported(48,'open')),kind(stale),kind(reported(168,'open')),kind(reported(169,'open')),
+     kind(stale,reported(49,'closed')),kind(stale,reported(1,'closed')),kind(stale,reported(72,'closed')),
+     kind({source:'operator',fetch_status:'ok',fields:{status:'open'},retrieved_at:stale.report_at})]};
+  } finally {
+   document.getElementById('onlyOpen').checked=false;
+   state.reports[area.id]=saved;
+  }
+ });
+ assert.deepEqual(historyChecks.kinds,['open','stale','stale','unknown','unknown','closed','unknown','unknown']);
+ assert.match(historyChecks.label,/10\.12\.2026/);
+ assert.equal(historyChecks.passes,false);
+ assert.equal(historyChecks.marker,'#e9ae19');
+ console.log('PASS: dated yellow markers, open-only exclusion, expiry and conflicting reports.');
 
  // Fresh distances and stale area totals must stay distinct when filters are combined.
  await page.setViewportSize({width:375,height:812});

@@ -33,6 +33,9 @@ SOURCES = {
     "badmitterndorf": "https://sdds4.intermaps.com/skigebietsmanager_template/Default.aspx?lang=de&region_id=1011",
 }
 EXTRA_SOURCES = [
+    ("seefeld","https://www.langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/region-seefeld-tirols-hochplateau","portal_seefeld"),
+    ("badmitterndorf","https://www.langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/ausseerland-salzkammergut","portal_ausseerland"),
+    ("ramsau","https://www.langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/schladming-dachstein","portal_schladming"),
     ("hohentauern","https://www.langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/murtal","hohentauern_murtal"),
     ("badmitterndorf","https://www.steiermark.com/de/Ausseerland-Salzkammergut/Region/Winterfrische/Langlaufen/Loipenbericht-Ausseerland","ausseerland_list"),
     ("ramsau","https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de","ramsau_detail"),
@@ -241,7 +244,40 @@ def parse_hohentauern_murtal(html):
     elif len(entries)==3:f.update(local_status="closed",local_scope="Tauernloipe, Zentralloipe und Sportloipe; Meldedatum unbekannt")
     return f,None
 
+REGIONAL_HEADINGS = {
+    "portal_seefeld": ("Langlaufloipen in Seefeld", "Region Seefeld"),
+    "portal_ausseerland": ("Langlaufloipen im Ausseerland Salzkammergut", "Ausseerland Salzkammergut"),
+    "portal_schladming": ("Langlaufloipen in Schladming-Dachstein", "Schladming-Dachstein inkl. Gletscher"),
+}
+
+
+def parse_regional_totals(html, adapter):
+    """Retain the provider's geographic scope and keep both techniques separate."""
+    heading, region = REGIONAL_HEADINGS[adapter]
+    page = text_of(html)
+    if page.count(heading) != 1:
+        return {}, None
+    section = page.split(heading, 1)[1][:1200]
+    distance = r"(\d+(?:[.,]\d+)?)\s*/\s*(\d+(?:[.,]\d+)?)\s*km\s+gespurt\s*[-–]\s*(\d+)/(\d+)\s+geöffnet"
+    match = re.search(r"Klassisch:\s*" + distance + r"\s+Skating:\s*" + distance, section, re.I)
+    if not match:
+        return {}, None
+    fields = {"regional_scope": region}
+    for technique, offset in (("classic", 1), ("skating", 5)):
+        km, total = decimal(match[offset]), decimal(match[offset+1])
+        opened, count = int(match[offset+2]), int(match[offset+3])
+        if not (0 <= km <= total <= 600 and 0 <= opened <= count <= 300 and count > 0):
+            return {}, None
+        if bool(km) != bool(opened):
+            return {}, None
+        fields["regional_" + technique + "_km"] = km
+        fields["regional_" + technique + "_open"] = opened
+    return fields, None
+
+
 def parse(html, area, now):
+    if area in REGIONAL_HEADINGS:
+        return parse_regional_totals(html, area)
     if area=='hohentauern_murtal':return parse_hohentauern_murtal(html)
     if area=='ausseerland_list':return parse_ausseerland_pages([html]),None
     if area in TOUR_NAMES:return parse_tour_status(html,area)
@@ -509,7 +545,7 @@ def collect(now):
             src["fetch_status"]="unavailable";print(adapter,type(e).__name__,str(e)[:150],file=sys.stderr)
         prior=next((x for x in old.get(area,{}).get("sources",[]) if x.get("url")==url and x.get("fields")),None)
         if not src["fields"] and prior:src=dict(prior,fetch_status=src["fetch_status"],attempted_at=now)
-        if adapter=="hohentauern_murtal":src["source"]="regional_portal"
+        if adapter=="hohentauern_murtal" or adapter in REGIONAL_HEADINGS:src["source"]="regional_portal"
         row["sources"].append(src)
     xc=collect_xc(now,old)
     for row in rows:
@@ -520,6 +556,15 @@ def collect(now):
     return {"schema_version":1,"updated_at":now,"areas":rows}
 
 def selftest():
+    example = "<h2>Langlaufloipen in Seefeld</h2> Klassisch: 24/152.5km gespurt - 10/39 geöffnet Skating: 36,9/147.5km gespurt - 10/38 geöffnet"
+    regional, stamp = parse_regional_totals(example, "portal_seefeld")
+    assert regional["regional_skating_km"] == 36.9 and regional["regional_classic_km"] == 24
+    assert stamp is None and "status" not in regional and "combined_km" not in regional
+    assert parse_regional_totals(example, "portal_schladming") == ({}, None)
+    for invalid in ("0/39", "40/39"):
+        assert not parse_regional_totals(example.replace("10/39", invalid), "portal_seefeld")[0]
+    assert not parse_regional_totals(example.replace("24/152", "201/152"), "portal_seefeld")[0]
+    print("Regional scope and distance checks passed")
     test_cards='<section class="tour-teaser"><span>Geöffnet</span><h3>Testloipe</h3><div>Strecke 6,0 km Dauer 1:40 h Start Bad Mitterndorf Schwierigkeit mittel</div></section><section class="tour-teaser"><span>Geschlossen</span><h3>Andere</h3><div>Strecke 2 km Start Altaussee Schwierigkeit leicht</div></section>'
     result=parse_ausseerland_pages([test_cards,test_cards])
     assert result["open_count"]==result["total_count"]==1 and result["trail_entries"][0]["open_km"] is None

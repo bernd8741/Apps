@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-12T16:13:37+01:00",
+  "updated_at": "2026-12-13T09:52:41+00:00",
   "areas": [
     {
       "id": "niederthai",
@@ -12,6 +12,16 @@
           "fields": {
             "status": "open"
           }
+        },
+        {
+          "url": "https://www.br.de/wetter/action/reisewetter/snowreport.do?country=2&r=showDetail&region=38&skiarea=617",
+          "report_at": "2026-12-12T08:09:00+01:00",
+          "retrieved_at": "2026-12-13T09:52:41+00:00",
+          "fields": {
+            "classic_km": 6.5,
+            "skating_km": 6.5
+          },
+          "note": "BR-Wintersportbericht für Umhausen – Niederthai (VDS/Bergfex). Zeit des Schneeberichts, kein separater Zeitstempel für die Präparierung. Die Techniken können sich überschneiden."
         }
       ]
     },
@@ -42,6 +52,36 @@
             "status": "open"
           },
           "note": "Öffentlich indexierter Original-Loipenbericht. Kunstschnee sehr gut, Naturschnee befahrbar mit schlechteren Stellen. Kluglifte und SnowOnline melden abweichenden/undatierten Status. Historische Meldung, nicht heute bestätigt."
+        }
+      ]
+    },
+    {
+      "id": "joglland",
+      "sources": [
+        {
+          "url": "https://www.br.de/wetter/action/reisewetter/snowreport.do?country=2&r=showDetail&region=37&skiarea=472",
+          "report_at": "2026-12-13T08:27:00+01:00",
+          "retrieved_at": "2026-12-13T09:52:41+00:00",
+          "fields": {
+            "classic_km": 27.2,
+            "skating_km": 19.7
+          },
+          "note": "BR-Wintersportbericht für St. Jakob im Walde (VDS/Bergfex). Zeit des Schneeberichts, kein separater Zeitstempel für die Präparierung. Die Techniken können sich überschneiden."
+        }
+      ]
+    },
+    {
+      "id": "badmitterndorf",
+      "sources": [
+        {
+          "url": "https://www.br.de/wetter/action/reisewetter/snowreport.do?country=2&r=showDetail&region=37&skiarea=3021",
+          "report_at": "2026-12-11T17:07:00+01:00",
+          "retrieved_at": "2026-12-13T09:52:41+00:00",
+          "fields": {
+            "classic_km": 11,
+            "skating_km": 11
+          },
+          "note": "BR-Wintersportbericht für Tauplitz / Bad Mitterndorf (VDS/Bergfex). Zeit des Schneeberichts, kein separater Zeitstempel für die Präparierung. Die Techniken können sich überschneiden."
         }
       ]
     }
