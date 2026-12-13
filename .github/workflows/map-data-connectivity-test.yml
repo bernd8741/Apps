@@ -1,0 +1,33 @@
+name: Public map data connectivity test
+on:
+  push:
+    branches: [map-data-connectivity-test]
+    paths: ['.github/workflows/map-data-connectivity-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  connectivity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch public OSM map data for a generic Austrian test area
+        run: |
+          mkdir -p output
+          python - <<'PY'
+          import json,urllib.request,urllib.parse
+          # Public city-centre sample; no private property inputs.
+          query='[out:json][timeout:45];way["highway"](46.97,15.48,47.00,15.52);out geom;'
+          url='https://overpass-api.de/api/interpreter?'+urllib.parse.urlencode({'data':query})
+          req=urllib.request.Request(url,headers={'User-Agent':'PublicMapDataConnectivityTest/1.0'})
+          with urllib.request.urlopen(req,timeout=60) as r:
+              data=json.load(r)
+          assert data.get('elements'), 'No map geometries received'
+          with open('output/roads.json','w') as f: json.dump(data,f)
+          print('Road geometries:',len(data['elements']))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-map-data-test
+          path: output/
+          retention-days: 1
