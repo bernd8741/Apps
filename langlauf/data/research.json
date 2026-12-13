@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-13T09:52:41+00:00",
+  "updated_at": "2026-12-13T10:05:45+00:00",
   "areas": [
     {
       "id": "niederthai",
@@ -52,6 +52,16 @@
             "status": "open"
           },
           "note": "Öffentlich indexierter Original-Loipenbericht. Kunstschnee sehr gut, Naturschnee befahrbar mit schlechteren Stellen. Kluglifte und SnowOnline melden abweichenden/undatierten Status. Historische Meldung, nicht heute bestätigt."
+        },
+        {
+          "url": "https://www.bergfex.at/steiermark/langlaufen/hebalm/",
+          "report_at": "2026-12-11T18:59:00+01:00",
+          "retrieved_at": "2026-12-13T10:04:00+00:00",
+          "fields": {
+            "classic_km": 1.6,
+            "skating_km": 1.6
+          },
+          "note": "Bergfex Hebalm · Loipenbericht im Browser visuell geprüft. Kunstschneeloipen am Hebalmsee. Beide Techniken können dieselben Strecken nutzen. Die Netzlänge von 11,8 km ist keine Präparierungsmeldung."
         }
       ]
     },
