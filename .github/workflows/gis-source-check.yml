@@ -1,0 +1,52 @@
+name: GIS source smoke test
+on:
+  push:
+    branches: [gis-source-check]
+    paths: ['.github/workflows/gis-source-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch public sample imagery and service capabilities
+        shell: bash
+        run: |
+          mkdir -p output
+          python - <<'PY'
+          import urllib.request, math, json, concurrent.futures
+          # Public test point: Graz city centre; no customer/property data.
+          lat,lon=47.0707,15.4395
+          z=19;n=2**z
+          x=int((lon+180)/360*n);y=int((1-math.asinh(math.tan(math.radians(lat)))/math.pi)/2*n)
+          urls={
+            'basemap.jpg':f'https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg',
+            'basemap_alt.jpg':f'https://maps.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg',
+            'dom.xml':'https://gis.stmk.gv.at/arcgis/services/OGD/ALSHoeheninformation_1m_UTM33N/MapServer/WCSServer?request=GetCapabilities&service=WCS',
+            'dgm.xml':'https://gis.stmk.gv.at/arcgis/services/OGD/ALSGelaendeinformation_1m_UTM33N/MapServer/WCSServer?request=GetCapabilities&service=WCS',
+            'ortho.json':'https://gis.stmk.gv.at/image/rest/services/OGD_DOP/Orthofotos_akt/ImageServer?f=pjson',
+          }
+          def get(item):
+            name,url=item
+            try:
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'GIS-source-check/1.0'}),timeout=30) as r:
+                data=r.read()
+                if name.endswith('.jpg') and not data.startswith(b'\xff\xd8'): raise ValueError('Not JPEG')
+                if name.endswith('.xml') and b'Capabilities' not in data: raise ValueError('Not capabilities')
+                if name.endswith('.json') and 'error' in json.loads(data): raise ValueError('REST error')
+                open('output/'+name,'wb').write(data)
+                return name,{'ok':True,'bytes':len(data)}
+            except Exception as e: return name,{'ok':False,'error':str(e)}
+          with concurrent.futures.ThreadPoolExecutor() as pool: result=dict(pool.map(get,urls.items()))
+          print(json.dumps(result,indent=2))
+          open('output/status.json','w').write(json.dumps(result,indent=2))
+          assert any(result[k]['ok'] for k in ('basemap.jpg','basemap_alt.jpg','ortho.json')), 'No imagery source'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gis-source-check
+          path: output/
+          retention-days: 1
