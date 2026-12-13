@@ -1,4 +1,4 @@
-name: Public transit routing prototype test
+name: Public regional timetable data test
 on:
   push:
     branches: [map-data-connectivity-test]
@@ -8,16 +8,38 @@ permissions:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
-      - name: Test one public place to public place transit journey
+      - name: Fetch public timetable extracts for the Graz region
         run: |
+          mkdir -p output
           python - <<'PY'
-          import json,urllib.request,urllib.parse
-          p={'fromPlace':'46.975,15.502','toPlace':'47.0707,15.4395','time':'2026-12-14T06:00:00Z'}
-          req=urllib.request.Request('https://api.transitous.org/api/v5/plan?'+urllib.parse.urlencode(p),headers={'User-Agent':'Feilettis map prototype/0.2 (https://github.com/bernd8741/Apps)','Accept':'application/json'})
-          with urllib.request.urlopen(req,timeout=40) as r:
-              d=json.load(r)
-          print(json.dumps(d,ensure_ascii=False)[:20000])
-          assert d.get('itineraries'), 'No scheduled journeys returned'
+          import urllib.request,zipfile,io,csv
+          base='https://api.transitous.org/gtfs/'
+          for name in ['at_PTA-Styria-Flex-2027.gtfs.zip','at_Railway-Current-Reference-Data-2027.gtfs.zip']:
+              try:
+                  req=urllib.request.Request(base+name,headers={'User-Agent':'Public regional timetable prototype (https://github.com/bernd8741/Apps)'})
+                  with urllib.request.urlopen(req,timeout=100) as r: z=zipfile.ZipFile(io.BytesIO(r.read()))
+                  def rows(n):
+                      return csv.DictReader(io.TextIOWrapper(z.open(n),encoding='utf-8-sig'))
+                  stops=[s for s in rows('stops.txt') if 46.93<=float(s.get('stop_lat') or 0)<=47.12 and 15.35<=float(s.get('stop_lon') or 0)<=15.60]
+                  ids={s['stop_id'] for s in stops}
+                  f=io.StringIO(); reader=rows('stop_times.txt'); w=csv.DictWriter(f,fieldnames=reader.fieldnames);w.writeheader()
+                  tids=set()
+                  for r in reader:
+                      if r['stop_id'] in ids:
+                          w.writerow(r);tids.add(r['trip_id'])
+                  with zipfile.ZipFile('output/'+name,'w',zipfile.ZIP_DEFLATED) as out:
+                      out.writestr('stop_times.txt',f.getvalue())
+                      for n,subset in [('stops.txt',stops),('trips.txt',[t for t in rows('trips.txt') if t['trip_id'] in tids])]:
+                          g=io.StringIO(); ww=csv.DictWriter(g,fieldnames=subset[0].keys());ww.writeheader();ww.writerows(subset);out.writestr(n,g.getvalue())
+                      for n in ['routes.txt','calendar.txt','calendar_dates.txt','feed_info.txt','agency.txt']:
+                          if n in z.namelist():out.writestr(n,z.read(n))
+                  print(name,len(stops),len(tids),flush=True)
+              except Exception as e: print(name,str(e),flush=True)
           PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-graz-timetables
+          path: output/
+          retention-days: 1
