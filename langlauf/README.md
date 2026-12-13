@@ -145,3 +145,6 @@ The Thal detail view links the municipal information phone when the area status 
 The map opens a compact preview. Drag the handle or title, swipe the preview or toggle Details to move directly between preview and full view. Pull down at the top of a long list to return. Wind is the selected day's forecast maximum at 10 m in km/h. The strip also shows forecast high, low, sunshine and snowfall.
 
 Reference plans for Eisenerz, Joglland, Hebalm, Thal, Tragöß and Trofaiach include original links in routePlans. These are display-only and do not supply opening counts, distances for ranking or forecasts. Unmatched entries have no individual report. An area closure is labelled separately. Eisenerz is assigned to the artificial snow track only when the operator explicitly names the stadium. Route variants and overlapping sections must not be added.
+
+### v2.7.1
+Short trail lists open automatically in the overview. The extra rows show only available values, and the total distance breakdown lives under Sources. Reduced-motion preferences disable the sheet transition. Browser checks exercise both pointer dragging and touch events on the weather strip.
