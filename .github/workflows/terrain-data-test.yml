@@ -1,0 +1,31 @@
+name: Public terrain raster test
+on:
+  push:
+    branches: [map-data-connectivity-test]
+    paths: ['.github/workflows/terrain-data-test.yml']
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch public regional bare earth terrain raster
+        run: |
+          mkdir -p output
+          python - <<'PY'
+          import urllib.request,urllib.parse,json
+          base='https://gis.stmk.gv.at/image/rest/services/OGD_Hoehen/ALS_Hoehen_aktuell_DGM_UTM33N_32633/ImageServer'
+          p=dict(bbox='537000,5202000,540000,5205000',bboxSR=32633,imageSR=32633,size='1500,1500',format='tiff',pixelType='F32',interpolation='RSP_BilinearInterpolation',renderingRule='{"rasterFunction":"None"}',f='image')
+          req=urllib.request.Request(base+'/exportImage?'+urllib.parse.urlencode(p),headers={'User-Agent':'PublicTerrainScreeningTest/1.0'})
+          with urllib.request.urlopen(req,timeout=100) as r: d=r.read()
+          assert d[:4] in (b'II*\x00',b'MM\x00*'),str(d[:500])
+          open('output/terrain.tif','wb').write(d)
+          print('TIFF bytes',len(d))
+          json.dump({'source':base,'parameters':p},open('output/metadata.json','w'))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-regional-terrain
+          path: output/
+          retention-days: 1
