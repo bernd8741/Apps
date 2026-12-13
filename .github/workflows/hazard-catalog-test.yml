@@ -1,0 +1,30 @@
+name: Public natural hazard catalog test
+on:
+  push:
+    branches: [map-data-connectivity-test]
+    paths: ['.github/workflows/hazard-catalog-test.yml']
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Discover public map service catalog
+        run: |
+          python - <<'PY'
+          import urllib.request,json,concurrent.futures
+          base='https://gis.stmk.gv.at/arcgis/rest/services'
+          def get(url):
+              req=urllib.request.Request(url,headers={'User-Agent':'PublicHazardCatalogTest/1.0'})
+              with urllib.request.urlopen(req,timeout=20) as r:return json.load(r)
+          root=get(base+'?f=json')
+          print('ROOT',json.dumps(root,ensure_ascii=False),flush=True)
+          def folder(f):
+              try:
+                  d=get(base+'/'+f+'?f=json')
+                  print('FOLDER',f,json.dumps(d.get('services',[]),ensure_ascii=False),flush=True)
+              except Exception as e: print(f,str(e),flush=True)
+          fs=[f for f in root.get('folders',[]) if any(s in f.lower() for s in ['wasser','natur','geol','ogd','umwelt','gefahr','hydro'])]
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:list(ex.map(folder,fs))
+          PY
