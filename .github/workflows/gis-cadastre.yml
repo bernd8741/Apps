@@ -1,0 +1,25 @@
+name: GIS cadastre source test
+on:
+  push:
+    branches: [gis-source-check]
+    paths: ['.github/workflows/gis-cadastre.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cadastre:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests mapbox-vector-tile shapely pyproj
+      - run: python tools/open-gis/cadastre.py --lat 46.982 --lon 15.502
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gis-cadastre
+          path: output/
+          retention-days: 1
