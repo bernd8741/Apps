@@ -16,7 +16,7 @@ jobs:
           python - <<'PY'
           import urllib.request,urllib.parse,json,concurrent.futures
           base='https://inspire.lfrz.gv.at/000804/wms'
-          bbox='15.43,46.94,15.55,47.02'
+          bbox='15.40,47.005,15.55,47.085'
           layers={'road_day':'2022_STRASSE_24H_ZONEN_OE','road_night':'2022_STRASSE_NACHT_ZONEN_OE','rail_day':'2022_SCHIENE_24H_ZONEN_OE','rail_night':'2022_SCHIENE_NACHT_ZONEN_OE','flight_day':'2022_FLUGHAEFEN_24H_ZONEN_OE','flight_night':'2022_FLUGHAEFEN_NACHT_ZONEN_OE','flight2017_day':'2017_FLUGHAEFEN_24H_ZONEN_OE','flight2017_night':'2017_FLUGHAEFEN_NACHT_ZONEN_OE','motorway_day':'2022_AUTOBAHNEN_SCHNELLSTRASSEN_24H','motorway_night':'2022_AUTOBAHNEN_SCHNELLSTRASSEN_NACHT'}
           def fetch(name,p):
               try:
@@ -31,10 +31,10 @@ jobs:
               jobs.append((name,dict(service='WMS',version='1.1.1',request='GetMap',layers=layer,styles='',srs='EPSG:4326',bbox=bbox,width=1500,height=1500,format='image/png',transparent='TRUE')))
               jobs.append((name+'_legend',dict(service='WMS',version='1.1.1',request='GetLegendGraphic',layer=layer,format='image/png')))
           with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex: list(ex.map(lambda x:fetch(*x),jobs))
-          json.dump({'bbox':[15.43,46.94,15.55,47.02],'size':[1500,1500],'layers':layers,'source':base},open('output/metadata.json','w'))
+          json.dump({'bbox':[15.40,47.005,15.55,47.085],'size':[1500,1500],'layers':layers,'source':base},open('output/metadata.json','w'))
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: public-noise-overlays
+          name: public-graz-noise-overlays
           path: output/
           retention-days: 1
