@@ -1,0 +1,40 @@
+name: Public development plan test
+on:
+  push:
+    branches: [map-data-connectivity-test]
+    paths: ['.github/workflows/development-plan-test.yml']
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Fetch public development plan layers
+        run: |
+          mkdir -p output
+          python - <<'PY'
+          import urllib.request,urllib.parse,json,concurrent.futures
+          base='https://gis.stmk.gv.at/arcgis/rest/services/OGD/oertlentw/MapServer'
+          def get(url,p):
+              req=urllib.request.Request(url+'?'+urllib.parse.urlencode(p),headers={'User-Agent':'PublicDevelopmentPlanTest/1.0'})
+              with urllib.request.urlopen(req,timeout=20) as r:return json.load(r)
+          d=get(base,{'f':'json'})
+          json.dump(d,open('output/catalog.json','w'))
+          print([(l['id'],l['name']) for l in d.get('layers',[])],flush=True)
+          def fetch(l):
+              i=str(l['id'])
+              try:
+                  p=dict(f='geojson',where='1=1',geometry='15.494,46.976,15.510,46.988',geometryType='esriGeometryEnvelope',inSR=4326,outSR=4326,spatialRel='esriSpatialRelIntersects',outFields='*',returnGeometry='true')
+                  a=get(base+'/'+i+'/query',p)
+                  json.dump(a,open('output/layer_'+i+'.json','w'))
+                  print(i,l['name'],len(a.get('features',[])),a.get('error'),flush=True)
+              except Exception as e: print(i,str(e),flush=True)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:list(ex.map(fetch,[l for l in d.get('layers',[]) if l.get('type')=='Feature Layer']))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-development-plan
+          path: output/
+          retention-days: 1
