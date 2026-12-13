@@ -336,6 +336,11 @@ def parse(html, area, now):
         m=re.search(r"STATUS\s+LOIPEN\s*/\s*ROLLERSTRECKE\s+geöffnet\s+(\d{1,2}(?:[,.]\d+)?)\s*km\s+Skating\s+und\s+(\d{1,2}(?:[,.]\d+)?)\s*km\s+Klassisch\s+Kunstschneeloipe[^.]{0,150}\bpräpariert\b",t,re.I)
         if m:
             f.update(skating_km=decimal(m[1]),classic_km=decimal(m[2]),status="open")
+            if "im bereich des biathlonstadions" in m[0].lower():
+                # This section may overlap the regular circuits. No network total or count.
+                f["trail_entries"]=[dict(name="Kunstschneeloipe am Biathlonstadion",status="offen",
+                    open_km=None,total_km=None,classic=True,skating=True,
+                    condition=f"Skating {m[1]} km · Klassisch {m[2]} km")]
     if area=="niederthai":
         # The official region summary explicitly names the open distance.
         # It is an aggregate, NOT a per-technique distance.
@@ -627,7 +632,11 @@ def selftest():
     assert parse("<p>Ramsau am Dachstein 99 / 25 Details</p>","ramsau",now)[0]=={}
     assert parse("<p>LANGLAUF-LOIPE: geschlossen</p>","tragoess",now)[0]=={"status":"closed"}
     assert parse("<p>LANGLAUF-LOIPE: bei genügend Schnee geöffnet</p>","tragoess",now)[0]=={}
-    assert parse("<p>STATUS LOIPEN / ROLLERSTRECKE geöffnet 2 km Skating und 1 km Klassisch Kunstschneeloipe im Bereich des Biathlonstadions präpariert.</p>","eisenerz",now)[0]=={"skating_km":2.0,"classic_km":1.0,"status":"open"}
+    stadium="<p>STATUS LOIPEN / ROLLERSTRECKE geöffnet 2 km Skating und 1 km Klassisch Kunstschneeloipe im Bereich des Biathlonstadions präpariert.</p>"
+    f,_=parse(stadium,"eisenerz",now)
+    assert f["skating_km"]==2 and f["classic_km"]==1 and f["status"]=="open"
+    assert f["trail_entries"][0]["name"]=="Kunstschneeloipe am Biathlonstadion"
+    assert "trail_entries" not in parse(stadium.replace("im Bereich des Biathlonstadions","am Parkplatz"),"eisenerz",now)[0]
     assert parse("<p>STATUS LOIPEN / ROLLERSTRECKE geöffnet Skirollerstrecke und Biathlonanlage geöffnet</p>","eisenerz",now)[0]=={}
     f,_=parse("<div>Region Umhausen - Niederthai 0 / 3 Lifte geöffnet 0 / 4 km Pisten geöffnet 8,5 / 14,3 km Langlaufloipen geöffnet Mehr erfahren Region Längenfeld 40 / 40 km Langlaufloipen geöffnet</div>","niederthai",now)
     assert f=={"combined_km":8.5,"combined_total_km":14.3,"status":"partial"}

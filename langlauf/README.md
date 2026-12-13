@@ -140,3 +140,8 @@ The scheduled importer also reads the regional Langlauf-Urlaub summaries for Aus
 The importer checks three named Steiermark Tourismus routes. Both Teichalm badges must be explicit in the same run to report a count. A single opening can still establish partial operation. A closure on the Krumpen tour needs an explicit closure in the latest successfully retrieved operator diary entry, at most seven days old. No date is assigned to undated badges. A failed fetch cannot refresh old evidence.
 
 The Thal detail view links the municipal information phone when the area status is unknown. A dated city notice remains labelled with its date. Scoped local_groomed_km is for comparison only and never counts as an opening or a distance for filtering. BR and Bergfex can share a provider.
+
+## v2.7 – Area preview and trail lists
+The map opens a compact preview. Drag the handle or title, swipe the preview or toggle Details to move directly between preview and full view. Pull down at the top of a long list to return. Wind is the selected day's forecast maximum at 10 m in km/h. The strip also shows forecast high, low, sunshine and snowfall.
+
+Reference plans for Eisenerz, Joglland, Hebalm, Thal, Tragöß and Trofaiach include original links in routePlans. These are display-only and do not supply opening counts, distances for ranking or forecasts. Unmatched entries have no individual report. An area closure is labelled separately. Eisenerz is assigned to the artificial snow track only when the operator explicitly names the stadium. Route variants and overlapping sections must not be added.
