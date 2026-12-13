@@ -1,4 +1,4 @@
-name: Public map data connectivity test
+name: Public regional map data test
 on:
   push:
     branches: [map-data-connectivity-test]
@@ -11,24 +11,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - name: Fetch public OSM map data for a generic Austrian test area
+      - name: Fetch public Graz region road and transit-stop geometries
         run: |
           mkdir -p output
           python - <<'PY'
           import json,urllib.request,urllib.parse,time
-          # Whole public region; no individual property or personal data.
-          bb='46.951,15.459,47.017,15.551'
+          bb='46.96,15.41,47.09,15.56'
           queries={
               'roads':f'[out:json][timeout:90];way["highway"]({bb});out geom;',
-              'places':f'[out:json][timeout:90];(nwr["amenity"]({bb});nwr["shop"]({bb});nwr["leisure"]({bb});nwr["tourism"]({bb});nwr["public_transport"]({bb});node["highway"="bus_stop"]({bb});nwr["addr:housenumber"]({bb}););out center;',
-              'background':f'[out:json][timeout:90];(way["building"]({bb});way["landuse"]({bb});way["natural"~"wood|water|scrub|grassland"]({bb});way["waterway"]({bb});way["leisure"~"park|pitch"]({bb}););out geom;'
+              'places':f'[out:json][timeout:90];(nwr["name"~"KNAPP|Knapp|VTU|Jakominiplatz"]({bb});nwr["addr:street"~"Parkring|Günter.Knapp"]({bb});node["highway"="bus_stop"]({bb});nwr["railway"~"station|halt"]({bb}););out center;',
+              'water':f'[out:json][timeout:90];(way["waterway"="river"]({bb});way["railway"="rail"]({bb}););out geom;'
           }
           for name,query in queries.items():
               for endpoint in ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']:
                   try:
-                      req=urllib.request.Request(endpoint+'?'+urllib.parse.urlencode({'data':query}),headers={'User-Agent':'PublicMapDataConnectivityTest/1.1'})
-                      with urllib.request.urlopen(req,timeout=110) as r: data=json.load(r)
-                      assert data.get('elements'), 'No map geometries received'
+                      req=urllib.request.Request(endpoint+'?'+urllib.parse.urlencode({'data':query}),headers={'User-Agent':'PublicMapDataConnectivityTest/1.2'})
+                      with urllib.request.urlopen(req,timeout=100) as r: data=json.load(r)
+                      assert data.get('elements')
                       with open('output/'+name+'.json','w') as f: json.dump(data,f)
                       print(name,len(data['elements']),flush=True)
                       break
@@ -38,6 +37,6 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: public-map-data-test
+          name: public-regional-map
           path: output/
           retention-days: 1
