@@ -1,0 +1,45 @@
+name: Public solar surface data test
+on:
+  push:
+    branches: [map-data-connectivity-test]
+    paths: ['.github/workflows/solar-surface-test.yml']
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch public raster models
+        run: |
+          mkdir -p output
+          python - <<'PY'
+          import urllib.request,urllib.parse,json,concurrent.futures
+          root='https://gis.stmk.gv.at/image/rest/services/OGD_Hoehen/'
+          def fetch(url,p):
+              req=urllib.request.Request(url+'?'+urllib.parse.urlencode(p),headers={'User-Agent':'PublicTerrainScreeningTest/1.0'})
+              with urllib.request.urlopen(req,timeout=80) as r:return r.read()
+          catalog=json.loads(fetch(root,{'f':'json'}))
+          print(catalog,flush=True)
+          names=[s['name'].split('/')[-1] for s in catalog.get('services',[]) if s['type']=='ImageServer']
+          dom=next((n for n in names if 'aktuell_DOM_UTM33N' in n), 'ALS_Hoehen_aktuell_DOM_UTM33N_32633')
+          jobs=[('surface',dom,'537600,5202700,538800,5203900','1200,1200'),('far','ALS_Hoehen_aktuell_DGM_UTM33N_32633','518000,5183000,558000,5223000','1600,1600')]
+          def run(j):
+              name,layer,bb,size=j
+              try:
+                  base=root+layer+'/ImageServer'
+                  p=dict(bbox=bb,bboxSR=32633,imageSR=32633,size=size,format='tiff',pixelType='F32',interpolation='RSP_BilinearInterpolation',renderingRule='{"rasterFunction":"None"}',f='image')
+                  d=fetch(base+'/exportImage',p)
+                  assert d[:4] in (b'II*\x00',b'MM\x00*'),str(d[:500])
+                  open('output/'+name+'.tif','wb').write(d)
+                  json.dump({'source':base,'parameters':p},open('output/'+name+'.json','w'))
+                  print(name,len(d),flush=True)
+              except Exception as e: print(name,str(e),flush=True)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:list(ex.map(run,jobs))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-solar-surface
+          path: output/
+          retention-days: 1
