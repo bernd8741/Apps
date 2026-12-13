@@ -47,7 +47,8 @@ const assert=require('node:assert/strict');
   const now = new Date();
   const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Vienna',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
   const source = (fields,age=0) => ({source:'operator',fields,report_at:new Date(now-age).toISOString()});
-  const weather = hours => ({daily:{time:[today],sunshine_duration:[hours*3600]}});
+  const tomorrow=document.getElementById('day').options[1].value;
+  const weather = hours => ({daily:{time:[today,tomorrow],sunshine_duration:[hours*3600,(8-hours)*3600],weather_code:[3,0]}});
   const change = (id,value) => {
    const input = document.getElementById(id);
    if (input.type==='checkbox') input.checked=value;
@@ -76,11 +77,17 @@ const assert=require('node:assert/strict');
    change('limit','60');
    change('onlyOpen',true);
    change('sort','sun');
-   return {five,ten,twenty,combined:rows(),markers:ids('#map [data-id]').sort(),
+   const combined=rows();
+   change('day',tomorrow);
+   const area=areas.find(a=>a.id==='teichalm');
+   return {five,ten,twenty,combined,tomorrowRows:rows(),tomorrowPreview:quickWeather(area),
+    days:document.getElementById('day').options.length,
+    missing:selectedWeatherIndex({daily:{time:[today]}}),markers:ids('#map [data-id]').sort(),
     summary:document.getElementById('rankFilterSummary').textContent,
     fits:document.documentElement.scrollWidth<=innerWidth+2};
   } finally {
    Object.assign(state,saved);
+   change('day',today);
    change('minKm','0');
    change('limit','0');
    change('onlyOpen',false);
@@ -91,6 +98,10 @@ const assert=require('node:assert/strict');
  assert.deepEqual(filterResults.ten,['eisenerz','seefeld','teichalm']);
  assert.deepEqual(filterResults.twenty,['seefeld']);
  assert.deepEqual(filterResults.combined,['teichalm','seefeld']);
+ assert.equal(filterResults.days,5);
+ assert.equal(filterResults.missing,-1);
+ assert.deepEqual(filterResults.tomorrowRows,['seefeld','teichalm']);
+ assert.match(filterResults.tomorrowPreview,/Morgen.*Sonnig/);
  assert.deepEqual(filterResults.markers,['seefeld','teichalm']);
  assert.match(filterResults.summary,/60 min.*10 km.*Nur offen.*2 von 14/);
  assert.ok(filterResults.fits);
