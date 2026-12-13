@@ -1,4 +1,4 @@
-name: Public regional timetable data test
+name: Public transit routing prototype test
 on:
   push:
     branches: [map-data-connectivity-test]
@@ -8,37 +8,16 @@ permissions:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 3
     steps:
-      - name: Fetch publicly distributed Styrian GTFS and retain regional lines
+      - name: Test one public place to public place transit journey
         run: |
-          mkdir -p output
           python - <<'PY'
-          import urllib.request,zipfile,io,csv
-          url='https://gtfs-source-feeds.transit.land/at-mvo-53.zip'
-          req=urllib.request.Request(url,headers={'User-Agent':'PublicRegionalTimetableTest/1.0'})
-          with urllib.request.urlopen(req,timeout=90) as r: data=r.read()
-          z=zipfile.ZipFile(io.BytesIO(data))
-          def rows(n):
-              return list(csv.DictReader(io.TextIOWrapper(z.open(n),encoding='utf-8-sig')))
-          stops=rows('stops.txt')
-          ids={s['stop_id'] for s in stops if 46.96<=float(s.get('stop_lat') or 0)<=47.09 and 15.41<=float(s.get('stop_lon') or 0)<=15.56}
-          routes=rows('routes.txt')
-          trips=rows('trips.txt')
-          lines={r['route_id'] for r in routes if r.get('route_short_name') in ['510','660','430','440','425','521','500','501','512','630']}
-          tids={t['trip_id'] for t in trips if t['route_id'] in lines}
-          with zipfile.ZipFile('output/regional-gtfs.zip','w',zipfile.ZIP_DEFLATED) as out:
-              for n,subset in [('routes.txt',[r for r in routes if r['route_id'] in lines]),('trips.txt',[t for t in trips if t['trip_id'] in tids]),('stops.txt',[s for s in stops if s['stop_id'] in ids])]:
-                  f=io.StringIO(); w=csv.DictWriter(f,fieldnames=subset[0].keys());w.writeheader();w.writerows(subset);out.writestr(n,f.getvalue())
-              f=io.StringIO(); reader=csv.DictReader(io.TextIOWrapper(z.open('stop_times.txt'),encoding='utf-8-sig'));w=csv.DictWriter(f,fieldnames=reader.fieldnames);w.writeheader()
-              for r in reader:
-                  if r['trip_id'] in tids and r['stop_id'] in ids:w.writerow(r)
-              out.writestr('stop_times.txt',f.getvalue())
-              for n in ['calendar.txt','calendar_dates.txt','feed_info.txt','agency.txt']:
-                  if n in z.namelist():out.writestr(n,z.read(n))
+          import json,urllib.request,urllib.parse
+          p={'fromPlace':'46.975,15.502','toPlace':'47.0707,15.4395','time':'2026-12-14T06:00:00Z'}
+          req=urllib.request.Request('https://api.transitous.org/api/v5/plan?'+urllib.parse.urlencode(p),headers={'User-Agent':'Feilettis map prototype/0.2 (https://github.com/bernd8741/Apps)','Accept':'application/json'})
+          with urllib.request.urlopen(req,timeout=40) as r:
+              d=json.load(r)
+          print(json.dumps(d,ensure_ascii=False)[:20000])
+          assert d.get('itineraries'), 'No scheduled journeys returned'
           PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: public-regional-gtfs
-          path: output/
-          retention-days: 1
