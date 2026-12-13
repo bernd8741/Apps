@@ -31,8 +31,7 @@ jobs:
           chosen={}
           for n,t in layers:
               v=(n+' '+t).lower()
-              if not re.search(r'hq[_ -]?(30|100|300)\b',v):continue
-              if not re.search(r'ueff|überflut|ueberflut|flood extent',v):continue
+              if n not in ['Rote Gefahrenzonen aus der Gefahrenzonenplanung','Gelbe Gefahrenzonen aus der Gefahrenzonenplanung','Restrisikozonen aus der Gefahrenzonenplanung','Funktionsbereiche aus der Gefahrenzonenplanung','PFRA_Past_Point','PFRA_Past_Line']:continue
               try:
                   p=dict(service='WMS',version='1.1.1',request='GetMap',layers=n,styles='',srs='EPSG:4326',bbox=bb,width=1200,height=1400,format='image/png',transparent='TRUE')
                   data=fetch(p)
@@ -47,6 +46,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: public-flood-overlays
+          name: public-flood-zones
           path: output/
           retention-days: 1
