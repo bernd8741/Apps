@@ -10,21 +10,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Discover public map service catalog
+      - name: Fetch public hazard polygons for a regional bounding box
         run: |
+          mkdir -p output
           python - <<'PY'
-          import urllib.request,json,concurrent.futures
-          base='https://gis.stmk.gv.at/arcgis/rest/services'
-          def get(url):
-              req=urllib.request.Request(url,headers={'User-Agent':'PublicHazardCatalogTest/1.0'})
-              with urllib.request.urlopen(req,timeout=20) as r:return json.load(r)
-          root=get(base+'?f=json')
-          print('ROOT',json.dumps(root,ensure_ascii=False),flush=True)
-          def folder(f):
+          import urllib.request,urllib.parse,json,concurrent.futures
+          base='https://gis.stmk.gv.at/arcgis/rest/services/'
+          services={'landslide':'INSPIRE/AT_0023_25_Natur_Risken/MapServer/3','bwv':'OGD/GefahrenzonenBWV/MapServer/132','wlv':'OGD/GefahrenzonenBWV/MapServer/134','plan':'OGD/GefahrenzonenBWV/MapServer/135','blue':'OGD/GefahrenzonenBWV/MapServer/129','redyellow':'OGD/GefahrenzonenBWV/MapServer/131'}
+          def get(url,p):
+              req=urllib.request.Request(url+'?'+urllib.parse.urlencode(p),headers={'User-Agent':'PublicHazardCatalogTest/1.1'})
+              with urllib.request.urlopen(req,timeout=25) as r:return json.load(r)
+          def fetch(item):
+              k,s=item
               try:
-                  d=get(base+'/'+f+'?f=json')
-                  print('FOLDER',f,json.dumps({'services':d.get('services',[]),'layers':d.get('layers',[]),'error':d.get('error')},ensure_ascii=False),flush=True)
-              except Exception as e: print(f,str(e),flush=True)
-          fs=['Services','wms','INSPIRE','wsa','OGD/GefahrenzonenBWV/MapServer','INSPIRE/AT_0023_25_Natur_Risken/MapServer']
-          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:list(ex.map(folder,fs))
+                  meta=get(base+s,{'f':'json'})
+                  json.dump(meta,open('output/'+k+'_meta.json','w'))
+                  p=dict(f='geojson',where='1=1',geometry='15.46,46.95,15.54,47.015',geometryType='esriGeometryEnvelope',inSR=4326,outSR=4326,spatialRel='esriSpatialRelIntersects',outFields='*',returnGeometry='true')
+                  d=get(base+s+'/query',p)
+                  json.dump(d,open('output/'+k+'.json','w'))
+                  print(k,'count',len(d.get('features',[])),'error',d.get('error'),flush=True)
+              except Exception as e: print(k,str(e),flush=True)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:list(ex.map(fetch,services.items()))
           PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-regional-hazard-zones
+          path: output/
+          retention-days: 1
