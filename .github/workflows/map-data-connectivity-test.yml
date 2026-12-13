@@ -16,7 +16,7 @@ jobs:
           mkdir -p output
           python - <<'PY'
           import json,urllib.request,urllib.parse,time
-          bb='47.01,15.45,47.06,15.52'
+          bb='47.025,15.47,47.045,15.50'
           queries={
               'places':f'[out:json][timeout:60];(nwr["amenity"]({bb});nwr["shop"]({bb});nwr["leisure"]({bb});nwr["healthcare"]({bb}););out center;',
               'addresses':f'[out:json][timeout:60];nwr["addr:housenumber"]({bb});out center;',
@@ -37,6 +37,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: public-district-map
+          name: public-st-peter-map
           path: output/
           retention-days: 1
