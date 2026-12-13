@@ -42,6 +42,18 @@ const assert=require('node:assert/strict');
  assert.deepEqual(amp,['open','open','closed','unknown','unknown','unknown','unknown','unknown','unknown','closed','open','unknown','closed']);
  assert.match(await page.locator('#legend').innerText(),/Mind. eine Loipe offen/);
  assert.equal(await page.evaluate(()=>color(areas.find(a=>a.id==='modriach'))),'#ad4848');
+ const coverageChecks = await page.evaluate(()=>{
+  const now=Date.parse('2026-12-13T10:00:00Z');
+  const batch={source:'operator',fields:{status:'closed',confirmed_by:'2026-12-11T07:30:00+01:00'},fetch_status:'ok',retrieved_at:'2026-12-13T09:00:00Z'};
+  const recent = mapStatusFor('trofaiach',[batch],false,now).kind;
+  batch.fields.confirmed_by='2026-12-01T10:00:00Z';
+  const old = mapStatusFor('trofaiach',[batch],false,now).kind;
+  const [row]=researchRows({schema_version:1,areas:[{id:'hebalm',sources:[{url:'https://www.br.de/',fields:{local_scope:'Teilgebiet',local_groomed_km:1.6},report_at:'2026-12-12T20:14:00+01:00',retrieved_at:batch.retrieved_at}]}]},now);
+  const local=mapStatusFor('hebalm',row.sources,false,now);
+  const city=mapStatusFor('thal',[{...batch,url:'https://www.graz.at/',report_at:'2026-11-27',fields:{status:'closed'}}],false,now);
+  return [recent,old,local.kind,!!local.distance,city.kind,city.label.includes('Stadt Graz')];
+ });
+ assert.deepEqual(coverageChecks,['closed','unknown','unknown',false,'unknown',true]);
  const historyChecks = await page.evaluate(() => {
   const hour = 3600000;
   const now = Date.parse('2026-12-13T10:00:00+01:00');

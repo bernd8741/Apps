@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-13T10:05:45+00:00",
+  "updated_at": "2026-12-13T10:18:53+00:00",
   "areas": [
     {
       "id": "niederthai",
@@ -62,6 +62,16 @@
             "skating_km": 1.6
           },
           "note": "Bergfex Hebalm · Loipenbericht im Browser visuell geprüft. Kunstschneeloipen am Hebalmsee. Beide Techniken können dieselben Strecken nutzen. Die Netzlänge von 11,8 km ist keine Präparierungsmeldung."
+        },
+        {
+          "url": "https://www.br.de/wetter/action/reisewetter/snowreport.do?country=2&r=showDetail&region=37&skiarea=377",
+          "report_at": "2026-12-12T20:14:00+01:00",
+          "retrieved_at": "2026-12-13T10:18:53+00:00",
+          "fields": {
+            "local_scope": "Kluglifte Hebalm – Freiländeralm",
+            "local_groomed_km": 1.6
+          },
+          "note": "BR-Wintersportbericht (VDS/Bergfex). Klassisch und Skating je 1,6 km gespurt. Mögliche Überschneidung. Berichtszeit gilt für den Schneebericht. Keine separate Freigabe für das Langlaufzentrum."
         }
       ]
     },

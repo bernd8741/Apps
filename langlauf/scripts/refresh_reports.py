@@ -33,6 +33,9 @@ SOURCES = {
     "badmitterndorf": "https://sdds4.intermaps.com/skigebietsmanager_template/Default.aspx?lang=de&region_id=1011",
 }
 EXTRA_SOURCES = [
+    ("teichalm","https://www.steiermark.com/de/Oststeiermark/Urlaub-planen/Tourenportal/Hochmoor-Loipe-Teichalm_tour_1430537","teichalm_hochmoor"),
+    ("teichalm","https://www.steiermark.com/de/Oststeiermark/Urlaub-planen/Tourenportal/Sommeralm-Loipe-Sommeralm_tour_1430526","teichalm_sommeralm"),
+    ("trofaiach","https://www.steiermark.com/de/Erzberg-Leoben/Urlaub-planen/Tourenportal/Krumpen-Loipe_tour_1580312","trofaiach_krumpen"),
     ("seefeld","https://www.langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/region-seefeld-tirols-hochplateau","portal_seefeld"),
     ("badmitterndorf","https://www.langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/ausseerland-salzkammergut","portal_ausseerland"),
     ("ramsau","https://www.langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/schladming-dachstein","portal_schladming"),
@@ -198,6 +201,9 @@ def parse_ausseerland_pages(pages):
     return {"open_count":sum(e["status"]!="geschlossen" for e in entries.values()),"total_count":len(entries),"count_kind":"listed_entries","trail_entries":list(entries.values()),"count_scope":"Tourismusliste mit Start Bad Mitterndorf; keine eindeutige Netzsumme"}
 
 TOUR_NAMES={
+    "teichalm_hochmoor":"Hochmoor-Loipe, Teichalm",
+    "teichalm_sommeralm":"Sommeralm-Loipe, Sommeralm",
+    "trofaiach_krumpen":"Krumpen Loipe",
     "hohentauern":"Schilanglauf Hohentauern",
     "kulm_tour":"Kunstschneeloipe am Kulm",
     "v1_tour":"Verbindungsloipe V1",
@@ -483,6 +489,41 @@ def selftest_xc():
     assert parse_xc_report(html.replace("Österreich","Deutschland"),now)==({},None)
     print("5 XC-Ski parser tests passed")
 
+def combine_tours(row, now):
+    """Combine explicit badges from this run only. Never advance the diary timestamp."""
+    area=row["id"]
+    if area not in ("teichalm","trofaiach"):return
+    fresh={s["url"]:s for s in row["sources"]
+           if s.get("retrieved_at")==now and s.get("fetch_status")=="ok"}
+    def tour(key):
+        url=next(u for a,u,k in EXTRA_SOURCES if k==key)
+        return fresh.get(url,{}).get("fields",{}).get("local_status")
+    if area=="teichalm":
+        keys=("teichalm_hochmoor","teichalm_sommeralm")
+        labels={"closed":"geschlossen","open":"offen","partial":"teilweise geöffnet"}
+        states=[tour(k) for k in keys]
+        if not all(s in labels for s in states):return
+        count=sum(s!="closed" for s in states)
+        entries=[dict(name=TOUR_NAMES[k],status=labels[s],open_km=0 if s=="closed" else None,
+                      classic=True,skating=True) for k,s in zip(keys,states)]
+        fields=dict(status="closed" if not count else "open" if states==["open","open"] else "partial",
+                    open_count=count,total_count=2,count_kind="listed_entries",trail_entries=entries)
+        if not count:fields["combined_km"]=0
+        row["sources"].append(dict(source="operator",url="https://www.teichalmlifte.at/langlauf-loipe",
+            retrieved_at=now,report_at=None,attempted_at=now,fetch_status="ok",fields=fields,
+            snapshot_note="Beide Almenland-Loipen laut Streckenmeldungen von Steiermark Tourismus. Teilöffnungen zählen mit."))
+    else:
+        diary=fresh.get(SOURCES[area],{})
+        if tour("trofaiach_krumpen")!="closed" or diary.get("fields",{}).get("status")!="closed":return
+        try:
+            age=dt.datetime.fromisoformat(now)-dt.datetime.fromisoformat(diary["report_at"])
+        except (ValueError,TypeError,KeyError):return
+        if not dt.timedelta(0)<=age<=dt.timedelta(days=7):return
+        # The tour badge alone cannot exclude a separate training loop.
+        portal=next(s for s in fresh.values() if s["url"].endswith("_tour_1580312"))
+        portal["fields"]={"status":"closed","confirmed_by":diary["report_at"]}
+        portal["snapshot_note"]="Krumpen Loipe geschlossen laut Tourenportal. Betreiber bestätigt die Sperre im Tagebuch vom "+diary["report_at"][:10]+"."
+
 def collect(now):
     rows=[]
     try: previous=json.loads(OUT.read_text(encoding="utf-8"))
@@ -547,6 +588,7 @@ def collect(now):
         if not src["fields"] and prior:src=dict(prior,fetch_status=src["fetch_status"],attempted_at=now)
         if adapter=="hohentauern_murtal" or adapter in REGIONAL_HEADINGS:src["source"]="regional_portal"
         row["sources"].append(src)
+    for row in rows:combine_tours(row,now)
     xc=collect_xc(now,old)
     for row in rows:
         if row["id"] in xc:row["sources"].append(xc[row["id"]])
@@ -643,7 +685,30 @@ def selftest():
     assert f["total_count"]==2 and "local_status" not in f
     assert parse_hohentauern_murtal("Geöffnet Sportloipe Schwer Klassisch 1.65 / 1.65km")==({},None)
     print("3 Murtal portal parser tests passed")
-    print("43 operator parser tests passed")
+    def tours(area, states):
+        sources=[]
+        for a,url,k in EXTRA_SOURCES:
+            if k not in states:continue
+            f,_=parse("Zurück zur Übersicht <img> "+states[k]+" <h1>"+TOUR_NAMES[k]+"</h1> Eigenschaften",k,now)
+            sources.append(dict(url=url,fields=f,fetch_status="ok",retrieved_at=now))
+        return dict(id=area,sources=sources)
+    checked="2026-12-13T10:00:00+00:00"
+    now=checked
+    for second,expected in [("Geschlossen",0),("Teilweise geöffnet",1),("Geöffnet",1),("",None)]:
+        row=tours("teichalm",dict(teichalm_hochmoor="Geschlossen",teichalm_sommeralm=second))
+        combine_tours(row,checked)
+        assert row["sources"][-1]["fields"].get("open_count")==expected
+        if expected is not None:assert len(row["sources"][-1]["fields"]["trail_entries"])==2
+    row=tours("teichalm",dict(teichalm_hochmoor="Geschlossen",teichalm_sommeralm="Geschlossen"))
+    row["sources"][0]["fetch_status"]="unavailable"
+    combine_tours(row,checked)
+    assert len(row["sources"])==2
+    for status,date,expected in [("closed","2026-12-11",True),("open","2026-12-11",False),("closed","2026-12-01",False)]:
+        row=tours("trofaiach",dict(trofaiach_krumpen="Geschlossen"))
+        row["sources"].append(dict(url=SOURCES["trofaiach"],fields={"status":status},report_at=date+"T07:30:00+01:00",retrieved_at=checked,fetch_status="ok"))
+        combine_tours(row,checked)
+        assert (row["sources"][0]["fields"].get("status")=="closed")==expected
+    print("Operator tests including tour coverage and dated diary checks passed")
 if __name__=="__main__":
     selftest()
     selftest_bf()

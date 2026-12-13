@@ -135,3 +135,8 @@ GitHub Actions run 48987113677 (12 December 2026, 14:44 UTC) completed successfu
 The status map uses yellow for the last dated open report older than 48 hours and at most seven days old. A more recent closure or an equally dated conflict prevents this fallback. Yellow and unknown locations stay out of the open-only and minimum-distance filters. The selected weather day affects forecasts only.
 
 The scheduled importer also reads the regional Langlauf-Urlaub summaries for Ausseerland, Schladming-Dachstein and Seefeld. Undated regional values appear for comparison under Loipen and Quellen and do not determine individual opening status or distance rankings. The BR reports linked for St. Jakob, Teichalm and Kluglifte may share VDS/Bergfex data. The separate daily review retains original timestamps in data/research.json. Local closures, regional totals and a missing report can leave the area status unresolved. SnowOnline supplies embedded widgets and outbound links.
+
+## v2.6 – Teichalm, Krumpenloipe and local reports
+The importer checks three named Steiermark Tourismus routes. Both Teichalm badges must be explicit in the same run to report a count. A single opening can still establish partial operation. A closure on the Krumpen tour needs an explicit closure in the latest successfully retrieved operator diary entry, at most seven days old. No date is assigned to undated badges. A failed fetch cannot refresh old evidence.
+
+The Thal detail view links the municipal information phone when the area status is unknown. A dated city notice remains labelled with its date. Scoped local_groomed_km is for comparison only and never counts as an opening or a distance for filtering. BR and Bergfex can share a provider.
