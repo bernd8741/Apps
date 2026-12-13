@@ -1,0 +1,34 @@
+name: Public noise map data test
+on:
+  push:
+    branches: [map-data-connectivity-test]
+    paths: ['.github/workflows/noise-data-test.yml']
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Discover public noise map layers
+        run: |
+          mkdir -p output
+          python - <<'PY'
+          import urllib.request,xml.etree.ElementTree as ET,json
+          base='https://inspire.lfrz.gv.at/000804/wms'
+          req=urllib.request.Request(base+'?service=WMS&request=GetCapabilities&version=1.3.0',headers={'User-Agent':'PublicNoiseMapTest/1.0'})
+          with urllib.request.urlopen(req,timeout=60) as r: data=r.read()
+          open('output/capabilities.xml','wb').write(data)
+          root=ET.fromstring(data)
+          layers=[]
+          for l in root.findall('.//{*}Layer'):
+              n=l.find('{*}Name');t=l.find('{*}Title')
+              if n is not None: layers.append({'name':n.text,'title':t.text if t is not None else '', 'queryable':l.get('queryable')})
+          print(json.dumps(layers,ensure_ascii=False))
+          assert layers
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-noise-capabilities
+          path: output/
+          retention-days: 1
