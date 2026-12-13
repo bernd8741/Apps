@@ -11,6 +11,11 @@ const assert=require('node:assert/strict');
  await page.route('**/langlauf/data/reports.json*',r=>r.fulfill({json:{schema_version:1,updated_at:'2026-12-11T19:49:15Z',areas:[{id:'teichalm',sources:[{source:'operator',fields:{snow_cm:10},fetch_status:'ok'}]},{id:'ramsau',sources:[{source:'operator',fields:{open_count:4,total_count:25,status:'partial'},fetch_status:'ok'}]},{id:'niederthai',sources:[{source:'operator',fields:{combined_km:8.5,combined_total_km:14.3,status:'partial'},fetch_status:'ok'}]},{id:'seefeld',sources:[{source:'operator',fields:{snow_valley_cm:6,snow_mountain_cm:65},fetch_status:'ok'}]},{id:'badmitterndorf',sources:[{source:'operator',url:'https://sdds4.intermaps.com/skigebietsmanager_template/Default.aspx?lang=de&region_id=1011',fields:{open_count:0,total_count:10,count_kind:'listed_entries'},fetch_status:'ok'}]}]},headers:{'access-control-allow-origin':'*'}}));
  await page.route('https://nominatim.openstreetmap.org/**',r=>r.fulfill({json:[{lat:'47.07',lon:'15.43',display_name:'Graz, Österreich'}],headers:{'access-control-allow-origin':'*'}}));
  await page.route('https://router.project-osrm.org/**',r=>r.fulfill({json:{code:'Ok',durations:[Array.from({length:14},(_,i)=>(i+1)*600)],distances:[Array.from({length:14},(_,i)=>(i+1)*10000)]},headers:{'access-control-allow-origin':'*'}}));
+ // Both the raw and Pages research feeds must use the same test data as the operator fixtures.
+ await page.route('**/langlauf/data/research.json*', route => route.fulfill({
+  json:{schema_version:1,updated_at:new Date().toISOString(),areas:[]},
+  headers:{'access-control-allow-origin':'*'}
+ }));
  // Make the fallback deterministic even if an external CDN is down.
  await page.route('https://unpkg.com/**',r=>r.abort());
  await page.goto('http://127.0.0.1:8765/langlauf/');
