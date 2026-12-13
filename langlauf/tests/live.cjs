@@ -3,8 +3,17 @@ const assert=require('node:assert/strict');
 (async()=>{
  const b=await chromium.launch({headless:true}),p=await b.newPage({viewport:{width:1366,height:900}});
  const errors=[];p.on('pageerror',e=>errors.push(String(e)));
- await p.goto('https://bernd8741.github.io/Apps/langlauf/?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:45000});
- await p.waitForFunction(()=>document.querySelector('header')?.innerText.includes('v2.1')&&!!document.querySelector('#appNav')&&!!document.querySelector('header .brand-icon'),{},{timeout:75000});
+ const html = require('node:fs').readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+ const version = html.match(/<header>.*?\b(v\d+\.\d+(?:\.\d+)?)\b/s)?.[1];
+ assert.ok(version,'Missing app version in header');
+ // Pages may still be serving the previous deployment when CI starts.
+ for (let attempt=0;attempt<10;attempt++) {
+  await p.goto('https://bernd8741.github.io/Apps/langlauf/?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:45000});
+  if ((await p.locator('header').innerText()).split(' · ').includes(version)) break;
+  if (attempt===9) throw Error('Pages has not published '+version);
+  await p.waitForTimeout(10000);
+ }
+ await p.waitForSelector('#appNav');
  console.log('PAGES: '+await p.locator('header').innerText());
  await p.waitForFunction(()=>document.querySelector('header .brand-icon')?.naturalWidth===512);
  const branding=await p.evaluate(async()=>{
@@ -24,6 +33,16 @@ const assert=require('node:assert/strict');
  await p.waitForFunction(()=>document.querySelector('#reportFeed')?.textContent.includes('Letzter Importversuch'),{},{timeout:30000});
  const n=await p.evaluate(()=>Object.values(state.reports).filter(x=>x.sources.some(s=>Object.keys(s.fields||{}).length)).length);assert.ok(n>0);
  console.log('LIVE report feed: '+n+' areas with values');
+ await nav('rank');
+ await p.selectOption('#minKm','10');
+ assert.match(await p.locator('#rankFilterSummary').innerText(),/Mind. 10 km offen/);
+ assert.ok(await p.evaluate(()=>[...document.querySelectorAll('#rank .area')].every(row=>{
+  const area=areas.find(a=>a.id===row.dataset.id);
+  return mapStatus(area).kind==='open' && report(area).km>=10;
+ })));
+ await p.selectOption('#minKm','0');
+ assert.equal(await p.locator('#rank .area').count(),14);
+ console.log('PASS LIVE minimum distance and filter reset');
  await select('ramsau');assert.equal(await p.locator('#sheet').getAttribute('data-snap'),'half');
  await p.locator('#detailTabs [data-detail-tab="trails"]').click();
  assert.ok(await p.locator('#detailTrails tbody tr').count()>0);
@@ -52,6 +71,6 @@ const assert=require('node:assert/strict');
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2&&document.documentElement.scrollHeight<=innerHeight+2));
  await p.locator('#sheetExpand').click();await p.locator('#detailTabs [data-detail-tab="weather"]').click();assert.equal(await p.locator('#weatherPane').isVisible(),true);await nav('map');
  await p.reload();await p.waitForSelector('#appNav');assert.ok(await p.evaluate(()=>!!state.origin));assert.equal(await p.locator('#sheet').isVisible(),false);
- assert.deepEqual(errors,[]);console.log('PASS LIVE v2.1 mobile navigation, saved startpoint, source tabs and no document scrolling');
+ assert.deepEqual(errors,[]);console.log('PASS LIVE '+version+' mobile navigation, saved startpoint, source tabs and no document scrolling');
  await b.close();
 })().catch(e=>{console.error(e);process.exit(1)});
