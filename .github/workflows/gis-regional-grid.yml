@@ -1,0 +1,26 @@
+name: GIS regional tile test
+on:
+  push:
+    branches: [gis-source-check]
+    paths: ['.github/workflows/gis-regional-grid.yml']
+permissions:
+  contents: read
+jobs:
+  public-grid:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests mapbox-vector-tile shapely pyproj
+      - name: Download public district cadastral tiles
+        run: |
+          sed 's/rad=400/rad=2200/' tools/open-gis/cadastre.py > /tmp/region.py
+          python /tmp/region.py --lat 47.045 --lon 15.485 --out output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-district-grid
+          path: output/
+          retention-days: 1
