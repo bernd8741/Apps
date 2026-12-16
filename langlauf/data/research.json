@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-13T10:18:53+00:00",
+  "updated_at": "2026-12-16T07:07:29+01:00",
   "areas": [
     {
       "id": "niederthai",
@@ -102,6 +102,21 @@
             "skating_km": 11
           },
           "note": "BR-Wintersportbericht für Tauplitz / Bad Mitterndorf (VDS/Bergfex). Zeit des Schneeberichts, kein separater Zeitstempel für die Präparierung. Die Techniken können sich überschneiden."
+        }
+      ]
+    },
+    {
+      "id": "eisenerz",
+      "sources": [
+        {
+          "url": "https://www.erzbergarena.at/gesamte-loipenrunde-geoeffnet/",
+          "report_at": "2026-12-14",
+          "retrieved_at": "2026-12-16T07:07:29+01:00",
+          "fields": {
+            "combined_km": 12.5,
+            "status": "open"
+          },
+          "note": "Betreiber nennt 12,5 km insgesamt; Kurzangabe 12 km je Technik weicht ab, daher keine getrennten Technikwerte übernommen."
         }
       ]
     }
