@@ -470,7 +470,7 @@ def parse_xc_report(html,now):
     for clause in re.findall(r"\bWeitere Loipen erwarten euch (?:zum Beispiel )?in ([^!?]{1,180}?)(?:\.(?!\s*Jakob)|$)",body,re.I):
         if re.search(r"\b(?:erst|ab|bald|nicht|künftig|morgen|keine|geschlossen|möglicherweise)\b",clause,re.I):
             continue
-        if re.match(r"St\.\s*Jakob im Walde(?:,| und |$)",clause,re.I):
+        if re.search(r"(?:^|,\s*(?:in )?| und in )St\.\s*Jakob im Walde\s*(?:,|und |$)",clause,re.I):
             result.setdefault("joglland",{"local_status":"open","local_scope":"St. Jakob im Walde · keine Angabe zur Streckenlänge"})
         if re.search(r"\bauf der Tauplitzalm$",clause,re.I):
             result.setdefault("badmitterndorf",{"local_status":"open","local_scope":"Tauplitzalm"})
@@ -516,6 +516,8 @@ def selftest_xc():
     assert data["joglland"]["local_status"]=="open" and not data["joglland"].get("combined_km")
     assert data["ramsau"]=={"minimum_km":70,"status":"open"}
     assert data["badmitterndorf"]["local_scope"]=="Tauplitzalm"
+    linked=fixture.replace("St. Jakob im Walde,", "<a>St. Jakob im Walde</a>,")
+    assert parse_xc_report(linked,checked)[0]["joglland"]["local_status"]=="open"
     assert not parse_xc_report(fixture.replace("über","knapp").replace("Walde,","Walde erst morgen,"),checked)[0]
     diary="16. Dezember 2026, 7:00 Uhr Liebe Langlauffreunde! "
     for line in ("Es ist leider kein Loipenbetrieb möglich.","Die Loipe ist noch nicht geöffnet."):
