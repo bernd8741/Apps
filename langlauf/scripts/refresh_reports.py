@@ -287,7 +287,120 @@ def parse_regional_totals(html, adapter):
     return fields, None
 
 
+
+# One retrieval per regional report. Keys are limited to unambiguous trail names.
+GESAEUSE_URL="https://www.steiermark.com/de/Gesaeuse/Region/Aktuelles/Winterinformation"
+MURTAL_URL="https://www.langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/murtal"
+HEBALM_BR="https://www.br.de/wetter/action/reisewetter/snowreport.do?country=2&r=showDetail&region=37&skiarea=377"
+GESAEUSE={
+    "hinterwildalpen":[["Hausloipe Hinterwildalpen",2.5],["Sonnseitenloipe Hinterwildalpen",2.1],["Panoramaloipe Hinterwildalpen",2.1]],
+    "halladmont":[["2 km Runde",2],["5 km Runde",5],["8 km Runde",8],["Dorfloipe",None]],
+    "pyhrn":[["Langlaufloipe Pyhrn/Liezen",None]],
+    "kaiserau":[["Kaiserauloipe",5]],
+    "ardning":[["Moorloipe Ardning",12]],
+    "johnsbach":[["Loipe Johnsbach",None]],
+    "lassing":[["Loipe Lassing",None]],
+    "gaishorn":[["Loipe Gaishorn",None]],
+    "kirchenlandl":[["Loipe Kirchenlandl",None]],
+}
+MURTAL={
+    "kleinlobming":["Loipe 2 Kleinlobming",4],
+    "grosslobming":["Großlobming",3],
+    "poels":["Langlaufloipe Pöls",2],
+    "pusterwald":["Loipe Pusterwald",1],
+    "gaal":["Loipe Gaal-Hintertal",14.7],
+    "obdach":["Loipe Obdach, Schilift Obdach",10],
+}
+EXTRA_SOURCES.extend((area,GESAEUSE_URL,"ges_"+area) for area in GESAEUSE)
+EXTRA_SOURCES.extend((area,MURTAL_URL,"mur_"+area) for area in MURTAL)
+EXTRA_SOURCES.append(("hebalm",HEBALM_BR,"hebalm_br"))
+
+def trail_group(entries, expected):
+    if not entries:return {}
+    opened=sum(e["status"] in ("offen","teilweise geöffnet") for e in entries)
+    complete=len(entries)==expected
+    f={"trail_entries":entries,"total_count":expected}
+    if opened or complete:f["open_count"]=opened
+    if opened:
+        f["status"]="open" if opened==expected and all(e["status"]=="offen" for e in entries) else "partial"
+    elif complete:f["status"]="closed"
+    return f
+
+def parse_gesaeuse(t,area):
+    section=re.search(r"\bLanglaufloipen\b(.*?)Rodeln,\s*Eislaufen",t,re.I)
+    if not section:return {}
+    entries=[]
+    for name,length in GESAEUSE[area]:
+        pat=r"(?<!\w)"+re.escape(name)+r"(?:\s*\(klassisch\s*&\s*skating\))?\s*[-–—]\s*(teilweise geöffnet|geschlossen|geöffnet)\b"
+        hits=re.findall(pat,section[1],re.I)
+        if len(hits)!=1:continue
+        status={"geöffnet":"offen","geschlossen":"geschlossen","teilweise geöffnet":"teilweise geöffnet"}[hits[0].lower()]
+        entries.append(dict(name=name,status=status,total_km=length,open_km=0 if status=="geschlossen" else None))
+    f=trail_group(entries,len(GESAEUSE[area]))
+    if area=="kaiserau" and not f:
+        m=re.search(r"Kaiserauloipe\s*[-–—]\s*geplanter Saisonstart\s+(\d{1,2}\.\s*[A-Za-zäöüÄÖÜ]+\s+20\d\d)",section[1],re.I)
+        if m:f["planned_start"]=m[1]
+    return f
+
+def parse_murtal_single(t,area):
+    if "Langlaufloipen im Murtal" not in t:return {}
+    part=t.split("Langlaufloipen im Murtal",1)[1].split("Hotels für deinen Wintersport-Urlaub",1)[0]
+    name,total=MURTAL[area]
+    # Require the matching distance in addition to the name and group label.
+    matches=list(re.finditer(r"(?<!\w)"+re.escape(name)+r"\s+(?:(?:Leicht|Mittel|Schwer)\s+)?(?:Seehöhe\s+[\d –-]+hm\s*\|\s*Höhenmeter\s+\d+\s*hm\s+)?((?:(?:Klassisch|Skating)\s+[\d.,]+\s*/\s*[\d.,]+\s*km\s*){1,2})",part,re.I))
+    if len(matches)!=1:return {}
+    m=matches[0]
+    groups=re.findall(r"\b(Geöffnet|Geschlossen)\b\s+(?=[A-ZÄÖÜ])",part[:m.start()+1])
+    if not groups:return {}
+    enabled=groups[-1]=="Geöffnet"
+    pairs=re.findall(r"(Klassisch|Skating)\s+([\d.,]+)\s*/\s*([\d.,]+)\s*km",m[1],re.I)
+    if not pairs or any(decimal(y)!=total or not 0<=decimal(x)<=total for _,x,y in pairs):return {}
+    length=max(decimal(x) for _,x,_ in pairs)
+    if enabled!=(length>0):return {}
+    status="geschlossen" if not enabled else "offen" if length==total else "teilweise geöffnet"
+    entry=dict(name=name,status=status,total_km=total,open_km=length)
+    f=trail_group([entry],1)
+    for technique,x,_ in pairs:
+        key="classic" if technique.lower()=="klassisch" else "skating"
+        f[key+"_km"]=decimal(x)
+        entry[key]=True
+    return f
+
+def parse_hebalm_hint(t,now):
+    # BR reports the ski area, not the trail network. Store a derived hint only.
+    if not re.search(r"Klug Lifte Hebalm\s*[-–]\s*Freiländeralm",t,re.I):return {},None
+    stamp=re.search(r"Schneebericht vom\s+(\d{2}\.\d{2}\.20\d\d\s+\d\d:\d\d)",t)
+    m=re.search(r"gespurte Loipen klassisch\s+(\d+(?:[.,]\d+)?)\s*km\s+gespurte Loipen Skating\s+(\d+(?:[.,]\d+)?)\s*km",t,re.I)
+    if not stamp or not m:return {},None
+    date=dt.datetime.strptime(stamp[1],"%d.%m.%Y %H:%M").replace(tzinfo=ZoneInfo("Europe/Vienna"))
+    if date>dt.datetime.fromisoformat(now):return {},None
+    if not 0<max(map(decimal,m.groups()))<=25:return {},date.isoformat()
+    return {"grooming_hint":True,"local_scope":"Kluglifte Hebalm – Freiländeralm"},date.isoformat()
+
+def test_styria():
+    info="Langlaufloipen Loipe Johnsbach - geschlossen Kaiserauloipe - geplanter Saisonstart 19. Dezember 2026 Langlaufloipe Pyhrn/Liezen - geöffnet 2 km Runde (klassisch & skating) - geschlossen Rodeln, Eislaufen & mehr Loipe Gaishorn - geöffnet"
+    assert parse_gesaeuse(info,"johnsbach")["status"]=="closed"
+    assert parse_gesaeuse(info,"pyhrn")["status"]=="open"
+    assert "status" not in parse_gesaeuse(info,"halladmont")
+    assert set(parse_gesaeuse(info,"kaiserau"))=={"planned_start"}
+    assert not parse_gesaeuse(info,"gaishorn")
+    mt="Langlaufloipen im Murtal 2/6 geöffnet Geöffnet Langlaufloipe Pöls Leicht Klassisch 1 / 2km Skating 0 / 2km Geschlossen Loipe Gaal-Hintertal Leicht Seehöhe 1064 - 1211 hm | Höhenmeter 55 hm Klassisch 0 / 14.7km"
+    assert parse_murtal_single(mt,"poels")["status"]=="partial"
+    assert not parse_murtal_single(mt.replace("1 / 2km","0 / 2km"),"poels")
+    assert parse_murtal_single(mt,"gaal")["status"]=="closed"
+    br="Klug Lifte Hebalm - Freiländeralm Schneebericht vom 01.01.2026 10:45 gespurte Loipen klassisch 1.2 km gespurte Loipen Skating 1,2 km"
+    now="2026-01-01T10:00:00+00:00"
+    f,stamp=parse_hebalm_hint(br,now)
+    assert f.get("grooming_hint") and not f.get("status") and stamp=="2026-01-01T10:45:00+01:00"
+    assert not parse_hebalm_hint(br.replace("Hebalm","Anderswo"),now)[0]
+    assert not parse_hebalm_hint(br.replace("10:45","15:00"),now)[0]
+    assert not parse_hebalm_hint(br.replace("1.2 km","0 km").replace("1,2 km","0 km"),now)[0]
+    print("Styria: scoped reports, future openings and Hebalm regional hint passed")
+
 def parse(html, area, now):
+    if area.startswith("ges_"):return parse_gesaeuse(text_of(html),area[4:]),None
+    if area.startswith("mur_"):return parse_murtal_single(text_of(html),area[4:]),None
+    if area=="hebalm_br":return parse_hebalm_hint(text_of(html),now)
     if area in REGIONAL_HEADINGS:
         return parse_regional_totals(html, area)
     if area=='hohentauern_murtal':return parse_hohentauern_murtal(html)
@@ -627,6 +740,9 @@ def collect(now):
         prior=next((x for x in old.get(area,{}).get("sources",[]) if x.get("url")==url and x.get("fields")),None)
         if not src["fields"] and prior:src=dict(prior,fetch_status=src["fetch_status"],attempted_at=now)
         if adapter=="hohentauern_murtal" or adapter in REGIONAL_HEADINGS:src["source"]="regional_portal"
+        if adapter=="hebalm_br":src["source"]="br_hint"
+        if adapter.startswith(("mur_","ges_")) or adapter=="hebalm_br":
+            print(adapter,src["fetch_status"],len(src["fields"].get("trail_entries",[])))
         row["sources"].append(src)
     for row in rows:combine_tours(row,now)
     xc=collect_xc(now,old)
@@ -756,6 +872,7 @@ def selftest():
 if __name__=="__main__":
     selftest()
     selftest_bf()
+    test_styria()
     selftest_xc()
     if "--test" not in sys.argv:
         now=dt.datetime.now(dt.timezone.utc).isoformat()
