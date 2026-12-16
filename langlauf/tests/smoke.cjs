@@ -338,5 +338,31 @@ const assert=require('node:assert/strict');
  assert.equal(await page.evaluate(()=>get('localReports').teichalm.sources[0].report_at),'2026-12-12T10:35:00+01:00');
  assert.deepEqual(errors,[]);
  console.log('PASS: isolated 403, rate limit, dated private batch and stale overwrite protection.');
+ // Synthetic, not an actual trail report. Exercise the same-tab import and local confirmation.
+ const privateReport={id:'hebalm',date:new Date(Date.now()-60000).toISOString().replace(/\.\d+Z$/,'Z'),
+  skating_km:3,classic_km:3,hebalmV1:'cgccuc'};
+ await page.evaluate(()=>{delete state.localReports.hebalm;state.reports.hebalm={sources:[]};});
+ const offer=async data=>page.evaluate(x=>{location.hash='bfBatch='+encodeURIComponent(JSON.stringify([x]))},data);
+ await offer(privateReport);
+ await page.waitForSelector('#acceptBatch');
+ assert.equal(await page.locator('#localOffer tr').count(),6);
+ assert.equal(await page.evaluate(()=>!!state.localReports.hebalm),false);
+ await page.click('#acceptBatch');
+ await page.getByRole('button',{name:'Loipen anzeigen',exact:true}).click();
+ const list=page.locator('#previewTrails details[open][data-trails="hebalm"]');
+ await list.waitFor();
+ assert.equal(await list.locator('tr').count(),6);
+ assert.match(await list.locator('[data-kind="open"]').textContent(),/Kampelekogel Runde.*sehr gut/);
+ assert.equal(await list.locator('[data-kind="closed"]').count(),4);
+ assert.match(await list.locator('[data-kind="unknown"]').textContent(),/Lärchenschuss/);
+ assert.equal(await page.evaluate(()=>report(areas.find(a=>a.id==='hebalm')).km),3);
+ assert.equal(await page.evaluate(()=>get('localReports').teichalm.sources[0].fields.classic_km),8);
+ for(const invalid of [{open_count:2},{hebalmV1:'xxxxxx'},{hebalmV1:'cccccc'},{classic_km:9}]){
+  await offer({...privateReport,...invalid});
+  await page.waitForFunction(()=>!location.hash);
+  assert.match(await page.locator('#localOffer').textContent(),/Keine gültigen/);
+ }
+ assert.deepEqual(errors,[]);
+ console.log('PASS: private Hebalm preview, six distinct trails, unknown preserved and invalid input rejected.');
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});
