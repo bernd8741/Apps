@@ -137,7 +137,39 @@ header h1{display:flex;align-items:center;gap:7px;min-width:0}header .brand-icon
  #sheet[data-snap=compact] #sheetSummary{touch-action:pan-y}
  #sheet[data-view=map].dragging{max-height:100%}
 }
-</style></head><body><header><h1><img class="brand-icon" src="./icons/berg-loipe-512.webp" width="30" height="30" alt="">Loipenradar</h1><small>14 Gebiete · v2.7.3 · Karten-App</small></header>
+.trailDisclosure summary,#detail .trailDisclosure summary{
+ list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;
+ font-size:.875rem;line-height:1.35;color:#154759;background:white;cursor:pointer;padding:7px 0;
+}
+.trailDisclosure summary::-webkit-details-marker{display:none}
+.trailDisclosure summary span{flex:1}.trailDisclosure summary span small{display:block;font-weight:450;margin-top:2px;color:#516c79}
+.trailDisclosure summary b{display:inline-flex;align-items:center;gap:10px;color:#0b6072;background:#e4f3f4;font-size:.81rem;padding:7px 11px;border-radius:10px}
+.trailDisclosure summary b:after{content:'';border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);width:6px;height:6px}
+.trailDisclosure[open] summary b:after{transform:translateY(2px) rotate(225deg)}
+.trailDisclosure[open] summary{position:sticky;top:0;z-index:2;border-bottom:1px solid #d5e5ea}
+#detail .trailDisclosure[open] summary{position:static}
+.trailDisclosure.preview{margin:0 0 6px}
+.trailDisclosure.preview summary{padding-top:2px}
+#sheet[data-snap=compact] #previewTrails:not(:empty)+#sheetSummary .summaryStatus{display:none}
+#sheet:not([data-snap=compact]) #previewTrails,#sheet.dragging #previewTrails{display:none}
+#sheet .trailPanel .routeList{border-collapse:collapse;table-layout:fixed;width:100%;font-size:.875rem}
+#sheet .routeList td:last-child{width:35%}
+#sheet .routeList td small{color:#4d6876;line-height:1.4}
+#sheet .trailLinks{display:flex;margin:8px 0 12px;gap:10px}
+#sheet .trailLinks a{font-size:.84rem;color:#075970;background:#edf5f7;border-radius:8px;padding:9px 10px;text-decoration:none}
+.trailState.partial{background:#fff0d1;color:#814800}
+.trailStamp{color:#496572;font-size:.8rem;margin:8px 0;line-height:1.45}
+.trailCounts{font-size:.88rem;font-weight:650;margin:9px 0}
+.usableOnly{display:flex;align-items:center;gap:8px;font-size:.86rem;min-height:40px;margin:2px 0;cursor:pointer;color:#114c61}
+.usableOnly input{width:18px;height:18px;accent-color:#12677a;margin:0}
+#rank .rankItem{border:1px solid #c9d9e1;border-radius:13px;margin:9px 0;background:white;overflow:clip}
+#rank .rankItem:has(.area.selected){border-color:#16749a}
+#rank .rankItem .area{margin:0;border:0;border-radius:0}
+#rank .trailDisclosure{border-top:1px solid #e1eaee;margin:0 10px}
+#rank .trailDisclosure summary{font-size:.84rem}
+#rank .trailDisclosure summary b{font-size:.8rem}
+@media(max-width:365px){#sheet .routeList td:last-child{width:39%}.trailState{font-size:.75rem;padding:4px 5px}}
+</style></head><body><header><h1><img class="brand-icon" src="./icons/berg-loipe-512.webp" width="30" height="30" alt="">Loipenradar</h1><small>14 Gebiete · v2.8 · Karten-App</small></header>
 <main><aside><label for="address">Startadresse</label><div class="row"><input id="address" placeholder="Adresse oder Ort" autocomplete="off"><button id="search">Suchen</button></div><p class="muted" id="originNote" role="status">Adresse nur lokal gespeichert; Suche sendet Text an OpenStreetMap Nominatim.</p><div id="results"></div><div class="row"><button id="geo" type="button">Aktuellen Standort verwenden</button><button id="pick">Startpunkt auf Karte wählen</button></div><div class="row" style="margin-top:16px"><button id="skating" class="active">Skating</button><button id="classic">Klassisch</button></div><label for="sort">Sortierung</label><select id="sort"><option value="km">Offene Kilometer (Gesamt)</option><option value="longest">Längste offene Strecke</option><option value="sun">Meiste Sonnenstunden</option><option value="time">Fahrzeit</option><option value="snow">Schneehöhe</option><option value="name">Name</option></select><label for="limit">Maximale Anfahrt</label><select id="limit"><option value="0">Alle</option><option value="60">60 Minuten</option><option value="90">90 Minuten</option><option value="120">120 Minuten</option></select><div id="rank"></div><p class="muted">Fehlende Angaben sind unbekannt, nicht null. Automatische Betreiberberichte und alternative Originalberichte.</p><button id="refresh">Alles aktualisieren</button><p class="muted" id="reportFeed" role="status">Loipenbericht wird geladen …</p><details id="coverage" class="report-form" hidden><summary id="coverageTitle"></summary><div id="coverageList"></div></details><p class="muted">Berichte gelten bis zu 48 Stunden ab Meldung. Bei geeigneten Quellen ohne Meldedatum zählt der Abruf der letzten 24 Stunden. Gelb kennzeichnet eine offene Meldung, die älter als 48 Stunden und höchstens sieben Tage alt ist. Grau bedeutet, dass der Status unklar ist.</p><details id="bfPanel" class="report-form" open><summary>Bergfex · privater Import</summary><p class="muted">Der Server prüft die Erreichbarkeit je Gebiet. Bergfex-Werte bleiben bei dir im Browser. Öffne den privaten Importlink aus der Quellenprüfung oder versuche den Direktabruf.</p><div class="row"><button id="bfDirect" type="button">Lokalen Direktabruf versuchen</button><button id="bfOpen" type="button">Originalbericht öffnen</button></div><p id="bfProgress" class="muted" role="status">Bereit.</p><details><summary>Bericht aus Browser übernehmen</summary><p class="muted">Originalbericht öffnen, Berichtstext kopieren und unten beim Gebiet einfügen. Alternativ gespeicherte HTML-Berichte auswählen.</p><label for="bfFiles">Bergfex HTML-Berichte (mehrere möglich)</label><input id="bfFiles" type="file" multiple accept=".html,.htm,text/html"><div id="bfPreview"></div></details><div id="bfSummary" class="muted"></div></details><label for="import">Lokale Loipendaten (JSON)</label><input id="import" type="file" accept=".json,application/json"><p id="importNote" class="muted"></p></aside>
 <section><div id="mapShell"><div class="row mapline"><h2>Langlaufgebiete</h2><select id="layer" aria-label="Kartenebene"><option value="status">Loipenstatus</option><option value="depth">Modell-Schneehöhe</option><option value="snowfall_sum">Neuschnee</option><option value="sunshine_duration">Sonnenschein</option><option value="temperature_2m_max">Temperatur</option><option value="precipitation_sum">Niederschlag</option><option value="wind_speed_10m_max">Wind</option></select><select id="day" aria-label="Prognosetag"></select><button id="fullMap" type="button" aria-expanded="false">⛶ Vollbild</button></div><div id="map" aria-label="Karte der Langlaufgebiete"></div><p id="mapNote" class="muted">Kartenpositionen sind angenähert. Punktwerte und optional grober Wetterraster; keine flächendeckenden Messungen.</p><div id="legend" class="legend"></div><div class="row"><button id="gridBtn" type="button" disabled>Wetterfläche laden</button><small id="gridNote">Wetterwerte an Loipenorten; Flächenmodell optional.</small></div></div><div id="localOffer"></div><article id="snowOnlinePanel" class="panel" hidden><h2 id="snowOnlineTitle">SnowOnline · Originalbericht</h2><p class="muted" id="snowOnlineNote"></p><div id="snowOnlineEmbed" style="max-width:100%;overflow:auto"></div></article><article id="detail" class="panel"></article></section></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
@@ -164,7 +196,7 @@ function report(a){
  const km=ks?(num(ks.fields.combined_km)?ks.fields.combined_km:Math.max(...[ks.fields.minimum_km,ks.fields.skating_km,ks.fields.classic_km].filter(num))):null,kmLower=!!ks&&!num(ks.fields.combined_km),longestValues=[ts?.fields?.skating_longest_open_km,ts?.fields?.classic_longest_open_km,...(ts?.fields?.trail_entries||[]).filter(t=>['offen','geöffnet','teilgeöffnet','teilweise geöffnet'].includes(t.status)).map(t=>t.open_km)].filter(v=>num(v)&&v>0);
  const words={open:'Offen / gespurt',partial:'Teilweise offen',closed:'Geschlossen'};
  const statusText=src?.source==='bergfex_snapshot'?'Bergfex-Momentaufnahme · nicht live bestätigt':src?.fields?.count_kind==='listed_entries'&&!num(ks?.fields?.[kmKey])?((fresh?'':'Nicht aktuell bestätigt · ')+src.fields.open_count+'/'+src.fields.total_count+' Loipeneinträge laut Betreiberbericht'):src?(fresh?(words[status]||'Kilometer gemeldet'):!src.report_at&&!f.report_at?(({open:'Offen gemeldet',partial:'Teilweise offen gemeldet',closed:'Geschlossen gemeldet'}[status]||'Kilometer gemeldet')+' · Datum fehlt'):'Nicht aktuell bestätigt'):'Unbekannt';
- const result = {scoped,kmFresh:isFresh(ks),kmDate:ks?.report_at||ks?.fields?.report_at,snapshot:src?.source==='bergfex_snapshot'||src?.fetch_status==='manual_snapshot',km,kmLower,combinedKm:gs?.fields?.combined_km??null,combinedTotal:gs?.fields?.combined_total_km??null,longest:longestValues.length?Math.max(...longestValues):null,trailEntries:ts?.fields?.trail_entries??[],trailReportAt:ts?.report_at,trailUrl:ts?.url,countDate:cs?.report_at||cs?.fields?.report_at,countUrl:cs?.url,countScope:cs?.fields?.count_scope,snow:ns?.fields?.snow_cm??ns?.fields?.snow_valley_cm??ns?.fields?.snow_mountain_cm??null,fresh,status:statusText,raw:status,openCount:cs?.fields?.open_count,totalCount:cs?.fields?.total_count,countKind:cs?.fields?.count_kind,countSource:cs?.source,source:src?.source,sourceLocal:!!src&&(state.localReports[a.id]?.sources||[]).includes(src),bfServer:state.reports[a.id]?.sources?.find(s=>s.source==='bergfex'),condition:null,reportAt:src?.report_at||f.report_at,fetchStatus:op?.fetch_status,retrievedAt:op?.retrieved_at,checkedAt:op?.checked_at,attemptedAt:op?.attempted_at,snowDate:ns?.report_at,snowSource:ns?.source,snowLocation:num(ns?.fields?.snow_cm)?'':num(ns?.fields?.snow_valley_cm)?'Tal':num(ns?.fields?.snow_mountain_cm)?'Berg':''};
+ const result = {scoped,kmFresh:isFresh(ks),kmDate:ks?.report_at||ks?.fields?.report_at,snapshot:src?.source==='bergfex_snapshot'||src?.fetch_status==='manual_snapshot',km,kmLower,combinedKm:gs?.fields?.combined_km??null,combinedTotal:gs?.fields?.combined_total_km??null,longest:longestValues.length?Math.max(...longestValues):null,trailEntries:ts?.fields?.trail_entries??[],trailSource:ts,trailReportAt:ts?.report_at,trailUrl:ts?.url,countDate:cs?.report_at||cs?.fields?.report_at,countUrl:cs?.url,countScope:cs?.fields?.count_scope,snow:ns?.fields?.snow_cm??ns?.fields?.snow_valley_cm??ns?.fields?.snow_mountain_cm??null,fresh,status:statusText,raw:status,openCount:cs?.fields?.open_count,totalCount:cs?.fields?.total_count,countKind:cs?.fields?.count_kind,countSource:cs?.source,source:src?.source,sourceLocal:!!src&&(state.localReports[a.id]?.sources||[]).includes(src),bfServer:state.reports[a.id]?.sources?.find(s=>s.source==='bergfex'),condition:null,reportAt:src?.report_at||f.report_at,fetchStatus:op?.fetch_status,retrievedAt:op?.retrieved_at,checkedAt:op?.checked_at,attemptedAt:op?.attempted_at,snowDate:ns?.report_at,snowSource:ns?.source,snowLocation:num(ns?.fields?.snow_cm)?'':num(ns?.fields?.snow_valley_cm)?'Tal':num(ns?.fields?.snow_mountain_cm)?'Berg':''};
  const currentStatus = mapStatus(a);
  if (currentStatus.kind==='open') {
   const distance = currentStatus.distance;
@@ -472,27 +504,65 @@ const routePlans = {
  tragoess: {url:'https://www.steiermark.com/de/Erzberg-Leoben/Aktivitaeten/Ausflugsziele/Loipe-Tragoess-Gruener-See_isd_283756',routes:[["Wiesenloipe",6.5],["Waldloipe",4.5],["Panoramaloipe",3.5]]},
  trofaiach: {url:'https://www.steiermark.com/de/Erzberg-Leoben/Urlaub-planen/Tourenportal/Krumpen-Loipe_tour_1580312',routes:[["Krumpenloipe",10.7],["Trainingsloipe · Teilstrecke",2.5]]}
 };
+function trailKind(status){
+ if(['offen','geöffnet'].includes(status))return 'open';
+ if(['teilgeöffnet','teilweise geöffnet','teilweise offen'].includes(status))return 'partial';
+ if(['geschlossen','Gebiet geschlossen'].includes(status))return 'closed';
+ return 'unknown';
+}
+function currentTrailSource(source,now=Date.now()){
+ if(!source || (source.fetch_status && source.fetch_status!=='ok'))return false;
+ const age=now-Date.parse(source.report_at||source.retrieved_at);
+ return age>=0 && age<=(source.report_at?48:24)*3600000;
+}
 function routeRows(a,r){
  const entries=r.trailEntries||[], plan=routePlans[a.id];
- if(!plan)return entries;
- const closed=mapStatus(a).kind==='closed';
  const current=state.reports[a.id]?.sources||[];
- const local=url=>current.find(s=>s.url?.endsWith(url)&&s.fetch_status==='ok'&&
-  Date.now()>=Date.parse(s.retrieved_at)&&Date.now()-Date.parse(s.retrieved_at)<=86400000)?.fields?.local_status;
- const rows=entries.slice();
- for(const [name,total_km] of plan.routes){
-  if(entries.some(e=>e.name===name))continue;
-  const individual=name==='Hebalm-Runde'?local('_tour_1430692'):name==='Krumpenloipe'?local('_tour_1580312'):null;
-  const status=({closed:'geschlossen',open:'offen',partial:'teilweise geöffnet'})[individual]||
-    (closed?'Gebiet geschlossen':'Nicht gemeldet');
-  rows.push({name,total_km,status,reference:true});
+ const area=mapStatus(a);
+ const conflict=area.label.includes('Widersprüchliche');
+ const rows=entries.map(t=>{
+  const kind=trailKind(t.status);
+  if(!currentTrailSource(r.trailSource)||conflict||
+    (area.kind==='closed'&&['open','partial'].includes(kind))){
+   return {...t,status:'Unbestätigt',open_km:null,condition:'',unconfirmed:true};
+  }
+  return t;
+ });
+ if(plan){
+  const local=url=>current.find(s=>s.url?.endsWith(url)&&currentTrailSource(s))?.fields?.local_status;
+  for(const [name,total_km] of plan.routes){
+   if(entries.some(e=>e.name===name))continue;
+   const individual=name==='Hebalm-Runde'?local('_tour_1430692'):name==='Krumpenloipe'?local('_tour_1580312'):null;
+   const status=conflict?'Unbestätigt':({closed:'geschlossen',open:'offen',partial:'teilweise geöffnet'})[individual]||
+     (area.kind==='closed'?'Gebiet geschlossen':'Nicht gemeldet');
+   rows.push({name,total_km,status,reference:true});
+  }
  }
- return rows;
+ const order={open:0,partial:1,closed:2,unknown:3};
+ return rows.sort((a,b)=>order[trailKind(a.status)]-order[trailKind(b.status)]||(b.open_km||0)-(a.open_km||0));
 }
 function trailBadge(t){
- const style=['offen','geöffnet','teilgeöffnet','teilweise geöffnet'].includes(t.status)?'open':
-  ['geschlossen','Gebiet geschlossen'].includes(t.status)?'closed':'';
- return '<strong class="trailState '+style+'">'+esc(t.status||'Nicht gemeldet')+'</strong>';
+ const kind=trailKind(t.status);
+ const label=kind==='open'?'Offen':kind==='partial'?'Teilweise offen':t.status==='geschlossen'?'Geschlossen':t.status||'Nicht gemeldet';
+ return '<strong class="trailState '+kind+'">'+esc(label)+'</strong>';
+}
+function trailCounts(rows){
+ const count={open:0,partial:0,closed:0,unknown:0};
+ for(const t of rows)count[trailKind(t.status)]++;
+ return count;
+}
+function trailCountText(rows){
+ const n=trailCounts(rows);
+ return [n.open?n.open+' offen':'',n.partial?n.partial+' teilweise offen':'',n.closed?n.closed+' geschlossen':'',n.unknown?n.unknown+' unbestätigt':''].filter(Boolean).join(' · ');
+}
+function trailTime(r){
+ if(!r.trailSource)return '';
+ const local=(d)=>new Date(d).toLocaleString('de-AT',{timeZone:'Europe/Vienna',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+ const stamp=r.trailReportAt;
+ const retrieved=r.trailSource.retrieved_at;
+ const date=stamp?'Stand '+(stamp.length===10?stamp.split('-').reverse().join('.') : local(stamp)):
+  'Ohne Meldedatum'+(retrieved?' · Abruf '+local(retrieved):'');
+ return (currentTrailSource(r.trailSource)?'':'Veraltete oder fehlgeschlagene Abfrage · ')+date;
 }
 function overviewFacts(a,r,route){
  const facts=[];
@@ -511,26 +581,50 @@ function overviewFacts(a,r,route){
  if(r.countScope)line('Zählung',r.countScope);
  return facts.length?'<dl class="areaFacts">'+facts.join('')+'</dl>':'';
 }
-function trailDisclosure(a,r){
+function trailDisclosure(a,r,place='overview',expanded=false){
  const rows=routeRows(a,r);
- if(!rows.length)return a.closedPermanent?'<p class="muted">Betrieb eingestellt</p>':'';
- const heading='Loipen im Gebiet · '+rows.length+' Einträge';
- return '<details class="trailDisclosure"'+(rows.length<=5?' open':'')+'><summary>'+heading+'</summary><ul>'+
-  rows.map(t=>'<li><span>'+esc(t.name)+(t.condition&&a.id==='eisenerz'?'<small>'+esc(t.condition)+'</small>':'')+'</span>'+trailBadge(t)+'</li>').join('')+'</ul></details>';
+ if(!rows.length)return a.closedPermanent&&place==='overview'?'<p class="muted">Betrieb eingestellt</p>':'';
+ const n=trailCounts(rows);
+ const label=rows.every(t=>t.status==='Gebiet geschlossen')?'Gebiet geschlossen':
+  n.unknown===rows.length?'Einzelstatus unbekannt':trailCountText(rows);
+ const heading=place==='overview'?'Einzelstatus · '+rows.length+' Einträge':
+  place==='preview'&&n.unknown===rows.length?trailSummary(a,r):label;
+ const open=expanded||place==='overview'&&rows.length<=5;
+ return '<details class="trailDisclosure '+place+'" data-trails="'+a.id+'"'+(open?' open':'')+'>'+
+  '<summary><span>'+esc(heading)+(place==='preview'&&r.trailSource?'<small>'+esc(r.trailReportAt?'Stand '+r.trailReportAt.slice(0,10).split('-').reverse().join('.'):'Meldedatum fehlt')+'</small>':'')+'</span><b>Loipen</b></summary>'+
+  trailTable(a,r,rows,place)+'</details>';
 }
-function trailTable(a,r){
- const rows=routeRows(a,r).slice().sort((x,y)=>Number(!!x.reference)-Number(!!y.reference)||Number(y.open_km>0)-Number(x.open_km>0)||(y.open_km||0)-(x.open_km||0));
+function trailTable(a,r,rows=routeRows(a,r),place='tab'){
  if(!rows.length)return '';
- const plan=routePlans[a.id];
- const note=plan?'Die Planlänge sagt nichts über die befahrbare Strecke aus. „Nicht gemeldet“ bedeutet, dass für diese Loipe ein eigener Status fehlt.':
-  'Strecken können sich überschneiden. '+(r.trailReportAt?'Stand '+esc(r.trailReportAt.slice(0,10)):'Meldedatum fehlt.');
+ const n=trailCounts(rows),plan=routePlans[a.id];
+ const usable=n.open+n.partial;
+ const showAll=!usable||usable===rows.length;
+ const date=trailTime(r);
+ const notes=[];
+ if(futureDay())notes.push('Letzter Loipenbericht · keine Prognose für '+forecastLabel());
+ if(date)notes.push(date);
+ if(r.countScope)notes.push(r.countScope);
+ if(rows.some(t=>t.unconfirmed))notes.push('Keine verlässliche aktuelle Einzelmeldung.');
+ if(n.unknown && !r.trailEntries?.length)notes.push('Für diese Strecken fehlt eine aktuelle Einzelmeldung. Planlängen sind keine offenen Kilometer.');
+ if(n.unknown && r.trailEntries?.length)notes.push('Für unbestätigte Strecken fehlen eindeutige aktuelle Angaben.');
+ if(rows.some(t=>t.reference&&!['Nicht gemeldet','Gebiet geschlossen','Unbestätigt'].includes(t.status)))notes.push('Streckenstatus laut Tourenportal ohne Meldedatum.');
  const link=(url,title)=>typeof url==='string'&&url.startsWith('https://')?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+title+'</a>':'';
- return '<table class="routeList" aria-label="Loipen und Status"><tbody>'+rows.map(t=>{
-  const parts=[num(t.open_km)?fmt(t.open_km,'km')+' offen':'',num(t.total_km)?fmt(t.total_km,'km')+' Planlänge':'',
-   t.skating&&t.classic?'Klassisch & Skating':t.skating?'Skating':t.classic?'Klassisch':''].filter(Boolean);
-  return '<tr><td><b>'+esc(t.name)+'</b><small>'+esc(parts.join(' · ').replace(/(\d)\.(\d)/g,'$1,$2'))+'</small>'+
-   (t.condition?'<small>'+esc(t.condition)+'</small>':'')+'</td><td>'+trailBadge(t)+'</td></tr>';
- }).join('')+'</tbody></table><p class="muted">'+note+'</p><div class="row">'+link(r.trailUrl,'Loipenbericht')+link(plan?.url,'Streckenplan')+'</div>';
+ const source=r.trailUrl||(a.id==='eisenerz'||a.id==='tragoess'?a.op:a.id==='trofaiach'?'https://www.krumpenloipe.at/':bfUrl(a)||a.op);
+ const filter=showAll?'':'<label class="usableOnly"><input type="checkbox"> Nur offen und teilweise offen ('+usable+')</label>';
+ const dist=v=>Number(v.toFixed(2)).toLocaleString('de-AT',{maximumFractionDigits:2})+' km';
+ return '<div class="trailPanel">'+
+  (place==='tab'||place==='overview'?'<p class="trailCounts">'+esc(trailCountText(rows))+'</p>':'')+
+  (notes.length?'<p class="trailStamp">'+notes.map(esc).join('<br>')+'</p>':'')+filter+
+  '<table class="routeList" aria-label="Loipen und Status in '+esc(a.name)+'"><tbody>'+rows.map(t=>{
+   const kind=trailKind(t.status);
+   const length=(kind==='open'||kind==='partial')&&num(t.open_km)&&t.open_km>0?
+    (num(t.total_km)&&t.total_km>t.open_km?dist(t.open_km)+' von '+dist(t.total_km):dist(t.open_km))+' offen':
+    num(t.total_km)?dist(t.total_km)+' Planlänge':'';
+   const technique=t.skating&&t.classic?'Klassisch & Skating':t.skating?'Skating':t.classic?'Klassisch':'';
+   const condition=t.condition&&!/^(Öffnungsstatus|Portalbericht|Tourenstatus|keine Meldung)/i.test(t.condition)?t.condition:'';
+   const parts=[length,technique,condition].filter(Boolean).join(' · ');
+   return '<tr data-kind="'+kind+'"><td><b>'+esc(t.name)+'</b>'+(parts?'<small>'+esc(parts)+'</small>':'')+'</td><td>'+trailBadge(t)+'</td></tr>';
+  }).join('')+'</tbody></table><div class="row trailLinks">'+link(source,'Originalbericht')+(plan?.url!==source?link(plan?.url,'Streckenplan'):'')+'</div></div>';
 }
 
 altSources.hohentauern=(altSources.hohentauern||[]).concat([['Schilanglauf Hohentauern · Gästemappe','https://portal.gastfreund.net/schilanglauf-hohentauern'],['Murtal · Tourismusbericht','https://www.langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/murtal']]);altSources.badmitterndorf.push(['Ausseerland · offizieller Loipenbericht','https://www.steiermark.com/de/Ausseerland-Salzkammergut/Region/Winterfrische/Langlaufen/Loipenbericht-Ausseerland']);altSources.niederthai.push(['Tirol · einzelne Loipen','https://www.tirol.at/aktivitaeten/sport/langlaufen/loipen?regions%5B%5D%5B%5D=14']);altSources.hebalm.push(['Kluglifte · Saisoninformationen','https://www.kluglifte.at/']);altSources.thal=[['WisoSport · Loipenbericht','https://www.wisosport.at/langlaufen_loipenbericht.php']];altSources.trofaiach=[['Krumpenloipe · aktuelle Vereinsmeldungen','https://www.krumpenloipe.at/']];altSources.dachstein=[['Dachstein · Gletscherbericht','https://www.derdachstein.at/de/dein-besuch/gletscherbericht'],['Ramsauer Winterbericht','https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de']];altSources.joglland.push(['Langlaufen Österreich · St. Jakob','https://langlaufen.at/regionen/st-jakob-im-walde/'],['XC-Ski · redaktionelle Loipenberichte','https://www.xc-ski.de/loipen/loipenbericht/']);altSources.joglland.unshift(['Orthofer · offizieller eingebetteter Bericht','https://www.orthofer.at/at/natur-bewegen/langlaufen/schneebericht']);
@@ -646,13 +740,30 @@ function focusWeatherCard() {
   strip.scrollLeft = card.getBoundingClientRect().left - strip.getBoundingClientRect().left + strip.scrollLeft;
  }
 }
+function rememberLists(root){
+ return new Map([...root.querySelectorAll('details[data-trails]')].map(d=>[d.dataset.trails,{open:d.open,only:d.querySelector('input')?.checked}]));
+}
+function restrictList(input){
+ for(const row of input.closest('.trailPanel').querySelectorAll('tr[data-kind]'))
+  row.hidden=input.checked&&!['open','partial'].includes(row.dataset.kind);
+}
+function restoreLists(root,saved){
+ for(const d of root.querySelectorAll('details[data-trails]')){
+  const old=saved.get(d.dataset.trails);
+  if(!old)continue;
+  d.open=old.open;
+  const input=d.querySelector('input');
+  if(input&&old.only){input.checked=true;restrictList(input)}
+ }
+}
 function render(){
+ const oldRanks=rememberLists($('rank')),oldDetails=rememberLists($('detail'));
  updateCoverage();
  let order=$('sort').value,limit=+$('limit').value;let list=areas.filter(a=>visibleArea(a,limit));updateRankFilters(limit,list.length);
  if (appView === 'map' && sheetSnap !== 'none' && !state.picking && !list.some(area => area.id === state.selected)) {
   showView('map','none');
  }
- list.sort((a,b)=>{if(!!a.closedPermanent!==!!b.closedPermanent)return Number(!!a.closedPermanent)-Number(!!b.closedPermanent);if(order==='sun')return (dayWeather(b,'sunshine_duration')??-1)-(dayWeather(a,'sunshine_duration')??-1);if(order==='name')return a.name.localeCompare(b.name);if(order==='time')return (state.routes[a.id]?.min??Infinity)-(state.routes[b.id]?.min??Infinity);let x=report(a),y=report(b);return order==='longest'?(y.longest??-1)-(x.longest??-1):order==='snow'?(snowForDay(b,y)??-1)-(snowForDay(a,x)??-1):Number(mapStatus(b).kind==='open')-Number(mapStatus(a).kind==='open')||Number(!!y.kmFresh)-Number(!!x.kmFresh)||Number(num(y.km))-Number(num(x.km))||Number(!!x.snapshot)-Number(!!y.snapshot)||(y.km??-1)-(x.km??-1)});$('rank').innerHTML=list.map(a=>{let r=report(a),mod=dayWeather(a,'depth');return '<button class="area '+(a.id===state.selected?'selected':'')+'" data-id="'+a.id+'"><strong>'+a.name+'</strong><div class="metrics"><div><b>'+(r.kmLower?'≥ ':'')+fmt(r.km,'km')+'</b><small>Loipenkilometer · '+(r.kmFresh?'aktuell gemeldet':r.kmDate?'Stand '+r.kmDate.slice(0,10):'Datum unklar')+'</small></div><div><b>'+fmt(snowForDay(a,r),'cm')+'</b><small>'+(!futureDay()&&num(r.snow)?'Schnee gemeldet'+(r.snowLocation?' · '+r.snowLocation:''):num(mod)?'Schnee Modell':'Schnee unbekannt')+'</small></div></div>'+(num(r.combinedKm)?'<small>Gesamt (Technik nicht getrennt): '+fmt(r.combinedKm,'km')+'</small><br>':'')+(num(r.longest)?'<small>Längste gemeldete offene Strecke: '+fmt(r.longest,'km')+'</small><br>':'')+(order==='sun'?'<strong>Sonne · '+esc(forecastLabel())+' · '+fmt(dayWeather(a,'sunshine_duration'),'h')+'</strong><br>':'')+'<small>'+esc(trailSummary(a,r))+' · '+fmt(state.routes[a.id]?.min,'min')+'</small><div class="rank-snow"><small>❄ '+esc(forecastLabel())+' · Modell '+fmt(mod,'cm')+' · '+fmt(dayWeather(a,'temperature_2m_max'),'°C')+'</small></div></button>'}).join('')||(limit&&!state.origin?'<p>Wähle im Menü einen Startpunkt, um nach Fahrzeit zu filtern.</p>':'<p>Keine passenden Gebiete.'+(+$('minKm').value?' Für die Mindeststrecke zählen nur aktuell gemeldete offene Kilometer.':'')+(limit?' Gebiete ohne bekannte Fahrzeit sind ausgeblendet.':'')+'</p>');$('rank').querySelectorAll('button').forEach(b=>b.onclick=()=>choose(b.dataset.id));let a=areas.find(a=>a.id===state.selected),r=report(a),route=state.routes[a.id];$('detail').innerHTML='<div id="detailOverview"><h2>'+a.name+'</h2>'+trailDisclosure(a,r)+areaAdvice(a)+overviewFacts(a,r,route)+'<div class="row">'+(bfUrl(a)?'<a href="'+esc(bfUrl(a))+'" target="_blank" rel="noopener">Loipenbericht</a>':'')+'<a href="'+a.op+'" target="_blank" rel="noopener">Betreiber</a><a href="'+a.cam+'" target="_blank" rel="noopener">Webcam</a><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+(a.driveLat??a.lat)+','+(a.driveLon??a.lon)+'&travelmode=driving">Navigation</a></div>'+'</div><div id="detailTrails">'+(trailTable(a,r)||'<p class="muted">Für dieses Gebiet sind keine einzelnen Loipeneinträge verfügbar. Originalberichte findest du unter Quellen.</p>')+regionalInfo(a)+'</div><div id="detailSources">'+contextHTML(a)+(num(r.combinedKm)?'<p><strong>'+fmt(r.combinedKm,'km')+'</strong> geöffnet insgesamt (Techniken nicht getrennt'+(num(r.combinedTotal)?'; Netz: '+fmt(r.combinedTotal,'km'):'')+')</p>':'')+'<p>'+esc(r.status)+'</p>'+(num(r.openCount)?'<p><strong>'+r.openCount+(num(r.totalCount)?'/'+r.totalCount:'')+' Loipen</strong> gemeldet · '+esc(r.countSource==='bergfex'||r.countSource==='bergfex_snapshot'?'Bergfex':r.countSource==='regional_portal'?'Langlauf-Urlaub':r.countSource==='research'?'Zusatzrecherche':'Betreiber')+(r.countKind==='explicit_rows'?' · nachgewiesene präparierte Einträge':r.countKind==='listed_entries'?' · nur die im '+(r.countUrl?.includes('intermaps.com/skigebietsmanager')?'Tauplitz-':'')+'Bericht geführten Einträge; kein Rückschluss auf das gesamte Loipennetz':' · beide Techniken zusammen')+'</p>':'')+sourcePanel(a)+manualHTML(a)+'<p class="muted">Loipenstatus im Originalbericht prüfen. Modell-Schneehöhe enthält keinen zuverlässig erfassten Kunstschnee. Fahrzeit ohne Live-Verkehr.</p></div>';$('weatherContent').innerHTML=weatherHTML(a);bindManual(a);updateLegend();draw();renderGrid();updateBfSummary();updateOfficialWidget(a);updateQuickPopup();syncAppUI(a)}
+ list.sort((a,b)=>{if(!!a.closedPermanent!==!!b.closedPermanent)return Number(!!a.closedPermanent)-Number(!!b.closedPermanent);if(order==='sun')return (dayWeather(b,'sunshine_duration')??-1)-(dayWeather(a,'sunshine_duration')??-1);if(order==='name')return a.name.localeCompare(b.name);if(order==='time')return (state.routes[a.id]?.min??Infinity)-(state.routes[b.id]?.min??Infinity);let x=report(a),y=report(b);return order==='longest'?(y.longest??-1)-(x.longest??-1):order==='snow'?(snowForDay(b,y)??-1)-(snowForDay(a,x)??-1):Number(mapStatus(b).kind==='open')-Number(mapStatus(a).kind==='open')||Number(!!y.kmFresh)-Number(!!x.kmFresh)||Number(num(y.km))-Number(num(x.km))||Number(!!x.snapshot)-Number(!!y.snapshot)||(y.km??-1)-(x.km??-1)});$('rank').innerHTML=list.map(a=>{let r=report(a),mod=dayWeather(a,'depth');return '<div class="rankItem"><button class="area '+(a.id===state.selected?'selected':'')+'" data-id="'+a.id+'"><strong>'+a.name+'</strong><div class="metrics"><div><b>'+(r.kmLower?'≥ ':'')+fmt(r.km,'km')+'</b><small>Loipenkilometer · '+(r.kmFresh?'aktuell gemeldet':r.kmDate?'Stand '+r.kmDate.slice(0,10):'Datum unklar')+'</small></div><div><b>'+fmt(snowForDay(a,r),'cm')+'</b><small>'+(!futureDay()&&num(r.snow)?'Schnee gemeldet'+(r.snowLocation?' · '+r.snowLocation:''):num(mod)?'Schnee Modell':'Schnee unbekannt')+'</small></div></div>'+(num(r.combinedKm)?'<small>Gesamt (Technik nicht getrennt): '+fmt(r.combinedKm,'km')+'</small><br>':'')+(num(r.longest)?'<small>Längste gemeldete offene Strecke: '+fmt(r.longest,'km')+'</small><br>':'')+(order==='sun'?'<strong>Sonne · '+esc(forecastLabel())+' · '+fmt(dayWeather(a,'sunshine_duration'),'h')+'</strong><br>':'')+'<small>'+esc(trailSummary(a,r))+' · '+fmt(state.routes[a.id]?.min,'min')+'</small><div class="rank-snow"><small>❄ '+esc(forecastLabel())+' · Modell '+fmt(mod,'cm')+' · '+fmt(dayWeather(a,'temperature_2m_max'),'°C')+'</small></div></button>'+trailDisclosure(a,r,'ranking')+'</div>'}).join('')||(limit&&!state.origin?'<p>Wähle im Menü einen Startpunkt, um nach Fahrzeit zu filtern.</p>':'<p>Keine passenden Gebiete.'+(+$('minKm').value?' Für die Mindeststrecke zählen nur aktuell gemeldete offene Kilometer.':'')+(limit?' Gebiete ohne bekannte Fahrzeit sind ausgeblendet.':'')+'</p>');restoreLists($('rank'),oldRanks);$('rank').querySelectorAll('button.area').forEach(b=>b.onclick=()=>choose(b.dataset.id));let a=areas.find(a=>a.id===state.selected),r=report(a),route=state.routes[a.id];$('detail').innerHTML='<div id="detailOverview"><h2>'+a.name+'</h2>'+trailDisclosure(a,r)+areaAdvice(a)+overviewFacts(a,r,route)+'<div class="row">'+(bfUrl(a)?'<a href="'+esc(bfUrl(a))+'" target="_blank" rel="noopener">Loipenbericht</a>':'')+'<a href="'+a.op+'" target="_blank" rel="noopener">Betreiber</a><a href="'+a.cam+'" target="_blank" rel="noopener">Webcam</a><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+(a.driveLat??a.lat)+','+(a.driveLon??a.lon)+'&travelmode=driving">Navigation</a></div>'+'</div><div id="detailTrails">'+(trailTable(a,r)||'<p class="muted">Für dieses Gebiet sind keine einzelnen Loipeneinträge verfügbar. Originalberichte findest du unter Quellen.</p>')+regionalInfo(a)+'</div><div id="detailSources">'+contextHTML(a)+(num(r.combinedKm)?'<p><strong>'+fmt(r.combinedKm,'km')+'</strong> geöffnet insgesamt (Techniken nicht getrennt'+(num(r.combinedTotal)?'; Netz: '+fmt(r.combinedTotal,'km'):'')+')</p>':'')+'<p>'+esc(r.status)+'</p>'+(num(r.openCount)?'<p><strong>'+r.openCount+(num(r.totalCount)?'/'+r.totalCount:'')+' Loipen</strong> gemeldet · '+esc(r.countSource==='bergfex'||r.countSource==='bergfex_snapshot'?'Bergfex':r.countSource==='regional_portal'?'Langlauf-Urlaub':r.countSource==='research'?'Zusatzrecherche':'Betreiber')+(r.countKind==='explicit_rows'?' · nachgewiesene präparierte Einträge':r.countKind==='listed_entries'?' · nur die im '+(r.countUrl?.includes('intermaps.com/skigebietsmanager')?'Tauplitz-':'')+'Bericht geführten Einträge; kein Rückschluss auf das gesamte Loipennetz':' · beide Techniken zusammen')+'</p>':'')+sourcePanel(a)+manualHTML(a)+'<p class="muted">Loipenstatus im Originalbericht prüfen. Modell-Schneehöhe enthält keinen zuverlässig erfassten Kunstschnee. Fahrzeit ohne Live-Verkehr.</p></div>';restoreLists($('detail'),oldDetails);$('weatherContent').innerHTML=weatherHTML(a);bindManual(a);updateLegend();draw();renderGrid();updateBfSummary();updateOfficialWidget(a);updateQuickPopup();syncAppUI(a)}
 function fallback(){$('mapShell').classList.add('map-fallback');const pos=a=>[35+(a.lon-10.7)*96,40+(47.65-a.lat)*300];$('map').innerHTML='<svg viewBox="0 0 640 360" role="group" aria-label="Schematische Ersatzkarte"><rect width="640" height="360" fill="#dcebed"/><path d="M0 65L160 20 300 110 470 20 640 95V0H0Z M0 310L130 240 290 300 500 220 640 260V360H0Z" fill="#c6dfd0"/><text x="15" y="23" font-size="12" fill="#345">Schematische Ersatzkarte · keine Straßenkarte</text>'+areas.filter(a=>visibleArea(a,+$('limit').value)).map(a=>{let [x,y]=pos(a);return '<g tabindex="0" role="button" data-id="'+a.id+'" style="cursor:pointer"><circle cx="'+x+'" cy="'+y+'" r="9" fill="'+color(a)+'"/><text x="'+(x+12)+'" y="'+(y+5)+'" font-size="13" fill="#183748">'+esc(label(a))+'</text></g>'}).join('')+(state.origin?'<g transform="translate('+pos(state.origin).join(' ')+')"><circle r="12" fill="#2865a3" stroke="white" stroke-width="2"/><path d="M-7 0L0 -7 7 0M-5 -2V7H5V-2" stroke="white" stroke-width="1.7" fill="none"/></g>':'')+'</svg>';$('map').querySelectorAll('[data-id]').forEach(g=>{g.onclick=()=>choose(g.dataset.id);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(g.dataset.id)}}});$('mapNote').textContent='Ersatzkarte: Online-Karte konnte nicht geladen werden. Adresssuche und Liste bleiben nutzbar.'}
 function fullMap(on){if(on)showView('map','none');else showView('map','compact')}
 function markerGroups(items,project,radius=62){const groups=[];for(const a of items){const p=project(a);let g=groups.find(g=>Math.hypot(p.x-g.x,p.y-g.y)<=radius);if(!g){groups.push({items:[a],x:p.x,y:p.y});continue}g.items.push(a);g.x+=(p.x-g.x)/g.items.length;g.y+=(p.y-g.y)/g.items.length}return groups}
@@ -757,7 +868,7 @@ function setupAppUI(){
    if (appView === 'rank') $('sheetBody').scrollTop = 0;
   };
  }
- const sheet=document.createElement('div');sheet.id='sheet';sheet.hidden=true;sheet.innerHTML='<button id="sheetHandle" aria-label="Detailfenster vergrößern oder verkleinern"><span></span></button><div id="sheetBar"><strong id="sheetTitle">Loipenradar</strong><div class="row"><button id="sheetExpand" type="button">Details</button><button id="sheetClose" type="button" aria-label="Fenster schließen">✕</button></div></div><div id="sheetBody"><div id="mapPane"><div id="sheetSummary"></div><div id="expandedDetails" hidden><div id="detailTabs"><button data-detail-tab="overview">Übersicht</button><button data-detail-tab="trails">Loipen</button><button data-detail-tab="sources">Quellen</button><button data-detail-tab="weather">Wetter</button></div></div></div><div id="rankPane" hidden><div class="rankControls"></div><p id="rankFilterSummary" role="status" hidden></p></div><div id="weatherPane" hidden><label for="weatherArea">Langlaufgebiet</label><select id="weatherArea"></select><div id="weatherContent"></div></div><div id="settingsPane" hidden></div></div>';section.append(sheet);
+ const sheet=document.createElement('div');sheet.id='sheet';sheet.hidden=true;sheet.innerHTML='<button id="sheetHandle" aria-label="Detailfenster vergrößern oder verkleinern"><span></span></button><div id="sheetBar"><strong id="sheetTitle">Loipenradar</strong><div class="row"><button id="sheetExpand" type="button">Details</button><button id="sheetClose" type="button" aria-label="Fenster schließen">✕</button></div></div><div id="sheetBody"><div id="mapPane"><div id="previewTrails"></div><div id="sheetSummary"></div><div id="expandedDetails" hidden><div id="detailTabs"><button data-detail-tab="overview">Übersicht</button><button data-detail-tab="trails">Loipen</button><button data-detail-tab="sources">Quellen</button><button data-detail-tab="weather">Wetter</button></div></div></div><div id="rankPane" hidden><div class="rankControls"></div><p id="rankFilterSummary" role="status" hidden></p></div><div id="weatherPane" hidden><label for="weatherArea">Langlaufgebiet</label><select id="weatherArea"></select><div id="weatherContent"></div></div><div id="settingsPane" hidden></div></div>';section.append(sheet);
  $('expandedDetails').append($('detail'),$('snowOnlinePanel'));
  const rankControls=sheet.querySelector('.rankControls');rankControls.append(aside.querySelector('label[for="sort"]'),$('sort'));$('rankPane').append($('rank'));$('settingsPane').append($('localOffer'),aside);
  $('weatherArea').innerHTML=areas.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('');$('weatherArea').onchange=()=>{state.selected=$('weatherArea').value;render()};
@@ -766,6 +877,10 @@ function setupAppUI(){
  const home=document.createElement('button');home.id='homeBtn';home.type='button';home.textContent='⌂';home.setAttribute('aria-label','Startpunkt auf Karte');home.title='Startpunkt auf Karte';$('fullMap').before(home);home.onclick=goHome;$('fullMap').textContent='⛶ Freie Karte';$('fullMap').title='Alle Fenster schließen';
  $('gridBtn').parentElement.classList.add('gridControls');
  const hint=document.createElement('div');hint.id='mapHint';hint.hidden=true;hint.style.cssText='position:absolute;z-index:700;top:100px;left:10px;right:10px;background:white;padding:10px;border-radius:8px;box-shadow:0 2px 8px #0003';$('mapShell').append(hint);
+ sheet.addEventListener('change',e=>{
+  if(e.target.matches('.usableOnly input'))restrictList(e.target);
+ });
+ $('previewTrails').addEventListener('toggle',updateSheetOffset,true);
  bindSheetDrag(sheet);
  $('detailTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.detailTab==='weather'){showView('weather','full');return}detailTab=b.dataset.detailTab;syncAppUI(areas.find(a=>a.id===state.selected));$('sheetBody').scrollTop=0});
  new ResizeObserver(updateSheetOffset).observe(sheet);window.addEventListener('resize',updateSheetOffset);showView('map','none');
@@ -886,6 +1001,9 @@ function areaSummary(a,r,status,route){
   metric(fmt(route?.min,'min'),'Anfahrt')+'</div></div>';
 }
 function syncAppUI(a){if(!$('sheet')||!a)return;const r=report(a),s=mapStatus(a),route=state.routes[a.id];$('sheetTitle').textContent=({map:a.name,rank:'Rangliste',weather:'Wetter',settings:'Einstellungen & Daten'})[appView];$('weatherArea').value=a.id;
+ const preview=$('previewTrails'), oldPreview=rememberLists(preview);
+ preview.innerHTML=sheetSnap==='compact'&&appView==='map'?trailDisclosure(a,r,'preview'):'';
+ restoreLists(preview,oldPreview);
  $('sheetSummary').innerHTML=areaSummary(a,r,s,route);
  for(const [key,id] of Object.entries({overview:'detailOverview',trails:'detailTrails',sources:'detailSources'})){if($(id))$(id).hidden=key!==detailTab}
  $('snowOnlinePanel').style.display=detailTab==='sources'?'':'none';

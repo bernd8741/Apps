@@ -156,3 +156,6 @@ The private bfBatch link supports original ISO timestamps including their time z
 
 ### v2.7.3 – Operator messages and editorial lower bounds
 Recognize the Krumpenloipe diary's explicit no-operation wording and the Erzbergarena status box when both techniques are prepared outside the early-season artificial-snow loop. These technique distances must never be added. In the Austrian section of dated XC-Ski reports, preserve explicit lower bounds as minimum_km and town-level availability as local_status. A mention of St. Jakob im Walde does not establish a network distance. Use the same current distance in the preview and filter. Keep historical values in the source panel.
+
+### v2.8 – Individual trail reports
+The area preview and ranking include expandable lists with links to the original reports. Open trails come first, followed by partial openings, closures and unknowns. The optional list filter includes partial openings. Distances use the individual report, with plan lengths labelled separately. Old imports are marked unconfirmed after 48 hours for dated reports or 24 hours for undated retrievals. Failed imports are marked immediately. A network closure is distinguished from a single trail closure. Selecting a future weather day does not forecast trail openings.

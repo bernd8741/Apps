@@ -79,6 +79,49 @@ const assert=require('node:assert/strict');
  await page.locator('#sheetClose').click();
  await page.setViewportSize({width:1366,height:900});
  console.log('PASS: desktop and phone drag, single toggle, wind and route matching.');
+ // Touch the actual summary in the preview and in the ranking. No network data required.
+ await page.setViewportSize({width:375,height:812});
+ await page.evaluate(()=>{
+  const a=areas.find(x=>x.id==='ramsau');
+  window.restoreTrailReports=state.reports[a.id];
+  state.reports[a.id]={id:a.id,sources:[{source:'operator',url:'https://example.org/report',
+   fetch_status:'ok',report_at:new Date().toISOString(),fields:{status:'partial',open_count:2,total_count:3,
+    trail_entries:[{name:'West',status:'geschlossen',open_km:0},{name:'Ost',status:'teilgeöffnet',open_km:1.75,total_km:3},{name:'Tal',status:'offen',open_km:2}]}}]};
+  render();
+ });
+ await nav('rank');
+ const ranked=page.locator('#rank [data-trails="ramsau"]');
+ await ranked.locator('summary').click();
+ assert.equal(await ranked.locator('tr:visible').count(),3);
+ assert.equal(await ranked.locator('tr').first().getAttribute('data-kind'),'open');
+ assert.match(await ranked.innerText(),/1,75 km von 3 km/);
+ await ranked.locator('input').check();
+ assert.equal(await ranked.locator('tr:visible').count(),2);
+ assert.equal(await ranked.locator('[data-kind="closed"]:visible').count(),0);
+ await ranked.locator('summary').click();
+ await page.locator('#rank .area[data-id="ramsau"]').click();
+ const preview=page.locator('#previewTrails');
+ await preview.locator('summary').click();
+ assert.equal(await snap(),'compact');
+ assert.equal(await preview.locator('tr:visible').count(),3);
+ await preview.locator('input').check();
+ assert.equal(await preview.locator('tr:visible').count(),2);
+ await page.evaluate(()=>render());
+ assert.equal(await preview.locator('tr:visible').count(),2);
+ await preview.locator('summary').click();
+ assert.equal(await preview.locator('tr:visible').count(),0);
+ assert.equal(await page.evaluate(()=>{
+  const a=areas.find(x=>x.id==='ramsau');
+  state.reports[a.id].sources[0].report_at='2001-01-01';
+  const stale=routeRows(a,report(a));
+  state.reports[a.id]=window.restoreTrailReports;
+  delete window.restoreTrailReports;
+  render();
+  return stale.every(t=>t.status==='Unbestätigt' && t.open_km===null);
+ }),true);
+ await page.locator('#sheetClose').click();
+ await page.setViewportSize({width:1366,height:900});
+ console.log('PASS: trail disclosures in preview and ranking, partial distances, filter persistence, expiry.');
  const amp=await page.evaluate(()=>{const now=Date.parse('2026-12-12T15:00:00+01:00'),stamp='2026-12-12T10:00:00+01:00',s=(fields,extra={})=>({source:'operator',fetch_status:'ok',report_at:stamp,fields,...extra}),k=(sources,id='x',permanent=false)=>mapStatusFor(id,sources,permanent,now).kind;return [k([s({open_count:3})]),k([s({status:'partial'})]),k([s({status:'closed'})]),k([s({snow_cm:10})]),k([s({local_status:'closed',local_scope:'one trail'})]),k([s({open_count:0,total_count:10})]),k([s({status:'open'},{source:'bergfex_snapshot'})]),k([s({status:'closed'},{report_at:'2026-11-27'})]),k([s({status:'closed'}),s({status:'open'})]),k([], 'modriach',true),k([s({status:'open'},{report_at:null,retrieved_at:stamp})]),k([s({status:'open'},{fetch_status:'error'})]),k([s({open_count:0,total_count:2,trail_entries:[{status:'geschlossen'},{status:'geschlossen'}]})],'dachstein')]});
  assert.deepEqual(amp,['open','open','closed','unknown','unknown','unknown','unknown','unknown','unknown','closed','open','unknown','closed']);
  assert.match(await page.locator('#legend').innerText(),/Mind. eine Loipe offen/);
