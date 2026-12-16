@@ -316,7 +316,7 @@ def parse(html, area, now):
         if m:
             body=m[6]
             # Do not let a subsequent news entry determine this entry's status.
-            if re.search(r"Loipe\s+(?:ist\s+)?(?:leider\s+)?noch nicht in Betrieb|Öffnung der Loipe\s+(?:ist\s+)?(?:somit\s+)?(?:noch\s+)?(?:nicht möglich|nicht möglich geworden|wieder weiter nach hinten gerückt)|Loipe\s+(?:ist\s+)?(?:derzeit\s+)?geschlossen",body,re.I):
+            if re.search(r"\bkein Loipenbetrieb möglich\b|Loipe\s+(?:ist\s+)?(?:leider\s+)?noch nicht (?:in Betrieb|geöffnet)\b|Öffnung der Loipe\s+(?:ist\s+)?(?:somit\s+)?(?:noch\s+)?(?:nicht möglich|nicht möglich geworden|wieder weiter nach hinten gerückt)|Loipe\s+(?:ist\s+)?(?:derzeit\s+)?geschlossen",body,re.I):
                 f["status"]="closed"
             elif re.search(r"Loipe\s+(?:ist\s+)?(?:ab heute\s+)?(?:wieder\s+)?(?:in Betrieb|geöffnet)\b",body,re.I) and not re.search(r"\bnicht\b.{0,25}\b(?:in Betrieb|geöffnet)\b",body,re.I):
                 f["status"]="open"
@@ -339,9 +339,10 @@ def parse(html, area, now):
     if area=="eisenerz":
         # Explicit winter trail statement in the operator's status box,
         # not the summer roller-ski status or the advertised network length.
-        m=re.search(r"STATUS\s+LOIPEN\s*/\s*ROLLERSTRECKE\s+geöffnet\s+(\d{1,2}(?:[,.]\d+)?)\s*km\s+Skating\s+und\s+(\d{1,2}(?:[,.]\d+)?)\s*km\s+Klassisch\s+Kunstschneeloipe[^.]{0,150}\bpräpariert\b",t,re.I)
+        m=re.search(r"STATUS\s+LOIPEN\s*/\s*ROLLERSTRECKE\s+geöffnet\s+(\d{1,2}(?:[,.]\d+)?)\s*km\s+Skating\s+und\s+(\d{1,2}(?:[,.]\d+)?)\s*km\s+Klassisch\s+(?:Kunstschneeloipe[^.]{0,150}\b)?präpariert\b",t,re.I)
         if m:
             f.update(skating_km=decimal(m[1]),classic_km=decimal(m[2]),status="open")
+            if not (0 < f["skating_km"] <= 50 and 0 < f["classic_km"] <= 50):return {},None
             if "im bereich des biathlonstadions" in m[0].lower():
                 # This section may overlap the regular circuits. No network total or count.
                 f["trail_entries"]=[dict(name="Kunstschneeloipe am Biathlonstadion",status="offen",
@@ -462,6 +463,17 @@ def parse_xc_report(html,now):
         if area=="badmitterndorf":
             result[area]={"local_status":"open","local_scope":"Tauplitzalm","local_open_km":km}
         else:result[area]={"combined_km":km,"status":"open"}
+    # Report lower bounds separately. A list of towns only supports local activity.
+    lower=re.search(r"\bIn Ramsau am Dachstein werden (?:bereits )?über (\d+(?:[,.]\d+)?) Kilometer präpariert\b",body,re.I)
+    if lower and 0 < decimal(lower[1]) <= 250:
+        result.setdefault("ramsau",{"status":"open","minimum_km":decimal(lower[1])})
+    for clause in re.findall(r"\bWeitere Loipen erwarten euch (?:zum Beispiel )?in ([^!?]{1,180}?)(?:\.(?!\s*Jakob)|$)",body,re.I):
+        if re.search(r"\b(?:erst|ab|bald|nicht|künftig|morgen|keine|geschlossen|möglicherweise)\b",clause,re.I):
+            continue
+        if re.match(r"St\.\s*Jakob im Walde(?:,| und |$)",clause,re.I):
+            result.setdefault("joglland",{"local_status":"open","local_scope":"St. Jakob im Walde · keine Angabe zur Streckenlänge"})
+        if re.search(r"\bauf der Tauplitzalm$",clause,re.I):
+            result.setdefault("badmitterndorf",{"local_status":"open","local_scope":"Tauplitzalm"})
     return result,day.isoformat()
 def collect_xc(now,old):
     # First discover article URLs, then verify the dates in each article itself.
@@ -498,7 +510,21 @@ def selftest_xc():
     assert parse_xc_report(html.replace("9. Dezember","19. Dezember"),now)==({},None)
     assert parse_xc_report(html.replace("9. Dezember 2026","undatiert"),now)==({},None)
     assert parse_xc_report(html.replace("Österreich","Deutschland"),now)==({},None)
-    print("5 XC-Ski parser tests passed")
+    fixture="<p>16. Dezember 2026</p><h2>Österreich</h2><p>In Ramsau am Dachstein werden bereits über 70 Kilometer präpariert. Weitere Loipen erwarten euch zum Beispiel in St. Jakob im Walde, in Sportgastein und auf der Tauplitzalm.</p>"
+    checked="2026-12-16T19:00:00+00:00"
+    data,_=parse_xc_report(fixture,checked)
+    assert data["joglland"]["local_status"]=="open" and not data["joglland"].get("combined_km")
+    assert data["ramsau"]=={"minimum_km":70,"status":"open"}
+    assert data["badmitterndorf"]["local_scope"]=="Tauplitzalm"
+    assert not parse_xc_report(fixture.replace("über","knapp").replace("Walde,","Walde erst morgen,"),checked)[0]
+    diary="16. Dezember 2026, 7:00 Uhr Liebe Langlauffreunde! "
+    for line in ("Es ist leider kein Loipenbetrieb möglich.","Die Loipe ist noch nicht geöffnet."):
+        f,d=parse(diary+line,"trofaiach",checked)
+        assert f["status"]=="closed" and d=="2026-12-16T07:00:00+01:00"
+    winter="STATUS LOIPEN / ROLLERSTRECKE geöffnet 12,0 km Skating und 12,0 km Klassisch präpariert."
+    assert parse(winter,"eisenerz",checked)==({"skating_km":12,"classic_km":12,"status":"open"},None)
+    assert parse(winter.replace("präpariert","nicht präpariert"),"eisenerz",checked)==({},None)
+    print("XC-Ski, area bounds, Trofaiach and Eisenerz tests passed")
 
 def combine_tours(row, now):
     """Combine explicit badges from this run only. Never advance the diary timestamp."""
