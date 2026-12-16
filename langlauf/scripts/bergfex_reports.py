@@ -8,8 +8,6 @@ from urllib.error import HTTPError
 import time
 
 BASE="https://www.bergfex.at"
-# Server returned HTTP 403 in the first live run. Resume only after provider enables access.
-ACCESS_PAUSED=True
 SLUGS={
  "teichalm":("steiermark","teichalm"),"joglland":("steiermark","stjakobimwalde"),
  "hebalm":("steiermark","hebalm"),"ramsau":("steiermark","ramsau"),
@@ -97,44 +95,116 @@ def parse_bf(html,now):
         f.setdefault("skating_km",0);f.setdefault("classic_km",0)
     return f,stamp
 
-def collect_bf(now,request,allowed,previous):
-    results={}; halted=ACCESS_PAUSED
-    for area,(region,slug) in SLUGS.items():
-        url=f"{BASE}/{region}/langlaufen/{slug}/"
-        detail=url+"loipenplan/"
-        src={"source":"bergfex","url":url,"retrieved_at":None,"report_at":None,"fields":{},"attempted_at":now}
+def collect_bf(now, request, allowed, previous, publish_areas=frozenset()):
+    """Check availability independently. Never publish private reports by default."""
+    results = {}
+    current = dt.datetime.fromisoformat(now)
+    def previous_source(area):
+        return next((s for s in previous.get(area, {}).get("sources", [])
+                     if s.get("source") == "bergfex"), {})
+    def due(value):
         try:
-            if halted:raise ValueError("not attempted after access restriction")
-            if not allowed(url):raise ValueError("robots.txt disallows access")
-            f,stamp=parse_bf(request(url),now);time.sleep(1.0)
-            # A separate public detail report may supply trail counts; no alternate request after refusal.
-            if allowed(detail):
-                try:
-                    more,md=parse_bf(request(detail),now);time.sleep(1.0)
-                    if md and (not stamp or md>=stamp):
-                        f.update(more);stamp=md
-                    elif not md or md==stamp:
-                        for k,v in more.items():
-                            if k in ("total_count",) or (stamp and md==stamp):f.setdefault(k,v)
-                    elif md and stamp and md[:10]==stamp[:10]:
-                        for k in ("open_count","total_count","count_kind"):
-                            if k in more:f.setdefault(k,more[k])
-                except HTTPError as e:
-                    if e.code in (403,429):halted=True
-                    print("bergfex detail",area,e.code)
-                except ValueError as e:
-                    if "challenge" in str(e):halted=True
-            src.update(fields=f,report_at=stamp,retrieved_at=now,fetch_status="ok" if any(k!="total_count" for k in f) else "no_explicit_values")
-        except Exception as e:
-            if isinstance(e,HTTPError) and e.code in (403,429) or "challenge" in str(e):halted=True
-            src["fetch_status"]="access_paused" if "not attempted" in str(e) else "forbidden" if isinstance(e,HTTPError) and e.code in (403,429) else "unavailable";print("bergfex",area,type(e).__name__,str(e)[:120])
-        prior=next((x for x in previous.get(area,{}).get("sources",[]) if x.get("source")=="bergfex" and x.get("fields")),None)
-        if src["fetch_status"]!="ok" and prior:src=dict(prior,fetch_status=src["fetch_status"],attempted_at=now)
-        results[area]=src
-        print("bergfex",area,src["fetch_status"],src.get("fields"))
+            return dt.datetime.fromisoformat(value) <= current
+        except (ValueError, TypeError):
+            return True
+    def retry(days):
+        return (current + dt.timedelta(days=days)).isoformat()
+
+    # A host-wide refusal also applies to areas earlier in the next run.
+    global_until = next((previous_source(a)["host_retry_at"] for a in SLUGS
+                         if not due(previous_source(a).get("host_retry_at"))), None)
+    denied = 0
+    for area, (region, slug) in SLUGS.items():
+        url = f"{BASE}/{region}/langlaufen/{slug}/"
+        prior = previous_source(area)
+        src = dict(source="bergfex", url=url, fields={}, report_at=None, retrieved_at=None)
+        results[area] = src
+        if not due(prior.get("retry_at")) and area not in publish_areas:
+            for key in ("attempted_at", "fetch_status", "retry_at", "phase", "http_status"):
+                if key in prior:
+                    src[key] = prior[key]
+            if global_until:
+                src["host_retry_at"] = global_until
+            continue
+        if global_until:
+            src.update(fetch_status="host_paused", host_retry_at=global_until)
+            continue
+        phase = "robots"
+        src["attempted_at"] = now
+        try:
+            if not allowed(url):
+                src.update(fetch_status="robots_excluded", retry_at=retry(7))
+                continue
+            phase = "report"
+            time.sleep(1)
+            html = request(url)
+            fields, stamp = parse_bf(html, now)
+            if area not in publish_areas:
+                # A connectivity test must not put any report values in git or CI logs.
+                src.update(fetch_status="private_only" if any(k != "total_count" for k in fields)
+                           else "no_explicit_values", retry_at=retry(7))
+            else:
+                src.update(fields=fields, report_at=stamp, retrieved_at=now,
+                           fetch_status="ok" if any(k != "total_count" for k in fields)
+                           else "no_explicit_values")
+            denied = 0
+        except HTTPError as exc:
+            code = exc.code
+            src.update(phase=phase, http_status=code, fetch_status="unavailable", retry_at=retry(1))
+            if code in (401, 403):
+                denied += 1
+                src.update(fetch_status="forbidden", retry_at=retry(7))
+            if code == 429:
+                src["fetch_status"] = "rate_limited"
+            if phase == "robots" or code == 429 or denied >= 2:
+                global_until = retry(7)
+        except Exception as exc:
+            challenge = "challenge" in str(exc)
+            src.update(phase=phase, fetch_status="challenge" if challenge else "unavailable",
+                       retry_at=retry(7 if challenge else 1))
+            if phase == "robots" or challenge:
+                global_until = retry(7 if challenge else 1)
+        if global_until:
+            src["host_retry_at"] = global_until
+        if area in publish_areas and src["fetch_status"] != "ok" and prior.get("fields"):
+            for key in ("fields", "retrieved_at", "report_at"):
+                src[key] = prior.get(key)
+        print("bergfex", area, phase, src["fetch_status"], src.get("http_status", ""))
     return results
 
+def test_access():
+    from unittest.mock import patch
+    now = "2026-12-16T19:00:00+00:00"
+    sample = "<p>Loipenbericht Heute, 10:00</p><p>Loipen Skating 6 km gespurt</p>"
+    def refused(url, code=403):
+        raise HTTPError(url, code, "test", {}, None)
+    def blocked_first(url):
+        return refused(url) if "/teichalm/" in url else sample
+    with patch.object(time, "sleep"), patch("builtins.print"):
+        data = collect_bf(now, blocked_first, lambda url: True, {})
+        assert data["teichalm"]["fetch_status"] == "forbidden"
+        assert data["joglland"]["fetch_status"] == "private_only"
+        assert sum(s["fetch_status"] == "private_only" for s in data.values()) == 11
+        assert all(not s["fields"] and not s["report_at"] for s in data.values())
+        for fetch,check,first in [(refused,lambda url:True,"forbidden"),
+                                  (lambda url:refused(url,429),lambda url:True,"rate_limited"),
+                                  (lambda url:sample,refused,"forbidden"),
+                                  (lambda url:"<p>Verify you are human</p>",lambda url:True,"challenge")]:
+            data = collect_bf(now, fetch, check, {})
+            assert data["teichalm"]["fetch_status"] == first
+            assert data["hebalm"]["fetch_status"] == "host_paused"
+            previous = {k:{"sources":[v]} for k,v in data.items()}
+            with patch("builtins.open") as calls:
+                data = collect_bf(now, calls, calls, previous)
+                calls.assert_not_called()
+            assert data["hebalm"]["fetch_status"] == "host_paused"
+        data = collect_bf(now, lambda url:sample, lambda url:"/teichalm/" not in url, {}, {"hebalm"})
+        assert data["teichalm"]["fetch_status"] == "robots_excluded"
+        assert data["hebalm"]["fields"]["skating_km"] == 6 and not data["joglland"]["fields"]
+    print("Bergfex access isolation, cooldown and privacy checks passed")
+
 def selftest_bf():
+    test_access()
     now="2026-12-11T20:00:00+00:00"
     f,d=parse_bf("<dl><dt>Loipenbericht</dt><dd>Heute, 09:00</dd><dt>Betrieb</dt><dd>täglich</dd><dt>Loipen Skating</dt><dd>19,7 km gespurt (gut)</dd><dt>Loipen klassisch</dt><dd>27,2 km gespurt</dd></dl>",now)
     assert f["skating_km"]==19.7 and f["classic_km"]==27.2 and d.startswith("2026-12-11")

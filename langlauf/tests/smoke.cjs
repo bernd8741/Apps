@@ -255,6 +255,7 @@ const assert=require('node:assert/strict');
  assert.match(await page.locator('#address').inputValue(),/Graz/);
  await select('joglland');
  assert.match(await page.locator('#detail').textContent(),/19.7 km/);
+ await page.evaluate(()=>{state.localReports={};put("localReports",{})});
  // Private Bergfex parser and import, with synthetic fixtures only.
  const parsed=await page.evaluate(()=>parseBergfexText('Loipenbericht\nGestern, 06:58\nBetrieb\ntäglich\nLoipen klassisch\n27,2 km gespurt (sehr gut)\nLoipen Skating\n19,7 km gespurt (sehr gut)','2026-12-11T20:00:00Z'));
  assert.equal(parsed.fields.skating_km,19.7);assert.equal(parsed.stamp,'2026-12-10');
@@ -267,5 +268,32 @@ const assert=require('node:assert/strict');
  console.log('PASS: private Bergfex direct import and local data parsing (mocked network), missing-value guard.');
  await nav('rank');assert.equal(await page.locator('#rank').isVisible(),true);await nav('weather');assert.equal(await page.locator('#weatherArea').isVisible(),true);await page.locator('#weatherArea').selectOption('seefeld');assert.match(await page.locator('#weatherContent h3').innerText(),/Seefeld/);await nav('map');assert.equal(await page.locator('#sheet').isVisible(),false);assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+2),true);assert.deepEqual(errors,[]);
  console.log('PASS: 14 areas, fallback map, forecast cards/chart, snow, real-report schema, paste parser, local persistence, style switch, address search, route matrix, filtering, mobile layout (network fixtures).');
+ await nav('settings');
+ const bfPattern='https://www.bergfex.at/**';
+ let count=0;
+ await page.route(bfPattern,route=>{
+  count++;
+  if(count===1)return route.fulfill({status:403,headers:{'access-control-allow-origin':'*'}});
+  return route.fallback();
+ });
+ await page.click('#bfDirect');await page.waitForFunction(()=>!document.querySelector('#bfDirect').disabled);
+ assert.equal(count,12);assert.match(await page.locator('#bfProgress').innerText(),/11 übernommen/);
+ assert.equal(await page.evaluate(()=>state.localReports.teichalm.sources[0].fields.classic_km),6);
+ await page.route(bfPattern,route=>route.fulfill({status:429,headers:{'access-control-allow-origin':'*'}}));
+ await page.click('#bfDirect');await page.waitForFunction(()=>!document.querySelector('#bfDirect').disabled);
+ assert.match(await page.locator('#bfProgress').innerText(),/11 nicht versucht/);
+ await page.evaluate(()=>{
+  const data=[{id:'teichalm',date:'2026-12-12T10:35:00+01:00',classic_km:8},
+    {id:'hebalm',date:'2026-12-12',status:'closed',classic_km:15},
+    {id:'joglland',date:'2026-12-10',classic_km:3}];
+  history.replaceState(null,'','#bfBatch='+encodeURIComponent(JSON.stringify(data)));
+  handleBatchBf();
+ });
+ assert.equal(await page.evaluate(()=>location.hash),'');
+ assert.match(await page.locator('#localOffer').textContent(),/1 Bergfex-Meldung privat/);
+ await page.click('#acceptBatch');
+ assert.equal(await page.evaluate(()=>get('localReports').teichalm.sources[0].report_at),'2026-12-12T10:35:00+01:00');
+ assert.deepEqual(errors,[]);
+ console.log('PASS: isolated 403, rate limit, dated private batch and stale overwrite protection.');
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

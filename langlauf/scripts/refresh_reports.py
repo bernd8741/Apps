@@ -11,6 +11,7 @@ import urllib.error
 import urllib.robotparser
 from html.parser import HTMLParser
 from pathlib import Path
+from functools import lru_cache
 from urllib.parse import urlsplit, urljoin
 from zoneinfo import ZoneInfo
 from bergfex_reports import collect_bf, selftest_bf
@@ -73,15 +74,20 @@ def request(url):
         if urlsplit(r.geturl()).hostname != urlsplit(url).hostname:
             raise ValueError("unexpected redirect host")
         return r.read(2_000_000).decode(r.headers.get_content_charset() or "utf-8",errors="replace")
-def allowed(url):
-    parts=urlsplit(url)
-    robots=parts.scheme+"://"+parts.netloc+"/robots.txt"
+
+@lru_cache(maxsize=32)
+def robots_for(robots):
     p=urllib.robotparser.RobotFileParser()
     try: p.parse(request(robots).splitlines())
     except urllib.error.HTTPError as e:
-        if e.code==404: return True
+        if e.code==404: return None
         raise
-    return p.can_fetch(AGENT,url)
+    return p
+
+def allowed(url):
+    parts=urlsplit(url)
+    p=robots_for(parts.scheme+"://"+parts.netloc+"/robots.txt")
+    return p is None or p.can_fetch(AGENT,url)
 def decimal(v):
     return float(v.replace(",","."))
 
@@ -530,6 +536,7 @@ def combine_tours(row, now):
         portal["snapshot_note"]="Krumpen Loipe geschlossen laut Tourenportal. Betreiber bestätigt die Sperre im Tagebuch vom "+diary["report_at"][:10]+"."
 
 def collect(now):
+    robots_for.cache_clear()
     rows=[]
     try: previous=json.loads(OUT.read_text(encoding="utf-8"))
     except (OSError,ValueError): previous={}

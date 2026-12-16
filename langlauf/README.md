@@ -148,3 +148,8 @@ Reference plans for Eisenerz, Joglland, Hebalm, Thal, Tragöß and Trofaiach inc
 
 ### v2.7.1
 Short trail lists open automatically in the overview. The extra rows show only available values, and the total distance breakdown lives under Sources. Reduced-motion preferences disable the sheet transition. Browser checks exercise both pointer dragging and touch events on the weather strip.
+
+### v2.7.2 – Bergfex availability and private import
+The original hardcoded pause has been replaced by per-area reachability checks. No report values from these checks are published. A refusal at a single area is isolated. Refusal at robots.txt, a challenge, HTTP 429 or two denied pages pauses requests for the host. A retry time in reports.json prevents repeated requests across scheduled jobs. The default check interval is seven days. The source panel distinguishes check failures from closed trails. Operator reports and the normal refresh schedule stay independent.
+
+The private bfBatch link supports original ISO timestamps including their time zones. The app removes the fragment, previews the values and requires confirmation for local storage. Older imports cannot overwrite a more recent local Bergfex report. No scheduled public republication is enabled. The browser test uses synthetic reports.
