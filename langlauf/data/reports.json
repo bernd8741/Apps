@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-16T02:27:26.783835+00:00",
+  "updated_at": "2026-12-16T17:23:01.751205+00:00",
   "areas": [
     {
       "id": "teichalm",
@@ -8,44 +8,44 @@
         {
           "source": "operator",
           "url": "https://www.teichalmlifte.at/",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {
             "snow_cm": 10.0
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00"
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00"
         },
         {
           "source": "operator",
           "url": "https://www.steiermark.com/de/Oststeiermark/Urlaub-planen/Tourenportal/Hochmoor-Loipe-Teichalm_tour_1430537",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {
             "local_status": "closed",
             "local_scope": "Hochmoor-Loipe, Teichalm – einzelne Tour laut steiermark.com, kein Gesamtgebiet"
           },
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "ok"
         },
         {
           "source": "operator",
           "url": "https://www.steiermark.com/de/Oststeiermark/Urlaub-planen/Tourenportal/Sommeralm-Loipe-Sommeralm_tour_1430526",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {
             "local_status": "closed",
             "local_scope": "Sommeralm-Loipe, Sommeralm – einzelne Tour laut steiermark.com, kein Gesamtgebiet"
           },
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "ok"
         },
         {
           "source": "operator",
           "url": "https://www.teichalmlifte.at/langlauf-loipe",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "ok",
           "fields": {
             "status": "closed",
@@ -78,7 +78,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -89,27 +89,27 @@
         {
           "source": "operator",
           "url": "https://www.orthofer.at/at/natur-bewegen/langlaufen/schneebericht",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00"
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00"
         },
         {
           "source": "operator",
           "url": "https://www.steiermark.com/de/Oststeiermark/Urlaub-planen/Tourenportal/Joglland-Loipe-Sankt-Jakob-im-Walde-Wanderloipe-St.Jakob-im-Walde_tour_854173",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "no_explicit_values"
         },
         {
           "source": "xc_ski",
           "url": "https://www.xc-ski.de/loipen/loipenbericht/loipenbericht-weiterer-anstieg-der-loipenkilometer-im-alpenraum/",
           "report_at": "2026-12-09",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "ok",
           "fields": {
             "combined_km": 27.0,
@@ -122,7 +122,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -133,40 +133,40 @@
         {
           "source": "operator",
           "url": "https://sport.erlebnis-hebalm.at/langlaufen",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00"
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00"
         },
         {
           "source": "operator",
           "url": "https://www.kluglifte.at/",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {
             "local_status": "closed",
             "local_scope": "Kluglifte Hebalm – eigene Betriebsmeldung, nicht das gesamte Langlaufzentrum"
           },
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "ok"
         },
         {
           "source": "operator",
           "url": "https://www.steiermark.com/de/Region-Graz/Urlaub-planen/Touren/Hebalm-Runde_tour_1430692",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "no_explicit_values"
         },
         {
           "source": "operator",
           "url": "https://www.steiermark.com/de/Region-Graz/Urlaub-planen/Touren/Seerunde-und-Grenzloipe_tour_56779812",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "no_explicit_values"
         },
         {
@@ -175,7 +175,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -186,38 +186,38 @@
         {
           "source": "operator",
           "url": "https://www.schladming-dachstein.at/de/aktivitaeten/langlaufen/geoeffnete-loipen",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {
-            "open_count": 17,
+            "open_count": 18,
             "total_count": 25,
             "status": "partial"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00"
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00"
         },
         {
           "source": "regional_portal",
           "url": "https://www.langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/schladming-dachstein",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {
             "regional_scope": "Schladming-Dachstein inkl. Gletscher",
-            "regional_classic_km": 62.1,
-            "regional_classic_open": 16,
-            "regional_skating_km": 40.0,
-            "regional_skating_open": 12
+            "regional_classic_km": 66.3,
+            "regional_classic_open": 17,
+            "regional_skating_km": 44.2,
+            "regional_skating_open": 13
           },
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "ok"
         },
         {
           "source": "operator",
           "url": "https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
-          "report_at": "2026-12-16T01:47:00+01:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
+          "report_at": "2026-12-16T17:06:00+01:00",
           "fields": {
-            "open_count": 17,
+            "open_count": 18,
             "total_count": 22,
             "count_kind": "listed_entries",
             "trail_entries": [
@@ -228,6 +228,15 @@
                 "open_km": 1.8,
                 "total_km": 1.8,
                 "skating": false,
+                "classic": true
+              },
+              {
+                "name": "Standardloipe Ost (2)",
+                "status": "offen",
+                "condition": "stellenweise schlecht",
+                "open_km": 4.2,
+                "total_km": 4.2,
+                "skating": true,
                 "classic": true
               },
               {
@@ -350,7 +359,7 @@
               {
                 "name": "Leitenloipe (3)",
                 "status": "teilweise geöffnet",
-                "condition": "geschlossen",
+                "condition": "schlecht",
                 "open_km": 1.3,
                 "total_km": 6.3,
                 "skating": false,
@@ -359,7 +368,7 @@
               {
                 "name": "Kulmloipe (5)",
                 "status": "teilweise geöffnet",
-                "condition": "gut",
+                "condition": "stellenweise schlecht",
                 "open_km": 4.7,
                 "total_km": 4.7,
                 "skating": true,
@@ -372,15 +381,6 @@
                 "open_km": 6.3,
                 "total_km": 8.3,
                 "skating": false,
-                "classic": true
-              },
-              {
-                "name": "Standardloipe Ost (2)",
-                "status": "geschlossen",
-                "condition": "keine Meldung",
-                "open_km": 0.0,
-                "total_km": 4.2,
-                "skating": true,
                 "classic": true
               },
               {
@@ -423,15 +423,15 @@
             "skating_longest_open_km": 6.3,
             "classic_longest_open_km": 7.3
           },
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "ok"
         },
         {
           "source": "xc_ski",
           "url": "https://www.xc-ski.de/loipen/loipenbericht/loipenbericht-weiterer-anstieg-der-loipenkilometer-im-alpenraum/",
           "report_at": "2026-12-09",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "ok",
           "fields": {
             "combined_km": 11.5,
@@ -444,7 +444,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -455,13 +455,13 @@
         {
           "source": "operator",
           "url": "https://tragoess-gruenersee.at/",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {
             "status": "closed"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00"
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00"
         },
         {
           "source": "bergfex",
@@ -469,7 +469,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -480,13 +480,13 @@
         {
           "source": "operator",
           "url": "https://www.graz.at/cms/beitrag/10362515/8106444/Langlaufen_auf_der_Loipe_Thal.html",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": "2026-11-27T00:00:00+01:00",
           "fields": {
             "status": "closed"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00"
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00"
         },
         {
           "source": "bergfex",
@@ -494,7 +494,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -511,21 +511,20 @@
             "status": "closed"
           },
           "report_url": "https://www.krumpenloipe.at/tagebuch/15-dezember-2026-6-00-uhr",
-          "fetch_status": "ok",
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00"
+          "fetch_status": "no_explicit_values",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00"
         },
         {
           "source": "operator",
           "url": "https://www.steiermark.com/de/Erzberg-Leoben/Urlaub-planen/Tourenportal/Krumpen-Loipe_tour_1580312",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {
-            "status": "closed",
-            "confirmed_by": "2026-12-15T06:00:00+01:00"
+            "local_status": "closed",
+            "local_scope": "Krumpen Loipe – einzelne Tour laut steiermark.com, kein Gesamtgebiet"
           },
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
-          "fetch_status": "ok",
-          "snapshot_note": "Krumpen Loipe geschlossen laut Tourenportal. Betreiber bestätigt die Sperre im Tagebuch vom 2026-12-15."
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
+          "fetch_status": "ok"
         },
         {
           "source": "bergfex",
@@ -533,7 +532,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -563,7 +562,7 @@
             ]
           },
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00"
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00"
         },
         {
           "source": "bergfex",
@@ -571,7 +570,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -582,11 +581,11 @@
         {
           "source": "operator",
           "url": "https://www.seefeld.com/de/loipenbericht.html",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {
-            "open_count": 10,
-            "total_count": 39,
+            "open_count": 14,
+            "total_count": 40,
             "count_kind": "listed_entries",
             "trail_entries": [
               {
@@ -609,8 +608,8 @@
               },
               {
                 "name": "A3 - Torfstich",
-                "status": "geschlossen",
-                "open_km": 0.0,
+                "status": "geöffnet",
+                "open_km": 1.8,
                 "total_km": 1.8,
                 "condition": "",
                 "skating": true,
@@ -627,8 +626,8 @@
               },
               {
                 "name": "B3 - Wildmoos See",
-                "status": "geschlossen",
-                "open_km": 0.0,
+                "status": "geöffnet",
+                "open_km": 2.9,
                 "total_km": 2.9,
                 "condition": "",
                 "skating": true,
@@ -644,22 +643,31 @@
                 "classic": true
               },
               {
-                "name": "C1 - WM-Loipe 2019",
-                "status": "teilgeöffnet",
-                "open_km": 13.74,
-                "total_km": 14.3,
+                "name": "C1 - WM-Loipe Seewald",
+                "status": "geöffnet",
+                "open_km": 7.2,
+                "total_km": 7.2,
                 "condition": "",
                 "skating": true,
                 "classic": true
               },
               {
                 "name": "C2 - Wildmoos",
-                "status": "geschlossen",
-                "open_km": 0.0,
+                "status": "geöffnet",
+                "open_km": 5.0,
                 "total_km": 5.0,
                 "condition": "",
                 "skating": true,
                 "classic": true
+              },
+              {
+                "name": "C4 - WM-Loipe Kirchwald",
+                "status": "geöffnet",
+                "open_km": 4.0,
+                "total_km": 4.0,
+                "condition": "",
+                "skating": null,
+                "classic": null
               },
               {
                 "name": "C5 - Kaserwald",
@@ -699,8 +707,8 @@
               },
               {
                 "name": "A6 - Alpenbad",
-                "status": "geöffnet",
-                "open_km": 5.0,
+                "status": "teilgeöffnet",
+                "open_km": 3.17,
                 "total_km": 5.0,
                 "condition": "",
                 "skating": true,
@@ -735,8 +743,8 @@
               },
               {
                 "name": "A10 - Weidach",
-                "status": "teilgeöffnet",
-                "open_km": 1.17,
+                "status": "geöffnet",
+                "open_km": 2.48,
                 "total_km": 2.5,
                 "condition": "",
                 "skating": true,
@@ -941,38 +949,38 @@
                 "classic": true
               }
             ],
-            "skating_longest_open_km": 13.74,
-            "classic_longest_open_km": 13.74,
-            "snow_mountain_cm": 85.0,
-            "snow_valley_cm": 22.0
+            "skating_longest_open_km": 7.2,
+            "classic_longest_open_km": 7.2,
+            "snow_mountain_cm": 77.0,
+            "snow_valley_cm": 20.0
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00"
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00"
         },
         {
           "source": "regional_portal",
           "url": "https://www.langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/region-seefeld-tirols-hochplateau",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {
             "regional_scope": "Region Seefeld",
-            "regional_classic_km": 25.3,
-            "regional_classic_open": 10,
-            "regional_skating_km": 38.0,
-            "regional_skating_open": 10
+            "regional_classic_km": 44.6,
+            "regional_classic_open": 14,
+            "regional_skating_km": 44.6,
+            "regional_skating_open": 14
           },
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "ok"
         },
         {
           "source": "xc_ski",
-          "url": "https://www.xc-ski.de/loipen/loipenbericht/loipenbericht-weiterer-anstieg-der-loipenkilometer-im-alpenraum/",
-          "report_at": "2026-12-09",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "url": "https://www.xc-ski.de/loipen/loipenbericht/loipenbericht-gute-skilanglauf-bedingungen-in-mittleren-und-hoeheren-lagen/",
+          "report_at": "2026-12-16",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "ok",
           "fields": {
-            "combined_km": 21.0,
+            "combined_km": 41.0,
             "status": "open"
           }
         },
@@ -982,7 +990,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -993,16 +1001,16 @@
         {
           "source": "operator",
           "url": "https://www.oetztal.com/de/live-infos/status?card=crosscountryski",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {},
           "fetch_status": "no_explicit_values",
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00"
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00"
         },
         {
           "source": "operator",
           "url": "https://www.tirol.at/aktivitaeten/sport/langlaufen/loipen?listpos=1&regions%5B0%5D%5B0%5D=14",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {
             "open_count": 3,
@@ -1065,7 +1073,7 @@
               }
             ]
           },
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "ok"
         },
         {
@@ -1074,7 +1082,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -1085,19 +1093,19 @@
         {
           "source": "operator",
           "url": "https://www.steiermark.com/de/Murtal/Aktivitaeten/Tourenportal/Schilanglauf-Hohentauern_tour_324985",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {
             "local_status": "closed",
             "local_scope": "Schilanglauf Hohentauern – einzelne Tour laut steiermark.com, kein Gesamtgebiet"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00"
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00"
         },
         {
           "source": "regional_portal",
           "url": "https://www.langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/murtal",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {
             "open_count": 3,
@@ -1136,7 +1144,7 @@
             "local_status": "open",
             "local_scope": "Hohentauern – Kernloipen im Murtal-Portal"
           },
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "ok"
         },
         {
@@ -1145,7 +1153,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -1156,46 +1164,91 @@
         {
           "source": "operator",
           "url": "https://sdds4.intermaps.com/skigebietsmanager_template/Default.aspx?lang=de&region_id=1011",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
-          "report_at": "2026-12-16T03:27:57+01:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
+          "report_at": "2026-12-16T18:23:37+01:00",
           "fields": {
             "open_count": 0,
             "total_count": 10,
             "count_kind": "listed_entries"
           },
           "fetch_status": "ok",
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00"
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00"
         },
         {
           "source": "regional_portal",
           "url": "https://www.langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/ausseerland-salzkammergut",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {
             "regional_scope": "Ausseerland Salzkammergut",
-            "regional_classic_km": 36.8,
-            "regional_classic_open": 8,
-            "regional_skating_km": 36.8,
-            "regional_skating_open": 8
+            "regional_classic_km": 61.9,
+            "regional_classic_open": 13,
+            "regional_skating_km": 61.9,
+            "regional_skating_open": 13
           },
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "ok"
         },
         {
           "source": "operator",
           "url": "https://www.steiermark.com/de/Ausseerland-Salzkammergut/Region/Winterfrische/Langlaufen/Loipenbericht-Ausseerland",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {
-            "open_count": 9,
+            "open_count": 18,
             "total_count": 23,
             "count_kind": "listed_entries",
             "trail_entries": [
+              {
+                "name": "Krungl Loipe (M2)",
+                "status": "offen",
+                "open_km": null,
+                "total_km": 4.9,
+                "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
+                "classic": null,
+                "skating": null
+              },
+              {
+                "name": "Verbindungsloipe V2",
+                "status": "offen",
+                "open_km": null,
+                "total_km": 1.0,
+                "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
+                "classic": null,
+                "skating": null
+              },
+              {
+                "name": "Verbindungsloipe V4",
+                "status": "offen",
+                "open_km": null,
+                "total_km": 0.9,
+                "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
+                "classic": null,
+                "skating": null
+              },
               {
                 "name": "Freiberg Loipe in Tauplitz",
                 "status": "offen",
                 "open_km": null,
                 "total_km": 6.2,
+                "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
+                "classic": null,
+                "skating": null
+              },
+              {
+                "name": "Neuhofen Loipe (M3)",
+                "status": "offen",
+                "open_km": null,
+                "total_km": 4.2,
+                "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
+                "classic": null,
+                "skating": null
+              },
+              {
+                "name": "Verbindungsloipe V5",
+                "status": "offen",
+                "open_km": null,
+                "total_km": 0.6,
                 "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
                 "classic": null,
                 "skating": null
@@ -1219,10 +1272,37 @@
                 "skating": null
               },
               {
+                "name": "Verbindungsloipe V3",
+                "status": "offen",
+                "open_km": null,
+                "total_km": 1.2,
+                "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
+                "classic": null,
+                "skating": null
+              },
+              {
                 "name": "Sturzhahn Loipe auf der Tauplitzalm",
                 "status": "offen",
                 "open_km": null,
                 "total_km": 5.0,
+                "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
+                "classic": null,
+                "skating": null
+              },
+              {
+                "name": "Verbindungsloipe V7",
+                "status": "offen",
+                "open_km": null,
+                "total_km": 0.3,
+                "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
+                "classic": null,
+                "skating": null
+              },
+              {
+                "name": "Verbindungsloipe V9",
+                "status": "offen",
+                "open_km": null,
+                "total_km": 2.7,
                 "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
                 "classic": null,
                 "skating": null
@@ -1241,6 +1321,15 @@
                 "status": "offen",
                 "open_km": null,
                 "total_km": 6.0,
+                "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
+                "classic": null,
+                "skating": null
+              },
+              {
+                "name": "Sport Loipe (M7)",
+                "status": "offen",
+                "open_km": null,
+                "total_km": 5.0,
                 "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
                 "classic": null,
                 "skating": null
@@ -1273,51 +1362,6 @@
                 "skating": null
               },
               {
-                "name": "Krungl Loipe (M2)",
-                "status": "geschlossen",
-                "open_km": 0,
-                "total_km": 4.9,
-                "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
-                "classic": null,
-                "skating": null
-              },
-              {
-                "name": "Verbindungsloipe V2",
-                "status": "geschlossen",
-                "open_km": 0,
-                "total_km": 1.0,
-                "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
-                "classic": null,
-                "skating": null
-              },
-              {
-                "name": "Verbindungsloipe V4",
-                "status": "geschlossen",
-                "open_km": 0,
-                "total_km": 0.9,
-                "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
-                "classic": null,
-                "skating": null
-              },
-              {
-                "name": "Neuhofen Loipe (M3)",
-                "status": "geschlossen",
-                "open_km": 0,
-                "total_km": 4.2,
-                "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
-                "classic": null,
-                "skating": null
-              },
-              {
-                "name": "Verbindungsloipe V5",
-                "status": "geschlossen",
-                "open_km": 0,
-                "total_km": 0.6,
-                "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
-                "classic": null,
-                "skating": null
-              },
-              {
                 "name": "Verbindungsloipe V1",
                 "status": "geschlossen",
                 "open_km": 0,
@@ -1331,15 +1375,6 @@
                 "status": "geschlossen",
                 "open_km": 0,
                 "total_km": 0.8,
-                "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
-                "classic": null,
-                "skating": null
-              },
-              {
-                "name": "Verbindungsloipe V3",
-                "status": "geschlossen",
-                "open_km": 0,
-                "total_km": 1.2,
                 "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
                 "classic": null,
                 "skating": null
@@ -1363,24 +1398,6 @@
                 "skating": null
               },
               {
-                "name": "Verbindungsloipe V7",
-                "status": "geschlossen",
-                "open_km": 0,
-                "total_km": 0.3,
-                "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
-                "classic": null,
-                "skating": null
-              },
-              {
-                "name": "Verbindungsloipe V9",
-                "status": "geschlossen",
-                "open_km": 0,
-                "total_km": 2.7,
-                "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
-                "classic": null,
-                "skating": null
-              },
-              {
                 "name": "Verbindung Krungl (V6)",
                 "status": "geschlossen",
                 "open_km": 0,
@@ -1388,52 +1405,43 @@
                 "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
                 "classic": null,
                 "skating": null
-              },
-              {
-                "name": "Sport Loipe (M7)",
-                "status": "geschlossen",
-                "open_km": 0,
-                "total_km": 5.0,
-                "condition": "Tourenstatus; präparierte Länge und Technik nicht angegeben",
-                "classic": null,
-                "skating": null
               }
             ],
             "count_scope": "Tourismusliste mit Start Bad Mitterndorf; keine eindeutige Netzsumme"
           },
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "ok"
         },
         {
           "source": "operator",
           "url": "https://www.steiermark.com/de/Ausseerland-Salzkammergut/Urlaub-planen/Touren/Kunstschneeloipe-am-Kulm_tour_8310736",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {
             "local_status": "closed",
             "local_scope": "Kunstschneeloipe am Kulm – einzelne Tour laut steiermark.com, kein Gesamtgebiet"
           },
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "ok"
         },
         {
           "source": "operator",
           "url": "https://www.steiermark.com/de/Ausseerland-Salzkammergut/Urlaub-planen/Touren/Verbindungsloipe-V1_tour_58157944",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
           "report_at": null,
           "fields": {
             "local_status": "closed",
             "local_scope": "Verbindungsloipe V1 – einzelne Tour laut steiermark.com, kein Gesamtgebiet"
           },
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "ok"
         },
         {
           "source": "xc_ski",
           "url": "https://www.xc-ski.de/loipen/loipenbericht/loipenbericht-weiterer-anstieg-der-loipenkilometer-im-alpenraum/",
           "report_at": "2026-12-09",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "ok",
           "fields": {
             "local_status": "open",
@@ -1447,7 +1455,7 @@
           "retrieved_at": null,
           "report_at": null,
           "fields": {},
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "access_paused"
         }
       ]
@@ -1458,8 +1466,8 @@
         {
           "source": "operator",
           "url": "https://sdds4.intermaps.com/ramsau/snowreport_ramsau.aspx?lang=de",
-          "retrieved_at": "2026-12-16T02:27:26.783835+00:00",
-          "report_at": "2026-12-16T01:47:00+01:00",
+          "retrieved_at": "2026-12-16T17:23:01.751205+00:00",
+          "report_at": "2026-12-16T17:06:00+01:00",
           "fields": {
             "open_count": 0,
             "total_count": 2,
@@ -1485,7 +1493,7 @@
               }
             ]
           },
-          "attempted_at": "2026-12-16T02:27:26.783835+00:00",
+          "attempted_at": "2026-12-16T17:23:01.751205+00:00",
           "fetch_status": "ok"
         }
       ]
