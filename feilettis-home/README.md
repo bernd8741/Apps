@@ -1,21 +1,20 @@
-# Feilettis Home – Prototyp
+# Feilettis Home
 
-Interaktive Vorschau mit frei erfundenen Demodaten.
+Interaktive Vorschau mit Design an die Broschürenfamilie angelehnt. GitHub enthält ausschließlich generischen Code und erfundene Demodaten.
 
-## Start
+## Google Sheets verbinden
 
-Die veröffentlichte Ansicht liegt unter dem Ordner `feilettis-home/` der GitHub-Pages-Seite dieses Repositories. Lokal kann `index.html` im Browser geöffnet werden.
+1. In der Google Cloud Console ein Projekt wählen, Google Sheets API aktivieren und die OAuth-Zustimmungsseite konfigurieren.
+2. Einen OAuth-Client vom Typ Webanwendung anlegen. Als autorisierten JavaScript-Ursprung `https://bernd8741.github.io` eintragen. Im Testmodus die vorgesehenen Google-Konten als Testnutzer hinzufügen.
+3. In der App auf „Einrichten“ klicken und die Web-Client-ID sowie die URL der privaten Immobiliendatenbank eingeben. Kein Client-Secret verwenden.
+4. „Google verbinden“ wählen und den Lesezugriff freigeben. Die App lädt die Tabellen über die Google Sheets API. Die Freigabe erlaubt lesenden Zugriff auf die für das Konto zugänglichen Tabellen. Die App fragt nur die eingestellte Tabelle ab.
 
-## Aufbau
+Konfiguration bleibt im lokalen Browser. Tokens und geladene Daten bleiben im Arbeitsspeicher. Nach Ablauf erneut anmelden. Änderungen in der verbundenen Vorschau werden nicht in Google Sheets gespeichert und gehen beim Aktualisieren verloren. Eine Schreibanbindung ist noch nicht enthalten.
 
-- `index.html` – Einstieg
-- `styles.css` – Gestaltung für Handy und Rechner
-- `app.js` – Übersicht, Details, Vergleich und lokale Speicherung
+## Dateien
+- index.html – Einstieg und Dialoge
+- styles.css – Gestaltung
+- app.js – Ansichten, Vergleich und lokale Demodaten
+- sheets.js – Google-Anmeldung, Tabellenabruf und Zuordnung
 
-## Nutzung
-
-Objekte hinzufügen, im Vergleich auswählen und Details bearbeiten. Bewertungen für Person A und B getrennt erfassen. Daten können als JSON exportiert und importiert werden.
-
-## Grenzen
-
-Alle Änderungen liegen im lokalen Browser. Es gibt noch keine Anmeldung, gemeinsame Datenbank oder Google-Drive-Anbindung. Die öffentlich ausgelieferte Anwendung enthält nur erfundene Daten. Keine echten Verträge, Adressen oder Zugangsdaten einchecken.
+Keine persönlichen Daten oder Zugangsdaten in dieses öffentliche Repository einchecken.
