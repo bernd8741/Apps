@@ -1,20 +1,26 @@
 # Feilettis Home
 
-Interaktive Vorschau mit Design an die Broschürenfamilie angelehnt. GitHub enthält ausschließlich generischen Code und erfundene Demodaten.
+[App öffnen](https://bernd8741.github.io/Apps/feilettis-home/)
 
-## Google Sheets verbinden
+## Datenquellen
 
-1. In der Google Cloud Console ein Projekt wählen, Google Sheets API aktivieren und die OAuth-Zustimmungsseite konfigurieren.
-2. Einen OAuth-Client vom Typ Webanwendung anlegen. Als autorisierten JavaScript-Ursprung `https://bernd8741.github.io` eintragen. Im Testmodus die vorgesehenen Google-Konten als Testnutzer hinzufügen.
-3. In der App auf „Einrichten“ klicken und die Web-Client-ID sowie die URL der privaten Immobiliendatenbank eingeben. Kein Client-Secret verwenden.
-4. „Google verbinden“ wählen und den Lesezugriff freigeben. Die App lädt die Tabellen über die Google Sheets API. Die Freigabe erlaubt lesenden Zugriff auf die für das Konto zugänglichen Tabellen. Die App fragt nur die eingestellte Tabelle ab.
+Die öffentliche Seite startet mit erfundenen Beispielen. Änderungen an der lokalen Vorschau speichert der Browser. Nur hierfür stehen die JSON-Sicherung und der JSON-Import zur Verfügung.
 
-Konfiguration bleibt im lokalen Browser. Tokens und geladene Daten bleiben im Arbeitsspeicher. Nach Ablauf erneut anmelden. Änderungen in der verbundenen Vorschau werden nicht in Google Sheets gespeichert und gehen beim Aktualisieren verloren. Eine Schreibanbindung ist noch nicht enthalten.
+Für die eigene Datenbank gibt es zwei Lesemodi unter „Datenquelle“.
 
-## Dateien
-- index.html – Einstieg und Dialoge
-- styles.css – Gestaltung
-- app.js – Ansichten, Vergleich und lokale Demodaten
-- sheets.js – Google-Anmeldung, Tabellenabruf und Zuordnung
+- **Google Sheets** lädt die aktuellen Werte der eingestellten Tabelle und kann sie per „Aktualisieren“ erneut abrufen. Zur Anmeldung die Google Sheets API aktivieren, die Google Auth Platform mit den vorgesehenen Testkonten konfigurieren und eine OAuth-Webanwendung mit dem JavaScript-Ursprung `https://bernd8741.github.io` anlegen. Nur die Web-Client-ID und den Tabellenlink in der App eintragen. Das Secret wird nie benötigt. Der Google-Berechtigungsumfang spreadsheets.readonly umfasst alle zugänglichen Tabellen. Der Code liest nur die eingestellte Datei. Nur vertrauenswürdigen Code unter demselben Web-Ursprung betreiben.
+- **Excel** liest einen unveränderten XLSX-Export der Google-Datenbank lokal ein. Der Stand ist statisch. Zum Aktualisieren einen neuen Export einlesen. Die historische Vorlage von 2020 hat ein anderes Schema.
 
-Keine persönlichen Daten oder Zugangsdaten in dieses öffentliche Repository einchecken.
+Die Einrichtung speichert Client-ID und Tabellen-ID lokal im Browser. Der optionale Linkparameter `#sheet=…` füllt das Formular vor und wird beim Laden aus der Adresszeile entfernt. Keine privaten Links in öffentlichen Dateien hinterlegen.
+
+Zugriffstoken, eingelesene Daten sowie Änderungen an Gewichten, Bewertungen und Checklisten bleiben in diesen beiden Ansichten nur im Arbeitsspeicher. Für dauerhafte Änderungen die Tabelle bearbeiten. „Trennen“ verwirft die Ansicht und kehrt zur lokalen Vorschau zurück.
+
+## Aufbau
+
+- index.html und styles.css enthalten Layout und Dialoge.
+- app.js zeigt die Übersicht, den Vergleich und die Detailseiten.
+- sheets.js übernimmt Anmeldung und Lesezugriff.
+- workbook.js liest die XML-Tabellen eines XLSX-Exports im Browser.
+- model.js ordnet die Datensätze anhand der fachlichen IDs zu. Die Referenz wird mit dem letzten verfügbaren Index derselben Reihe auf Basis des Vertragsmonats umgerechnet. Das ist ein Kaufkraftvergleich. Die App schätzt keinen Marktwert.
+
+Keine echten Objektdaten, Originalfotos, Belege oder Zugangsdaten ins öffentliche Repository übernehmen.

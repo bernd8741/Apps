@@ -1,12 +1,29 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Feilettis Home · Immobilien</title><link rel="stylesheet" href="styles.css"></head>
-<body>
-<header><div class="brand">Feilettis Home<small>IMMOBILIEN · KAUFPRÜFUNG</small></div><nav id="nav" aria-label="Hauptnavigation"></nav></header>
-<section class="connection" aria-label="Datenverbindung"><div><span class="connection-dot"></span><span id="sheets-status" role="status">Lokale Vorschau · Demodaten</span></div><div class="connection-actions"><button id="sheets-settings">Einrichten</button><button id="sheets-connect" class="primary">Google verbinden</button><button id="sheets-refresh" hidden>Aktualisieren</button><button id="sheets-disconnect" hidden>Trennen</button></div></section>
+<html lang="de-AT"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f8f6ee">
+<title>Feilettis Home · Kaufprüfung</title><link rel="stylesheet" href="styles.css?v=3">
+</head><body>
+<header><div class="brand"><svg width="37" height="37" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 17 18 4l16 13M6 14v17h24V14M13 31V17h10v14M18 17v14"/></svg> Feilettis Home</div><nav id="nav" aria-label="Hauptnavigation"></nav></header>
+<section class="connection" aria-label="Datenverbindung"><div><span class="connection-dot"></span><span id="sheets-status" role="status">Vorschau mit Beispieldaten</span></div>
+<div class="connection-actions"><a id="open-table" hidden target="_blank" rel="noopener noreferrer">Tabelle öffnen ↗</a><button id="sheets-settings">Datenquelle</button><button id="sheets-connect">Google verbinden</button><button id="sheets-refresh" hidden>Aktualisieren</button><button id="sheets-disconnect" hidden>Trennen</button></div></section>
 <main class="wrap" id="app"></main><dialog id="editor"></dialog>
-<dialog id="sheets-config"><h2>Google Sheets verbinden</h2><p>Die Anmeldung liest deine ausgewählte Tabelle direkt aus Google Sheets. Zugangstokens werden nur im Arbeitsspeicher gehalten.</p>
-<form id="sheets-config-form"><label class="field">Google OAuth Web-Client-ID<input id="oauth-client" required placeholder="…apps.googleusercontent.com" autocomplete="off"></label>
-<label class="field">URL der Immobiliendatenbank<input id="sheet-url" required placeholder="https://docs.google.com/spreadsheets/d/…/edit"></label>
-<p class="muted">In Google Cloud die Sheets API aktivieren und einen OAuth-Web-Client mit dem JavaScript-Ursprung https://bernd8741.github.io einrichten. Kein Client-Secret eintragen.</p>
-<p id="config-error" class="error" role="alert"></p><div class="row"><button id="sheets-cancel" type="button">Abbrechen</button><button class="primary">Konfiguration speichern</button></div></form></dialog>
-<script src="app.js"></script><script src="sheets.js"></script></body></html>
+<dialog id="sheets-config" aria-labelledby="configtitle">
+<div class="row"><h2 id="configtitle">Eure Immobiliendaten</h2><button id="sheets-cancel" aria-label="Schließen">×</button></div>
+<form id="sheets-config-form">
+<label class="field">Link zur Google-Tabelle<input id="sheet-url" required placeholder="https://docs.google.com/spreadsheets/d/…/edit" autocomplete="off"></label>
+<h3>Direkt aus Google Sheets</h3>
+<p>Google erteilt Lesezugriff auf alle Tabellen des angemeldeten Kontos. Die App ruft nur die angegebene Tabelle ab. Zugangstoken und Daten bleiben im Arbeitsspeicher.</p>
+<label class="field">Google OAuth Web-Client-ID<input id="oauth-client" required placeholder="…apps.googleusercontent.com" autocomplete="off"></label>
+<details><summary>Einmalige Einrichtung</summary><p>In <a href="https://console.cloud.google.com/apis/library/sheets.googleapis.com" target="_blank" rel="noreferrer">Google Cloud ↗</a> die Sheets API aktivieren, den Zustimmungsbildschirm und die Testnutzer einrichten. Eine Webanwendung mit dem JavaScript-Ursprung <strong>https://bernd8741.github.io</strong> anlegen. Nur die Client-ID hier eintragen. Das Client-Secret bleibt bei Google.</p></details>
+<p id="config-error" class="error" role="alert"></p>
+<button class="primary" id="save-config">Speichern und verbinden</button>
+</form>
+<hr><h3>Excel-Datei öffnen</h3>
+<p>Den aktuellen Export eurer Datenbank auswählen. Er wird nur in diesem Tab gelesen und beim Schließen verworfen.</p>
+<div class="row"><a id="sheet-export" hidden target="_blank" rel="noopener noreferrer">Excel aus Google laden ↗</a><button id="pick-file">Excel auswählen</button></div>
+<input type="file" id="xlsx" accept=".xlsx" hidden>
+</dialog>
+<script src="model.js?v=3"></script><script src="workbook.js?v=3"></script>
+<script src="app.js?v=3"></script><script src="sheets.js?v=3"></script>
+</body></html>
