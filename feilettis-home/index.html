@@ -1,6 +1,12 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Feilettis Home</title>
-<link rel="stylesheet" href="styles.css"></head><body>
-<header><div class="brand">Feilettis Home<small>IMMOBILIEN · PRIVAT</small></div><nav id="nav"></nav></header>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Feilettis Home · Immobilien</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<header><div class="brand">Feilettis Home<small>IMMOBILIEN · KAUFPRÜFUNG</small></div><nav id="nav" aria-label="Hauptnavigation"></nav></header>
+<section class="connection" aria-label="Datenverbindung"><div><span class="connection-dot"></span><span id="sheets-status" role="status">Lokale Vorschau · Demodaten</span></div><div class="connection-actions"><button id="sheets-settings">Einrichten</button><button id="sheets-connect" class="primary">Google verbinden</button><button id="sheets-refresh" hidden>Aktualisieren</button><button id="sheets-disconnect" hidden>Trennen</button></div></section>
 <main class="wrap" id="app"></main><dialog id="editor"></dialog>
-<script src="app.js"></script></body></html>
+<dialog id="sheets-config"><h2>Google Sheets verbinden</h2><p>Die Anmeldung liest deine ausgewählte Tabelle direkt aus Google Sheets. Zugangstokens werden nur im Arbeitsspeicher gehalten.</p>
+<form id="sheets-config-form"><label class="field">Google OAuth Web-Client-ID<input id="oauth-client" required placeholder="…apps.googleusercontent.com" autocomplete="off"></label>
+<label class="field">URL der Immobiliendatenbank<input id="sheet-url" required placeholder="https://docs.google.com/spreadsheets/d/…/edit"></label>
+<p class="muted">In Google Cloud die Sheets API aktivieren und einen OAuth-Web-Client mit dem JavaScript-Ursprung https://bernd8741.github.io einrichten. Kein Client-Secret eintragen.</p>
+<p id="config-error" class="error" role="alert"></p><div class="row"><button id="sheets-cancel" type="button">Abbrechen</button><button class="primary">Konfiguration speichern</button></div></form></dialog>
+<script src="app.js"></script><script src="sheets.js"></script></body></html>
