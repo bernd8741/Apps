@@ -1,3 +1,4 @@
+let liveMode=false;
 
 const cats=['Preis & Wirtschaftlichkeit','Lage & Mobilität','Bausubstanz & Energie','Grundriss & Wohnkomfort','Garten & Außenbereich','Umgebung & Lebensqualität'];
 const weights=[25,25,20,15,10,5];
@@ -7,7 +8,7 @@ const seed=[
 ];
 const clone=x=>JSON.parse(JSON.stringify(x));let data=clone(seed),prefs={'Person A':[...weights],'Person B':[...weights]},selected=new Set(['R001','H001']),page='Übersicht',id=null,tab='Überblick',filter='',status='Alle',person='Person A';
 try{let s=JSON.parse(localStorage.getItem('fh-demo-v1'));if(s?.data){data=s.data;prefs=s.prefs||prefs}}catch(e){}
-function save(){try{localStorage.setItem('fh-demo-v1',JSON.stringify({data,prefs}))}catch(e){alert('Lokales Speichern nicht möglich. Bitte exportieren.')} }
+function save(){if(liveMode)return;try{localStorage.setItem('fh-demo-v1',JSON.stringify({data,prefs}))}catch(e){alert('Lokales Speichern nicht möglich. Bitte exportieren.')} }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>n==null?'Offen':new Intl.NumberFormat('de-AT',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(n);
 const num=n=>n==null?'Offen':new Intl.NumberFormat('de-AT',{maximumFractionDigits:2}).format(n);
@@ -18,11 +19,11 @@ function go(p){page=p;tab='Überblick';render()}
 function openObj(k){id=k;page='Detail';tab='Überblick';render()}
 function toggle(k){if(selected.has(k))selected.delete(k);else if(selected.size<4)selected.add(k);else{alert('Bitte zuerst ein Objekt abwählen.');return}render()}
 function render(){document.getElementById('nav').innerHTML=['Übersicht','Vergleich'].map(p=>`<button class="${page===p||p==='Übersicht'&&page==='Detail'?'active':''}" onclick="go('${p}')">${p}</button>`).join('');let app=document.getElementById('app');if(page==='Übersicht')overview(app);else if(page==='Vergleich')comparison(app);else detail(app)}
-function overview(app){app.innerHTML=`<div class="eyebrow">Euer Immobilienportfolio</div><div class="top"><div><h1>Die Suche im Überblick</h1><p class="muted">Objekte sammeln, prüfen und gemeinsam entscheiden.</p></div><button class="primary" onclick="edit()">+ Immobilie</button></div>
+function overview(app){app.innerHTML=`<div class="eyebrow">Feilettis Home · Immobilienportfolio</div><div class="top"><div><h1>Die Suche im Überblick</h1><p class="muted">Objekte sammeln, prüfen und gemeinsam entscheiden.</p></div><button class="primary" onclick="edit()">+ Immobilie</button></div>
 <div class="stats"><div class="stat"><small>Objekte</small><b>${data.length}</b></div><div class="stat"><small>In Prüfung</small><b>${data.filter(o=>o.status==='In Prüfung').length}</b></div><div class="stat"><small>Vergleich</small><b>${selected.size}</b></div></div>
 <div class="row"><h2>Immobilien</h2><button onclick="go('Vergleich')">Vergleichen →</button></div>
 <div class="filters"><input aria-label="Suche" placeholder="Ort oder Name suchen" value="${esc(filter)}" oninput="filter=this.value;cards()"><select aria-label="Status" onchange="status=this.value;cards()"><option>Alle</option>${['Referenz','Neu','In Prüfung','Besichtigt','Favorit','Ausgeschieden'].map(s=>`<option ${s===status?'selected':''}>${s}</option>`).join('')}</select></div><div id="cards" class="grid"></div>
-<div class="foot">Lokaler Prototyp · Illustrationen dienen der Gestaltung. Änderungen bleiben in diesem Browser. Keine Drive-Synchronisierung.</div>
+<div class="foot">Vorschau · Illustrationen dienen der Gestaltung. Google-Sheets-Daten werden lesend geladen. Änderungen an verbundenen Daten gelten nur für diese Sitzung und werden nicht nach Google zurückgeschrieben.</div>
 <div class="filters"><button onclick="exportData()">Daten exportieren</button><button onclick="document.getElementById('import').click()">Importieren</button><input id="import" type="file" accept=".json" hidden onchange="importData(this.files[0])"></div>`;cards()}
 function cards(){let el=document.getElementById('cards');if(!el)return;let list=data.filter(o=>(o.name+' '+o.id).toLowerCase().includes(filter.toLowerCase())&&(status==='Alle'||o.status===status));el.innerHTML=list.map((o,i)=>`<article class="card"><div class="art">${art(i%2)}<span class="tag">${esc(o.status)}</span></div><div class="cardbody"><div class="eyebrow">${esc(o.id)} · ${esc(o.type)}</div><h3>${esc(o.name)}</h3><div class="metrics"><div><small>Kaufpreis</small><b>${money(o.price)}</b></div><div><small>Wohnen</small><b>${num(o.area)} m²</b></div><div><small>Garten</small><b>${num(o.garden)} m²</b></div></div><div class="row"><label class="check"><input type="checkbox" ${selected.has(o.id)?'checked':''} onchange="toggle('${o.id}')">Vergleich</label><button onclick="openObj('${o.id}')">Details →</button></div></div></article>`).join('')||'<div class="panel empty">Keine passenden Objekte.</div>'}
 function detail(app){let o=data.find(x=>x.id===id);if(!o){go('Übersicht');return}app.innerHTML=`<button onclick="go('Übersicht')">← Übersicht</button><div class="eyebrow" style="margin-top:20px">${esc(o.id)} · ${esc(o.type)}</div><div class="top"><h1>${esc(o.name)}</h1><button onclick="edit('${o.id}')">Bearbeiten</button></div><span class="tag">${esc(o.status)}</span><div class="tabs">${['Überblick','Kosten','Risiken','Besichtigung','Bewertungen'].map(t=>`<button class="${tab===t?'active':''}" onclick="tab='${t}';render()">${t}</button>`).join('')}</div><div class="panel" id="detailbody"></div>`;let b=document.getElementById('detailbody');
