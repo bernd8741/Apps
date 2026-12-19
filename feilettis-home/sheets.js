@@ -43,6 +43,15 @@
     history.replaceState(null,'',location.pathname+location.search);
     config.sheet=linked;
   }
+  // A direct link can be opened in an already running tab.
+  window.addEventListener('hashchange',()=>{
+    const next=sheetId(new URLSearchParams(location.hash.slice(1)).get('sheet')||'');
+    if(!next)return;
+    if((config.sheet===next&&isDatabase())||!promptRefresh()){
+      history.replaceState(history.state,'',location.pathname+location.search);return;
+    }
+    location.reload();
+  });
   const tableURL=sid=>'https://docs.google.com/spreadsheets/d/'+sid;
 
   const snapshotKey='fh-view-v1';
@@ -131,7 +140,8 @@
     const label=(fresh?'Google Sheets':'Letzter Stand')+' · '+dateText(latest.time);
     $('sheets-refresh').textContent=fresh?'Aktualisieren':'Google verbinden';
     const note=draftChanges?' · Änderungen nur hier · Aktualisierung pausiert':fresh?' · nur lesen':' · zum Aktualisieren verbinden';
-    message(label+note+(latest.withoutImages?' · Schnellstart ohne Bilder':''),false,fresh?'fresh':'local');
+    const oldSnapshot=!fresh&&!latest.tables.some(t=>t[0]?.includes('Bild_ID'));
+    message(label+note+(latest.withoutImages?' · Schnellstart ohne Bilder':oldSnapshot?' · Bilder nach dem Verbinden verfügbar':''),false,fresh?'fresh':'local');
   }
   function fallBack(){
     token='';expires=0;clearTimeout(expiryTimer);
