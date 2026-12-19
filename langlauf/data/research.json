@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-16T07:07:29+01:00",
+  "updated_at": "2026-12-19T07:58:55+01:00",
   "areas": [
     {
       "id": "niederthai",
@@ -117,6 +117,19 @@
             "status": "open"
           },
           "note": "Betreiber nennt 12,5 km insgesamt; Kurzangabe 12 km je Technik weicht ab, daher keine getrennten Technikwerte übernommen."
+        }
+      ]
+    },
+    {
+      "id": "trofaiach",
+      "sources": [
+        {
+          "url": "https://www.krumpenloipe.at/tagebuch/18-dezember-2026-7-00-uhr",
+          "report_at": "2026-12-18T07:00:00+01:00",
+          "retrieved_at": "2026-12-19T07:58:55+01:00",
+          "fields": {
+            "status": "closed"
+          }
         }
       ]
     }
