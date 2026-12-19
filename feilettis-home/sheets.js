@@ -21,8 +21,12 @@
     return m?m[1]:/^[A-Za-z0-9_-]{20,}$/.test(t)?t:'';
   }
   let generation=0,controller=null;
-  const config=readConfig()||{};
+  // Public OAuth web identifier. Never include a secret or a spreadsheet ID in this file.
+  const defaultClient='513068578286-qhp3kpp18s782e9ppd5en319ku072qa5.apps.googleusercontent.com';
+  const saved=readConfig()||{};
   const validClient=s=>/^\d+(?:-[a-zA-Z0-9_-]+)?\.apps\.googleusercontent\.com$/.test(s);
+  const config={client:validClient(saved.client)?saved.client:defaultClient,
+    sheet:typeof saved.sheet==='string'?sheetId(saved.sheet):''};
   function configError(text){
     $('config-error').textContent=text;
     $('config-error').scrollIntoView({block:'nearest'});
@@ -34,10 +38,27 @@
     if(error==='popup_closed_by_user')return 'Anmeldung abgebrochen. Die bisherige Ansicht bleibt geöffnet.';
     return 'Google-Anmeldung fehlgeschlagen. Konto und Einrichtung prüfen.';
   }
-  let linked=sheetId(new URLSearchParams(location.hash.slice(1)).get('sheet')||'');
-  if(linked)history.replaceState(null,'',location.pathname+location.search);
+  const linked=sheetId(new URLSearchParams(location.hash.slice(1)).get('sheet')||'');
+  if(linked){
+    history.replaceState(null,'',location.pathname+location.search);
+    config.sheet=linked;
+  }
   const tableURL=sid=>'https://docs.google.com/spreadsheets/d/'+sid;
+  function welcome(visible){
+    $('welcome').hidden=!visible;
+    $('nav').hidden=visible;
+    $('app').hidden=visible;
+    $('sheets-connect').hidden=visible||liveMode==='google';
+    if(visible){
+      $('welcome-table').href=tableURL(config.sheet)+'/edit';
+      $('welcome-art').innerHTML=art({type:'Haus'});
+      message('Tabelle ausgewählt · Anmeldung erforderlich');
+    }
+  }
+  $('welcome-connect').onclick=connect;
+  $('welcome-demo').onclick=()=>{stop();welcome(false);message('Vorschau mit Beispieldaten')};
   function show(mapped,mode){
+    welcome(false);
     $('editor').close();$('editor').replaceChildren();$('sheets-config').close();
     data=mapped.result;prefs=mapped.newPrefs;names=mapped.names;liveMode=mode;
     selected=new Set(data.slice(0,4).map(o=>o.id));filter='';phase='Alle';person='Person A';id=null;
@@ -80,18 +101,21 @@
       const values=await res.json();
       if(current!==generation)return;
       const mapped=convert(values.valueRanges.map(x=>x.values||[]));
+      try{localStorage.setItem(configKey,JSON.stringify(lastConfig))}catch{}
       $('open-table').href=tableURL(lastConfig.sheet)+'/edit';
       show(mapped,'google');
       message('Google Sheets · '+mapped.result.length+' Objekte · nur lesen · '+new Date().toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'}));
     }catch(e){if(current===generation)message(e.message+' Bisherige Ansicht bleibt bestehen.',true)}
   }
   async function connect(){
-    if(!config.client||!config.sheet||linked&&linked!==config.sheet&&!lastConfig.sheet){setup();return}
+    if(!config.sheet){setup();return}
     const current=++generation;
+    let loading=false;
     try{
       if(!window.google?.accounts?.oauth2){
+        loading=true;
         message('Google-Anmeldung wird geladen …');
-        await loadGIS();
+        await loadGIS();loading=false;
       }
       if(generation!==current)return;
       lastConfig={...config};
@@ -104,7 +128,7 @@
         },error_callback:e=>{if(current===generation)message(handleError(e.type),true)}});
       message('Google-Anmeldung ausstehend …');
       client.requestAccessToken({prompt:'select_account'});
-    }catch(e){if(current===generation)message('Google-Anmeldung fehlgeschlagen. Verbindung und Client-ID prüfen.',true)}
+    }catch(e){if(current===generation)message(loading?'Google-Anmeldung nicht geladen. Netzwerk und Browser-Einstellungen prüfen.':'Google-Anmeldung fehlgeschlagen. Verbindung und Client-ID prüfen.',true)}
   }
   function updateExport(){
     const sid=sheetId($('sheet-url').value);
@@ -113,8 +137,10 @@
   }
   function setup(){
     $('config-error').textContent='';
-    $('setup-steps').open=!$('oauth-client').value;
-    $('forget-config').hidden=!(config.client||config.sheet);
+    $('oauth-client').value=config.client;
+    $('sheet-url').value=config.sheet?tableURL(config.sheet)+'/edit':'';
+    $('setup-steps').open=false;
+    $('forget-config').hidden=!config.sheet;
     updateExport();$('sheets-config').showModal();$('sheets-config').scrollTop=0;
 
   }
@@ -129,15 +155,16 @@
     }
   };
   $('forget-config').onclick=()=>{
-    stop();linked='';lastConfig={};delete config.client;delete config.sheet;
+    stop();lastConfig={};config.client=defaultClient;config.sheet='';
     try{localStorage.removeItem(configKey)}catch{}
-    $('oauth-client').value='';$('sheet-url').value='';$('sheet-export').removeAttribute('href');
+    $('welcome-table').removeAttribute('href');
+    $('oauth-client').value=defaultClient;$('sheet-url').value='';$('sheet-export').removeAttribute('href');
     $('open-table').removeAttribute('href');
     disconnect();$('sheets-config').close();
     message('Lokale Verbindung entfernt · Vorschau mit Beispieldaten');
   };
   $('oauth-client').value=config.client||'';
-  const sid=linked||config.sheet;
+  const sid=config.sheet;
   $('sheet-url').value=sid?tableURL(sid)+'/edit':'';
   $('sheet-url').oninput=updateExport;
   $('oauth-client').onfocus=()=>loadGIS().catch(()=>{});
@@ -147,10 +174,10 @@
   $('sheets-config-form').onsubmit=e=>{
     e.preventDefault();const clientId=$('oauth-client').value.trim(),sid=sheetId($('sheet-url').value);
     if(!sid){configError('Bitte den vollständigen Link zur Google-Tabelle einfügen.');return}
-    if(!validClient(clientId)){configError('Bitte ausschließlich die Web-Client-ID mit der Endung .apps.googleusercontent.com eintragen.');return}
+    if(!validClient(clientId)){$('setup-steps').open=true;configError('Bitte ausschließlich die Web-Client-ID mit der Endung .apps.googleusercontent.com eintragen.');return}
     if(liveMode)disconnect();
-    linked='';Object.assign(config,{client:clientId,sheet:sid});lastConfig={...config};
-    try{localStorage.setItem(configKey,JSON.stringify(config))}catch{}
+    Object.assign(config,{client:clientId,sheet:sid});lastConfig={...config};
+    if(!$('welcome').hidden)$('welcome-table').href=tableURL(sid)+'/edit';
     $('sheets-config').close();connect();
   };
   $('pick-file').onclick=()=>$('xlsx').click();
@@ -164,8 +191,8 @@
     }catch(e){$('config-error').textContent=e.message||'Datei konnte nicht gelesen werden.'}
   };
   if(config.client&&config.sheet){
-    message('Vorschau · Zum Laden deiner Daten Google verbinden');
+    welcome(true);
     loadGIS().catch(()=>{});
   }
-  if(linked&&(!config.client||config.sheet!==linked))setup();
+
 })();

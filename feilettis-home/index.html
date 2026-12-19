@@ -2,18 +2,30 @@
 <html lang="de-AT"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f8f6ee">
-<title>Feilettis Home · Kaufprüfung</title><link rel="stylesheet" href="styles.css?v=4">
+<title>Feilettis Home · Kaufprüfung</title><link rel="stylesheet" href="styles.css?v=5">
 </head><body>
 <header><div class="brand"><svg width="37" height="37" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 17 18 4l16 13M6 14v17h24V14M13 31V17h10v14M18 17v14"/></svg> Feilettis Home</div><nav id="nav" aria-label="Hauptnavigation"></nav></header>
 <section class="connection" aria-label="Datenverbindung"><div><span class="connection-dot"></span><span id="sheets-status" role="status">Vorschau mit Beispieldaten</span></div>
 <div class="connection-actions"><a id="open-table" hidden target="_blank" rel="noopener noreferrer">Tabelle öffnen ↗</a><button id="sheets-settings">Datenquelle</button><button id="sheets-connect">Google verbinden</button><button id="sheets-refresh" hidden>Aktualisieren</button><button id="sheets-disconnect" hidden>Trennen</button></div></section>
+<section id="welcome" hidden aria-labelledby="welcome-title">
+  <div class="art" id="welcome-art"></div>
+  <div class="intro">
+    <div class="eyebrow">Private Immobiliendatenbank</div>
+    <h1 id="welcome-title">Unsere Immobiliensuche</h1>
+    <p>Wähle das Google-Konto mit Zugriff auf eure <a id="welcome-table" target="_blank" rel="noopener noreferrer">Immobilientabelle ↗</a>.</p>
+    <p class="access-info">Google fragt nach Lesezugriff auf alle deine Tabellen. Feilettis Home liest nur die ausgewählte Tabelle und speichert keine Änderungen darin.</p>
+    <div class="tabs"><button class="primary" id="welcome-connect">Google verbinden</button><button id="welcome-demo">Vorschau mit Beispieldaten</button></div>
+  </div>
+</section>
 <main class="wrap" id="app"></main><dialog id="editor"></dialog>
 <dialog id="sheets-config" aria-labelledby="configtitle">
 <div class="row"><h2 id="configtitle">Eure Immobiliendaten</h2><button id="sheets-cancel" aria-label="Schließen">×</button></div>
 <form id="sheets-config-form" autocomplete="off">
 <label class="field">Link zur Google-Tabelle<input id="sheet-url" required placeholder="https://docs.google.com/spreadsheets/d/…/edit" autocomplete="off"></label>
 <details id="setup-steps">
-<summary>Google-Anmeldung einmalig einrichten</summary>
+<summary>Erweitert · Google-Client und Einrichtung</summary>
+<label class="field">Google OAuth Web-Client-ID<input id="oauth-client" placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label>
+<p class="access-info">Die Client-ID von Feilettis Home ist hinterlegt. Diese Schritte sind nur für eine eigene Google-Cloud-Konfiguration nötig.</p>
 <ol class="guide">
 <li><a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener noreferrer">Projekt anlegen ↗</a><p>„Feilettis Home“ anlegen oder ein vorhandenes Projekt auswählen. In den nächsten Schritten oben dasselbe Projekt auswählen.</p></li>
 <li><a href="https://console.cloud.google.com/apis/library/sheets.googleapis.com" target="_blank" rel="noopener noreferrer">Google Sheets API ↗</a><p>Auf „Aktivieren“ klicken, falls die API noch inaktiv ist.</p></li>
@@ -21,12 +33,11 @@
 <li><a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener noreferrer">Zielgruppe ↗</a><p>Im Testmodus dein Google-Konto als Testnutzer hinzufügen. Weitere Personen brauchen zusätzlich eine eigene Tabellenfreigabe.</p></li>
 <li><a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">OAuth-Client erstellen ↗</a><p>„Webanwendung“ wählen. Unter „Autorisierte JavaScript-Quellen“ genau diese Adresse eintragen und den Client erstellen.</p>
 <div class="origin-row"><code id="origin-text">https://bernd8741.github.io</code><button type="button" id="copy-origin">Kopieren</button></div>
-<p>Nur die Client-ID unten einfügen. Behalte das Client-Secret für dich.</p></li>
+<p>Nur die Client-ID oben einfügen. Behalte das Client-Secret für dich.</p></li>
 </ol></details>
-<label class="field">Google OAuth Web-Client-ID<input id="oauth-client" required placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label>
-<p class="access-info">Die Google-Berechtigung umfasst alle Tabellen, die du lesen kannst. Die App fragt nur die eingetragene Tabelle ab. Tabellenlink und Client-ID bleiben auf diesem Gerät gespeichert. Daten und Zugriffstoken bleiben im Arbeitsspeicher.</p>
+<p class="access-info">Die Google-Berechtigung umfasst alle Tabellen, die du lesen kannst. Die App fragt nur die eingetragene Tabelle ab. Nach erfolgreicher Anmeldung merkt sich dieser Browser die Auswahl. Daten und Zugriffstoken bleiben im Arbeitsspeicher.</p>
 <p id="config-error" class="error" role="alert"></p>
-<button class="primary" id="save-config">Speichern und verbinden</button>
+<button class="primary" id="save-config">Google verbinden</button>
 <button type="button" id="forget-config" hidden>Verbindung vergessen</button>
 </form>
 <hr><h3>Excel-Datei öffnen</h3>
@@ -35,5 +46,5 @@
 <input type="file" id="xlsx" accept=".xlsx" hidden>
 </dialog>
 <script src="model.js?v=3"></script><script src="workbook.js?v=3"></script>
-<script src="app.js?v=3"></script><script src="sheets.js?v=4"></script>
+<script src="app.js?v=3"></script><script src="sheets.js?v=5"></script>
 </body></html>
