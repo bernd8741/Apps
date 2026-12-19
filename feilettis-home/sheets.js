@@ -1,10 +1,10 @@
 (function sheetsIntegration(){
   const scope='https://www.googleapis.com/auth/spreadsheets.readonly';
-  let token='', expires=0, client=null, gisPromise=null, lastConfig={};
+  let token='', expires=0, client=null, gisPromise=null;
   const configKey='fh-sheets-config-v1';
   const $=id=>document.getElementById(id);
   const readConfig=()=>{try{return JSON.parse(localStorage.getItem(configKey)||'{}')}catch(e){return {}}};
-  const message=(s,error=false)=>{const el=$('sheets-status');el.textContent=s;el.classList.toggle('error',error)};
+  const message=(s,error=false,state='idle')=>{document.body.dataset.state=error?'error':state;const el=$('sheets-status');el.textContent=s;el.classList.toggle('error',error)};
   function loadGIS(){
     if(window.google?.accounts?.oauth2)return Promise.resolve();
     if(gisPromise)return gisPromise;
@@ -17,7 +17,7 @@
     return gisPromise;
   }
   function sheetId(s){
-    const t=s.trim();const m=t.match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]+)/);
+    const t=String(s).trim();const m=t.match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]+)/);
     return m?m[1]:/^[A-Za-z0-9_-]{20,}$/.test(t)?t:'';
   }
   let generation=0,controller=null;
@@ -44,72 +44,204 @@
     config.sheet=linked;
   }
   const tableURL=sid=>'https://docs.google.com/spreadsheets/d/'+sid;
+
+  const snapshotKey='fh-view-v1';
+  const keep=$('remember-view');
+  let session=null,latest=null,busy=false,expiryTimer,lastAttempt=0;
+  const isDatabase=()=>liveMode==='google'||liveMode==='snapshot';
+  const same=(a,b)=>a?.client===b?.client&&a?.sheet===b?.sheet;
+  const dateText=t=>new Date(t).toLocaleString('de-AT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  // Only keep the fields used by the views. Never serialize OAuth responses or local edits.
+  const allowed=new Set([
+    'Objekt_ID','Anzeigename','Rolle','Status','Objektart','Ort/Gemeinde','Stand','Objektordner','Inseratslink',
+    'Angabe_ID','Merkmal','Wert','Einheit','Datenstatus','Eintrag_ID','Datum','Art','Betrag','Währung',
+    'Index_ID','Indexwert','Bezugsmonat','Reihe','Quelle_ID','Titel','Original_Link','Drive_Link',
+    'Punkt_ID','Typ','Beschreibung','Urheber','Risiko_ID','Thema','Ampel','Befund/Unsicherheit','Nötige Prüfung',
+    'Route_ID','Ziel','Verkehrsmittel','Minuten','Abschnitt/Umfang','Bewertung_ID','Person','Kategorie','Wertung 1–10',
+    'Einstellung_ID','Gewichtsvorschlag %','Persönliches Gewicht %','Termin_ID','Uhrzeit','Terminstatus'
+  ]);
+  function compact(tables){
+    return tables.map(rows=>{
+      const start=rows.findIndex(r=>r.some(h=>/_ID$/.test(String(h).trim())));
+      if(start<0)return [];
+      const cols=rows[start].map((h,i)=>allowed.has(String(h).trim())?i:-1).filter(i=>i>=0);
+      return rows.slice(start).map(row=>cols.map(i=>row[i]??''));
+    });
+  }
+  function storedView(){
+    try{
+      const cached=JSON.parse(localStorage.getItem(snapshotKey));
+      if(!cached)return null;
+      if(!cached.key||!Number.isFinite(cached.time)||cached.time>Date.now()+60000||
+        Date.now()-cached.time>30*86400000||!Array.isArray(cached.tables)){
+        localStorage.removeItem(snapshotKey);return null;
+      }
+      return cached;
+    }catch{return null}
+  }
+  function clearView(){
+    const old=session;
+    session=null;keep.checked=false;
+    if(old)homeSheets.request(old,'drop');
+    try{localStorage.removeItem(snapshotKey);return true}catch{return false}
+  }
+  function saveView(){
+    if(!keep.checked||!latest)return true;
+    try{
+      if(!session)session={...config,key:crypto.randomUUID()};
+      localStorage.setItem(snapshotKey,JSON.stringify({...session,time:latest.time,tables:latest.tables}));
+      if(token&&expires>Date.now())homeSheets.request(session,'hold',{token,until:expires});
+      return true;
+    }catch{
+      clearView();return false;
+    }
+  }
+  function fastOption(onWelcome){
+    const visible=onWelcome||isDatabase();
+    $('start-slot').hidden=onWelcome||!visible;
+    $(onWelcome?'start-home':'start-slot').appendChild($('fast-option'));
+    $('fast-option').hidden=!visible;
+    $('remember-hint').textContent=keep.checked
+      ? 'Die letzte Ansicht ist nach dem Laden für jeden mit diesem Browserprofil sichtbar. Häkchen entfernen, um die lokale Kopie zu löschen.'
+      : 'Nur auf privaten Geräten. Die letzte Ansicht mit Preisen, Bewertungen und Links bleibt ohne Anmeldung für alle mit diesem Browserprofil sichtbar.';
+  }
   function welcome(visible){
     $('welcome').hidden=!visible;
     $('nav').hidden=visible;
     $('app').hidden=visible;
-    $('sheets-connect').hidden=visible||liveMode==='google';
+    $('sheets-connect').hidden=visible||isDatabase();
+    fastOption(visible);
     if(visible){
       $('welcome-table').href=tableURL(config.sheet)+'/edit';
       $('welcome-art').innerHTML=art({type:'Haus'});
       message('Tabelle ausgewählt · Anmeldung erforderlich');
     }
   }
-  $('welcome-connect').onclick=connect;
-  $('welcome-demo').onclick=()=>{stop();welcome(false);message('Vorschau mit Beispieldaten')};
-  function show(mapped,mode){
-    welcome(false);
-    $('editor').close();$('editor').replaceChildren();$('sheets-config').close();
-    data=mapped.result;prefs=mapped.newPrefs;names=mapped.names;liveMode=mode;
-    selected=new Set(data.slice(0,4).map(o=>o.id));filter='';phase='Alle';person='Person A';id=null;
-    $('sheets-refresh').hidden=mode!=='google';
+  function status(){
+    if(!latest||!isDatabase())return;
+    const fresh=liveMode==='google'&&expires>Date.now();
+    const label=(fresh?'Google Sheets':'Letzter Stand')+' · '+dateText(latest.time);
+    $('sheets-refresh').textContent=fresh?'Aktualisieren':'Google verbinden';
+    const note=draftChanges?' · Änderungen nur hier · Aktualisierung pausiert':fresh?' · nur lesen':' · zum Aktualisieren verbinden';
+    message(label+note,false,fresh?'fresh':'local');
+  }
+  function fallBack(){
+    token='';expires=0;clearTimeout(expiryTimer);
+    if(isDatabase()){liveMode='snapshot';status()}
+  }
+  function watchExpiry(){
+    clearTimeout(expiryTimer);
+    expiryTimer=setTimeout(()=>{if(Date.now()>=expires)fallBack();else watchExpiry()},Math.max(1,expires-Date.now()));
+  }
+  function show(mapped,mode,preserve=false){
+    liveMode=mode;welcome(false);draftChanges=false;
+    data=mapped.result;prefs=mapped.newPrefs;names=mapped.names;
+    $('sheets-refresh').hidden=!isDatabase();
     $('sheets-disconnect').hidden=!mode;
-    $('sheets-connect').hidden=mode==='google';
-    $('open-table').hidden=mode!=='google';
-    document.body.classList.toggle('private',!!mode);go('Übersicht');
+    $('open-table').hidden=!isDatabase();
+    if(isDatabase())$('open-table').href=tableURL(config.sheet)+'/edit';
+    else $('open-table').removeAttribute('href');
+    document.body.classList.toggle('private',!!mode);
+    if(preserve){
+      selected=new Set([...selected].filter(k=>data.some(o=>o.id===k)));
+      if(phase!=='Alle'&&!data.some(o=>o.status===phase))phase='Alle';
+      render();
+    }else{
+      $('editor').close();$('editor').replaceChildren();$('sheets-config').close();
+      selected=new Set(data.slice(0,4).map(o=>o.id));filter='';phase='Alle';person='Person A';id=null;
+      go('Übersicht');
+    }
+    status();
   }
   function stop(){
-    ++generation;controller?.abort();token='';expires=0;client=null;
+    ++generation;controller?.abort();token='';expires=0;client=null;busy=false;
+    clearTimeout(expiryTimer);
   }
-  function disconnect(){
+  function disconnect(fromStorage=false){
     stop();
-    show(localData(),false);message('Vorschau mit Beispieldaten');
+    const cleared=fromStorage||clearView();
+    session=null;keep.checked=false;latest=null;
+    show(localData(),false);
+    message(cleared?'Vorschau mit Beispieldaten':'Lokale Kopie konnte nicht gelöscht werden. Bitte Websitedaten entfernen.',!cleared);
   }
-  async function refresh(){
-    if(!token||Date.now()>=expires){connect();return}
+  keep.onchange=()=>{
+    if(keep.checked){
+      homeSheets.prepare();
+      if(latest&&!saveView())message('Schnellstart konnte nicht gespeichert werden. Browserspeicher prüfen.',true);
+    }else{
+      if(!clearView())message('Lokale Kopie konnte nicht gelöscht werden. Bitte Websitedaten entfernen.',true);
+      if(!token&&latest){disconnect();return}
+    }
+    fastOption(!$('welcome').hidden);
+  };
+  $('welcome-demo').onclick=()=>{stop();keep.checked=false;welcome(false);message('Vorschau mit Beispieldaten')};
+  function promptRefresh(){
+    return !draftChanges||confirm('Beim Aktualisieren gehen deine vorläufigen Bewertungen und Häkchen verloren. Fortfahren?');
+  }
+  async function refresh(auto=false,resume=false){
+    if(!resume&&((!token&&!session)||expires<=Date.now())){
+      fallBack();
+      if(!auto)connect();
+      return;
+    }
     const current=++generation;
     controller?.abort();controller=new AbortController();
-    message('Google Sheets wird gelesen …');
+    busy=true;lastAttempt=Date.now();
+    const activeRequest=controller;
+    const timeout=setTimeout(()=>activeRequest.abort(),18000);
+    if(!auto)message('Google Sheets wird gelesen …');
     try{
-      const base='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(lastConfig.sheet);
-      const pages=['Objekte','Angaben','Preise & Kosten','Indexdaten','Quellen','Plus & Minuspunkte','Risiken & Fragen','Mobilität','Bewertungen','Bewertungseinstellungen','Besichtigungen'];
-      const q=new URLSearchParams({valueRenderOption:'UNFORMATTED_VALUE',dateTimeRenderOption:'FORMATTED_STRING'});
-      for(const title of pages)q.append('ranges',"'"+title+"'!A:L");
-      const res=await fetch(base+'/values:batchGet?'+q,{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:controller.signal});
+      const result=token?await homeSheets.read(config.sheet,token,controller.signal):await homeSheets.request(session,'read');
       if(current!==generation)return;
-      if(!res.ok){
-        if(res.status===403){
-          const info=await res.json().catch(()=>({}));
-          const disabled=info.error?.details?.some(d=>d.reason==='SERVICE_DISABLED');
-          throw Error(disabled?'Die Sheets API für dieses Projekt aktivieren.':'Kein Lesezugriff. Google-Konto und Freigabe prüfen.');
-        }
-        if(res.status===404)throw Error('Tabelle nicht gefunden. Link und Google-Konto prüfen.');
-        if(res.status===400)throw Error('Tabellenstruktur prüfen. Ein benötigtes Blatt fehlt oder wurde umbenannt.');
-        if(res.status===401){token='';throw Error('Anmeldung abgelaufen. Erneut verbinden.')}
-        throw Error('Tabelle nicht geladen ('+res.status+'). Zugriff, Tabellenblätter und API prüfen.');
+      if(result.status===0||result.status===401){
+        fallBack();
+        if(!auto)message('Sitzung beendet. Bitte „Google verbinden“ antippen.',true);
+        return;
       }
-      const values=await res.json();
+      if([403,404].includes(result.status)){
+        disconnect();
+        if(config.sheet)welcome(true);
+        message(result.disabled?'Die Sheets API für dieses Projekt aktivieren.':result.status===403?'Kein Lesezugriff. Google-Konto und Freigabe prüfen.':'Tabelle nicht gefunden. Link und Google-Konto prüfen.',true);
+        return;
+      }
+      if(result.status===400)throw Error('Tabellenstruktur prüfen. Ein benötigtes Blatt fehlt oder wurde umbenannt.');
+      if(result.status!==200)throw Error('Google Sheets ist gerade nicht erreichbar.');
+      if(result.until){expires=result.until;watchExpiry()}
+      if(expires<=Date.now()){fallBack();return}
+      if(auto&&(draftChanges||$('sheets-config').open||document.activeElement?.matches('input:not([type=checkbox]),select,textarea'))){
+        status();return;
+      }
+      const tables=compact(result.tables);
+      const mapped=convert(tables);
+      if(session && storedView()?.key!==session.key){disconnect(true);return}
+      if(!session){
+        const previous=storedView();
+        if(previous){
+          homeSheets.request(previous,'drop');
+          try{localStorage.removeItem(snapshotKey)}catch{}
+        }
+      }
+      try{localStorage.setItem(configKey,JSON.stringify(config))}catch{}
+      const preserve=isDatabase();
+      latest={tables,time:Date.now()};
+      const stored=saveView();
+      show(mapped,'google',preserve);
+      if(!stored)message('Google Sheets geladen. Zu wenig Speicher für den Schnellstart.',true);
+    }catch(e){
       if(current!==generation)return;
-      const mapped=convert(values.valueRanges.map(x=>x.values||[]));
-      try{localStorage.setItem(configKey,JSON.stringify(lastConfig))}catch{}
-      $('open-table').href=tableURL(lastConfig.sheet)+'/edit';
-      show(mapped,'google');
-      message('Google Sheets · '+mapped.result.length+' Objekte · nur lesen · '+new Date().toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'}));
-    }catch(e){if(current===generation)message(e.message+' Bisherige Ansicht bleibt bestehen.',true)}
+      const why=e.name==='AbortError'||e.name==='TypeError'?'Keine Verbindung zu Google Sheets.':e.message;
+      message(why+(latest?' Letzter Stand · '+dateText(latest.time):' Bisherige Ansicht bleibt bestehen.'),true);
+    }finally{
+      clearTimeout(timeout);
+      if(current===generation)busy=false;
+    }
   }
-  async function connect(){
+  async function connect(choose=false){
     if(!config.sheet){setup();return}
+    if(keep.checked)homeSheets.prepare();
     const current=++generation;
+    controller?.abort();busy=false;
+    const known=same(readConfig(),config);
     let loading=false;
     try{
       if(!window.google?.accounts?.oauth2){
@@ -118,16 +250,19 @@
         await loadGIS();loading=false;
       }
       if(generation!==current)return;
-      lastConfig={...config};
+
       client=google.accounts.oauth2.initTokenClient({client_id:config.client,scope,include_granted_scopes:false,
         callback:r=>{
           if(current!==generation)return;
           if(r.error){message(handleError(r.error),true);return}
           if(!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,scope)){message('Leseberechtigung fehlt. Ansicht unverändert.',true);return}
-          token=r.access_token;expires=Date.now()+Number(r.expires_in||0)*1000;refresh();
+          const ttl=Number(r.expires_in);
+          if(!Number.isFinite(ttl)||ttl<=0){message('Anmeldung abgelaufen. Bitte erneut verbinden.',true);return}
+          token=r.access_token;expires=Date.now()+Math.min(ttl*1000,3600000);
+          watchExpiry();refresh();
         },error_callback:e=>{if(current===generation)message(handleError(e.type),true)}});
       message('Google-Anmeldung ausstehend …');
-      client.requestAccessToken({prompt:'select_account'});
+      client.requestAccessToken({prompt:choose||!known?'select_account':''});
     }catch(e){if(current===generation)message(loading?'Google-Anmeldung nicht geladen. Netzwerk und Browser-Einstellungen prüfen.':'Google-Anmeldung fehlgeschlagen. Verbindung und Client-ID prüfen.',true)}
   }
   function updateExport(){
@@ -155,30 +290,33 @@
     }
   };
   $('forget-config').onclick=()=>{
-    stop();lastConfig={};config.client=defaultClient;config.sheet='';
+    stop();config.client=defaultClient;config.sheet='';
     try{localStorage.removeItem(configKey)}catch{}
     $('welcome-table').removeAttribute('href');
     $('oauth-client').value=defaultClient;$('sheet-url').value='';$('sheet-export').removeAttribute('href');
     $('open-table').removeAttribute('href');
     disconnect();$('sheets-config').close();
-    message('Lokale Verbindung entfernt · Vorschau mit Beispieldaten');
   };
   $('oauth-client').value=config.client||'';
   const sid=config.sheet;
   $('sheet-url').value=sid?tableURL(sid)+'/edit':'';
   $('sheet-url').oninput=updateExport;
   $('oauth-client').onfocus=()=>loadGIS().catch(()=>{});
-  $('sheets-connect').onclick=connect;$('sheets-refresh').onclick=refresh;$('sheets-disconnect').onclick=disconnect;
+  $('welcome-connect').onclick=()=>connect();
+  $('sheets-connect').onclick=()=>connect();
+  $('sheets-refresh').onclick=()=>{if(promptRefresh())return refresh()};
+  $('sheets-disconnect').onclick=()=>disconnect();
   $('sheets-settings').onclick=setup;
   $('sheets-cancel').onclick=()=>$('sheets-config').close();
   $('sheets-config-form').onsubmit=e=>{
     e.preventDefault();const clientId=$('oauth-client').value.trim(),sid=sheetId($('sheet-url').value);
     if(!sid){configError('Bitte den vollständigen Link zur Google-Tabelle einfügen.');return}
     if(!validClient(clientId)){$('setup-steps').open=true;configError('Bitte ausschließlich die Web-Client-ID mit der Endung .apps.googleusercontent.com eintragen.');return}
-    if(liveMode)disconnect();
-    Object.assign(config,{client:clientId,sheet:sid});lastConfig={...config};
+    if(!promptRefresh())return;
+    if(liveMode||session)disconnect();
+    Object.assign(config,{client:clientId,sheet:sid});
     if(!$('welcome').hidden)$('welcome-table').href=tableURL(sid)+'/edit';
-    $('sheets-config').close();connect();
+    $('sheets-config').close();connect(true);
   };
   $('pick-file').onclick=()=>$('xlsx').click();
   $('xlsx').onchange=async e=>{
@@ -187,12 +325,46 @@
     try{
       const mapped=convert(await workbook(file));
       if(current!==generation||!$('sheets-config').open)return;
-      stop();show(mapped,'file');message('Excel · lokale Ansicht · nur lesen');
+      if(!promptRefresh())return;
+      if(isDatabase())disconnect();else stop();
+      keep.checked=false;show(mapped,'file');message('Excel · lokale Ansicht · nur lesen');
     }catch(e){$('config-error').textContent=e.message||'Datei konnte nicht gelesen werden.'}
   };
-  if(config.client&&config.sheet){
-    welcome(true);
+
+  function onReturn(){
+    if(document.hidden||!isDatabase()||busy||$('sheets-config').open)return;
+    if(expires<=Date.now()){fallBack();return}
+    if(draftChanges){status();return}
+    if(Date.now()-lastAttempt>=60000)refresh(true);
+  }
+  document.addEventListener('visibilitychange',onReturn);
+  window.addEventListener('online',onReturn);
+  window.addEventListener('pageshow',e=>{
+    if(!e.persisted)return;
+    if(session&&session.key!==storedView()?.key)disconnect(true);
+    else onReturn();
+  });
+  window.addEventListener('storage',e=>{
+    if(e.key===snapshotKey||e.key===null){
+      if(session&&session.key!==storedView()?.key)disconnect(true);
+    }
+    if(e.key===configKey&&!e.newValue){
+      config.sheet='';config.client=defaultClient;disconnect(true);
+    }
+  });
+  setInterval(onReturn,300000);
+  if(config.sheet){
+    const cached=storedView();
+    if(cached&&same(cached,config)&&same(saved,config)){
+      try{
+        const mapped=convert(cached.tables);
+        session={...config,key:cached.key};keep.checked=true;
+        latest={time:cached.time,tables:cached.tables};
+        show(mapped,'snapshot');
+        // One attempt with an existing worker, never a popup on page load.
+        refresh(true,true);
+      }catch{clearView();latest=null;welcome(true)}
+    }else welcome(true);
     loadGIS().catch(()=>{});
   }
-
 })();

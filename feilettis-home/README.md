@@ -13,13 +13,20 @@ Für die eigene Datenbank gibt es zwei Lesemodi unter „Datenquelle“.
 
 Nach dem ersten erfolgreichen Lesezugriff speichert die App Client-ID und Tabellen-ID lokal im Browser. „Verbindung vergessen“ entfernt die lokale Auswahl. Der optionale Linkparameter `#sheet=…` wählt die Tabelle für diese Sitzung aus und wird beim Laden aus der Adresszeile entfernt. Keine privaten Links in öffentlichen Dateien hinterlegen.
 
-Zugriffstoken, eingelesene Daten sowie Änderungen an Gewichten, Bewertungen und Checklisten bleiben in diesen beiden Ansichten nur im Arbeitsspeicher. Für dauerhafte Änderungen die Tabelle bearbeiten. „Trennen“ verwirft die Ansicht und kehrt zur lokalen Vorschau zurück.
+## Schnellstart auf privaten Geräten
+
+Der Schnellstart ist standardmäßig ausgeschaltet. Auf der Anmeldeseite oder in der verbundenen Ansicht kann man ihn aktivieren. Dann speichert die App die letzte erfolgreich geladene Ansicht mit Preisen, Bewertungen und Links im lokalen Browserspeicher. Wer Zugriff auf dieses Browserprofil hat, kann sie ohne Anmeldung öffnen. Auch andere Skripte desselben Web-Ursprungs können auf diesen Speicher zugreifen. Kopien, die älter als 30 Tage sind, werden beim nächsten Einlesen verworfen. „Trennen“, „Verbindung vergessen“ und das Entfernen des Häkchens löschen die Kopie. Ein Abmelden bei Google löscht diese lokale Ansicht nicht.
+
+Der schnelle Einstieg zeigt das Abrufdatum. Eine noch laufende Sitzung kann die Tabelle frisch abrufen. Der Browser kann den Hintergrundprozess jederzeit beenden. Google-Zugriffstoken bleiben im Arbeitsspeicher. Einen dauerhaften Refresh-Token gibt es hier nicht. Bei beendetem Zugriff zum Abruf „Google verbinden“ wählen. Unter „Datenquelle“ kann man das Konto gezielt auswählen.
+
+Die aktive Seite prüft bei Rückkehr nach einer Minute und im Vordergrund alle fünf Minuten auf aktuelle Werte. Lokale Bewertungsentwürfe und Checklisten pausieren die automatische Aktualisierung. Sie bleiben nur bis zum Neuladen, manuellen Aktualisieren oder Trennen erhalten. Für dauerhafte Änderungen die Tabelle bearbeiten. Excel-Dateien und Beispieldaten verwenden den Schnellstart nicht.
 
 ## Aufbau
 
 - index.html und styles.css enthalten Layout und Dialoge.
 - app.js zeigt die Übersicht, den Vergleich und die Detailseiten.
-- sheets.js übernimmt Anmeldung und Lesezugriff.
+- sheets.js übernimmt Anmeldung, Ansicht und Aktualisierung.
+- session.js liest die festgelegten Tabellenblätter und unterstützt die kurzzeitige Wiederaufnahme innerhalb des App-Verzeichnisses.
 - workbook.js liest die XML-Tabellen eines XLSX-Exports im Browser.
 - model.js ordnet die Datensätze anhand der fachlichen IDs zu. Die Referenz wird mit dem letzten verfügbaren Index derselben Reihe auf Basis des Vertragsmonats umgerechnet. Das ist ein Kaufkraftvergleich. Die App schätzt keinen Marktwert.
 
