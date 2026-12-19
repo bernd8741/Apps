@@ -34,6 +34,19 @@ function inflation(indices,contract){
   const ratio=number(latest.Indexwert)/number(base.Indexwert);
   return {start,end:month(latest.Bezugsmonat),series:base.Reihe,amount:price*ratio,rate:(ratio-1)*100,status:latest.Status};
 }
+// Images are associated only via the object ID. Never request third-party image URLs.
+function galleryFor(rows){
+  const rank=r=>number(r.Reihenfolge)??(/außen|fassade|aussen/i.test(r.Motiv)?1000:2000);
+  return rows.sort((a,b)=>rank(a)-rank(b)).flatMap(r=>{
+    const encoded=String(r.WebP_1||'')+String(r.WebP_2||'');
+    if(encoded.length>96000||!/^UklG[A-Za-z0-9+/]{4,}={0,2}$/.test(encoded))return [];
+    try{
+      const head=atob(encoded.slice(0,16));
+      if(head.slice(8)!=='WEBP')return [];
+    }catch{return []}
+    return [{src:'data:image/webp;base64,'+encoded,caption:r.Bildtitel||r.Motiv||'Objektbild',source:r.Original_Link}];
+  });
+}
 function convert(tables){
   const groups=tables.map(records);
   const group=(key,field)=>groups.find(g=>g.some(r=>r[key]&&(!field||r[field])))?.filter(r=>r[key])||[];
@@ -68,7 +81,7 @@ function convert(tables){
       const row=routes.find(x=>target.test(x.Ziel)&&mode.test(x.Verkehrsmittel)&&/^Tür.zu.Tür\b/i.test(x['Abschnitt/Umfang']));
       return number(row?.Minuten);
     }
-    return {id,name:r.Anzeigename,type:r.Objektart,status:reference?'Referenz':r.Status||'Offen',place:r['Ort/Gemeinde'],
+    return {id,photos:galleryFor(byId('Bild_ID')),name:r.Anzeigename,type:r.Objektart,status:reference?'Referenz':r.Status||'Offen',place:r['Ort/Gemeinde'],
       price:number(offer?.Betrag),priceType:offer?.Art,priceDate:offer?.Datum,vpi:reference?inflation(indices,contract):null,
       monthly:number(monthly?.Betrag),since:monthly?.Datum,area:areas.length?Math.min(...areas):null,high:areas.length?Math.max(...areas):null,
       garden:val('Gartenanteil','Gartenfläche','Garten'),terrace:val('Terrasse'),rooms:val('Zimmer'),

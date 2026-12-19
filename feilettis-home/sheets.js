@@ -53,10 +53,11 @@
   const dateText=t=>new Date(t).toLocaleString('de-AT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
   // Only keep the fields used by the views. Never serialize OAuth responses or local edits.
   const allowed=new Set([
+    'Bild_ID','Motiv','Bildtitel','Reihenfolge','WebP_1','WebP_2',
     'Objekt_ID','Anzeigename','Rolle','Status','Objektart','Ort/Gemeinde','Stand','Objektordner','Inseratslink',
     'Angabe_ID','Merkmal','Wert','Einheit','Datenstatus','Eintrag_ID','Datum','Art','Betrag','Währung',
     'Index_ID','Indexwert','Bezugsmonat','Reihe','Quelle_ID','Titel','Original_Link','Drive_Link',
-    'Punkt_ID','Typ','Beschreibung','Urheber','Risiko_ID','Thema','Ampel','Befund/Unsicherheit','Nötige Prüfung',
+    'Punkt_ID','Typ','Prüfstatus','Beschreibung','Urheber','Risiko_ID','Thema','Ampel','Befund/Unsicherheit','Nötige Prüfung',
     'Route_ID','Ziel','Verkehrsmittel','Minuten','Abschnitt/Umfang','Bewertung_ID','Person','Kategorie','Wertung 1–10',
     'Einstellung_ID','Gewichtsvorschlag %','Persönliches Gewicht %','Termin_ID','Uhrzeit','Terminstatus'
   ]);
@@ -89,7 +90,14 @@
     if(!keep.checked||!latest)return true;
     try{
       if(!session)session={...config,key:crypto.randomUUID()};
-      localStorage.setItem(snapshotKey,JSON.stringify({...session,time:latest.time,tables:latest.tables}));
+      const snapshot={...session,time:latest.time,tables:latest.tables,favorites:[...favorites]};
+      try{localStorage.setItem(snapshotKey,JSON.stringify(snapshot))}
+      catch{
+        // A large gallery must never prevent access to the private data.
+        snapshot.tables=latest.tables.filter(t=>!t[0]?.includes('Bild_ID'));
+        localStorage.setItem(snapshotKey,JSON.stringify(snapshot));
+        latest.withoutImages=true;
+      }
       if(token&&expires>Date.now())homeSheets.request(session,'hold',{token,until:expires});
       return true;
     }catch{
@@ -102,8 +110,8 @@
     $(onWelcome?'start-home':'start-slot').appendChild($('fast-option'));
     $('fast-option').hidden=!visible;
     $('remember-hint').textContent=keep.checked
-      ? 'Die letzte Ansicht ist nach dem Laden für jeden mit diesem Browserprofil sichtbar. Häkchen entfernen, um die lokale Kopie zu löschen.'
-      : 'Nur auf privaten Geräten. Die letzte Ansicht mit Preisen, Bewertungen und Links bleibt ohne Anmeldung für alle mit diesem Browserprofil sichtbar.';
+      ? 'Die letzte Ansicht mit Bildern ist nach dem Laden für jeden mit diesem Browserprofil sichtbar. Häkchen entfernen, um die lokale Kopie zu löschen.'
+      : 'Nur auf privaten Geräten. Die letzte Ansicht mit Bildern, Preisen, Bewertungen und Links bleibt ohne Anmeldung für alle mit diesem Browserprofil sichtbar.';
   }
   function welcome(visible){
     $('welcome').hidden=!visible;
@@ -123,7 +131,7 @@
     const label=(fresh?'Google Sheets':'Letzter Stand')+' · '+dateText(latest.time);
     $('sheets-refresh').textContent=fresh?'Aktualisieren':'Google verbinden';
     const note=draftChanges?' · Änderungen nur hier · Aktualisierung pausiert':fresh?' · nur lesen':' · zum Aktualisieren verbinden';
-    message(label+note,false,fresh?'fresh':'local');
+    message(label+note+(latest.withoutImages?' · Schnellstart ohne Bilder':''),false,fresh?'fresh':'local');
   }
   function fallBack(){
     token='';expires=0;clearTimeout(expiryTimer);
@@ -134,6 +142,7 @@
     expiryTimer=setTimeout(()=>{if(Date.now()>=expires)fallBack();else watchExpiry()},Math.max(1,expires-Date.now()));
   }
   function show(mapped,mode,preserve=false){
+    if(!preserve)resetNavigation(mode==='snapshot'?mapped.favorites:[]);
     liveMode=mode;welcome(false);draftChanges=false;
     data=mapped.result;prefs=mapped.newPrefs;names=mapped.names;
     $('sheets-refresh').hidden=!isDatabase();
@@ -143,13 +152,14 @@
     else $('open-table').removeAttribute('href');
     document.body.classList.toggle('private',!!mode);
     if(preserve){
+      favorites=new Set([...favorites].filter(k=>data.some(o=>o.id===k)));
       selected=new Set([...selected].filter(k=>data.some(o=>o.id===k)));
       if(phase!=='Alle'&&!data.some(o=>o.status===phase))phase='Alle';
-      render();
+      rememberPosition();render();restorePosition();
     }else{
       $('editor').close();$('editor').replaceChildren();$('sheets-config').close();
       selected=new Set(data.slice(0,4).map(o=>o.id));filter='';phase='Alle';person='Person A';id=null;
-      go('Übersicht');
+      go('Übersicht',true);
     }
     status();
   }
@@ -164,6 +174,10 @@
     show(localData(),false);
     message(cleared?'Vorschau mit Beispieldaten':'Lokale Kopie konnte nicht gelöscht werden. Bitte Websitedaten entfernen.',!cleared);
   }
+  window.addEventListener('fh-draft',status);
+  window.addEventListener('fh-favorite',()=>{
+    if(isDatabase()&&keep.checked&&latest&&!saveView())message('Merkliste konnte nicht gespeichert werden.',true);
+  });
   keep.onchange=()=>{
     if(keep.checked){
       homeSheets.prepare();
@@ -208,7 +222,7 @@
       if(result.status!==200)throw Error('Google Sheets ist gerade nicht erreichbar.');
       if(result.until){expires=result.until;watchExpiry()}
       if(expires<=Date.now()){fallBack();return}
-      if(auto&&(draftChanges||$('sheets-config').open||document.activeElement?.matches('input:not([type=checkbox]),select,textarea'))){
+      if(auto&&(draftChanges||$('gallery').open||$('sheets-config').open||document.activeElement?.matches('input:not([type=checkbox]),select,textarea'))){
         status();return;
       }
       const tables=compact(result.tables);
@@ -224,6 +238,7 @@
       try{localStorage.setItem(configKey,JSON.stringify(config))}catch{}
       const preserve=isDatabase();
       latest={tables,time:Date.now()};
+      if(!preserve)favorites.clear();
       const stored=saveView();
       show(mapped,'google',preserve);
       if(!stored)message('Google Sheets geladen. Zu wenig Speicher für den Schnellstart.',true);
@@ -360,7 +375,7 @@
         const mapped=convert(cached.tables);
         session={...config,key:cached.key};keep.checked=true;
         latest={time:cached.time,tables:cached.tables};
-        show(mapped,'snapshot');
+        mapped.favorites=cached.favorites;show(mapped,'snapshot');
         // One attempt with an existing worker, never a popup on page load.
         refresh(true,true);
       }catch{clearView();latest=null;welcome(true)}
