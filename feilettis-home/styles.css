@@ -128,3 +128,20 @@ dialog,td,th,h1,h3,p{overflow-wrap:anywhere}
   .compare table{min-width:0}
   .scoreline{grid-template-columns:1fr 85px 23px;font-size:13px}
 }
+
+#sheets-config{width:min(610px,94vw);padding:0 24px 22px}
+#sheets-config>.row:first-child{position:sticky;top:0;background:var(--paper);padding:16px 0 12px;border-bottom:1px solid var(--rule);z-index:1}
+#sheets-config h2{margin:0;font-size:clamp(20px,5vw,27px)}
+#sheets-config .field{margin:15px 0 10px}
+#sheets-config input{width:100%;font-size:14px;font-weight:400}
+#setup-steps{background:var(--sage);border-radius:5px;padding:12px 14px}
+#setup-steps summary{font-weight:600;font-size:14px}
+.guide{margin:14px 0 0;padding-left:22px;font-size:14px}
+.guide li::marker,.guide a{font-weight:650}
+.guide p{margin:3px 0 12px}
+.origin-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.origin-row code{font-size:13px;overflow-wrap:anywhere;user-select:all}
+.origin-row button{font-size:12px;padding:7px 10px}
+.access-info{font-size:13px;color:var(--grey)}
+#forget-config{font-size:13px;margin:6px 0}
+@media(max-width:480px){#sheets-config{padding:0 14px 16px}#setup-steps{padding:10px}.guide{padding-left:17px}}
