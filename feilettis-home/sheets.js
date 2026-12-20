@@ -125,6 +125,7 @@
   function welcome(visible){
     $('welcome').hidden=!visible;
     $('nav').hidden=visible;
+    $('rating-settings').hidden=visible;
     $('app').hidden=visible;
     $('sheets-connect').hidden=visible||isDatabase();
     fastOption(visible);
@@ -139,7 +140,7 @@
     const fresh=liveMode==='google'&&expires>Date.now();
     const label=(fresh?'Google Sheets':'Letzter Stand')+' · '+dateText(latest.time);
     $('sheets-refresh').textContent=fresh?'Aktualisieren':'Google verbinden';
-    const note=draftChanges?' · Änderungen nur hier · Aktualisierung pausiert':fresh?' · nur lesen':' · zum Aktualisieren verbinden';
+    const note=draftChanges?' · Änderungen nur hier · Aktualisierung pausiert':fresh?' · Daten geladen':' · zum Aktualisieren verbinden';
     const oldSnapshot=!fresh&&!latest.tables.some(t=>t[0]?.includes('Bild_ID'));
     message(label+note+(latest.withoutImages?' · Schnellstart ohne Bilder':oldSnapshot?' · Bilder nach dem Verbinden verfügbar':''),false,fresh?'fresh':'local');
   }
@@ -155,6 +156,7 @@
     if(!preserve)resetNavigation(mode==='snapshot'?mapped.favorites:[]);
     liveMode=mode;welcome(false);draftChanges=false;
     data=mapped.result;prefs=mapped.newPrefs;names=mapped.names;
+    ratings.bind(config,latest?.tables||[],mode);
     $('sheets-refresh').hidden=!isDatabase();
     $('sheets-disconnect').hidden=!mode;
     $('open-table').hidden=!isDatabase();
@@ -184,6 +186,16 @@
     show(localData(),false);
     message(cleared?'Vorschau mit Beispieldaten':'Lokale Kopie konnte nicht gelöscht werden. Bitte Websitedaten entfernen.',!cleared);
   }
+  window.addEventListener('fh-ratings-restore',()=>{
+    if(!isDatabase()||!latest)return;
+    const mapped=convert(latest.tables);
+    prefs=mapped.newPrefs;
+    for(const o of data){
+      const raw=mapped.result.find(a=>a.id===o.id);
+      if(raw)o.scores=raw.scores;
+    }
+    ratings.bind(config,latest.tables,liveMode);render();
+  });
   window.addEventListener('fh-draft',status);
   window.addEventListener('fh-favorite',()=>{
     if(isDatabase()&&keep.checked&&latest&&!saveView())message('Merkliste konnte nicht gespeichert werden.',true);
@@ -200,7 +212,7 @@
   };
   $('welcome-demo').onclick=()=>{stop();keep.checked=false;welcome(false);message('Vorschau mit Beispieldaten')};
   function promptRefresh(){
-    return !draftChanges||confirm('Beim Aktualisieren gehen deine vorläufigen Bewertungen und Häkchen verloren. Fortfahren?');
+    return !draftChanges||confirm('Beim Aktualisieren gehen nicht gespeicherte Änderungen und Häkchen verloren. Fortfahren?');
   }
   async function refresh(auto=false,resume=false){
     if(!resume&&((!token&&!session)||expires<=Date.now())){
@@ -215,6 +227,7 @@
     const timeout=setTimeout(()=>activeRequest.abort(),18000);
     if(!auto)message('Google Sheets wird gelesen …');
     try{
+      ratings.reading();
       const result=token?await homeSheets.read(config.sheet,token,controller.signal):await homeSheets.request(session,'read');
       if(current!==generation)return;
       if(result.status===0||result.status===401){
@@ -315,6 +328,8 @@
     }
   };
   $('forget-config').onclick=()=>{
+    if(!confirm('Diese Verbindung und alle dafür im Browser gespeicherten Wertungen und Gewichte löschen? Auch nicht synchronisierte Werte gehen verloren.'))return;
+    if(!ratings.forget(config.sheet)){alert('Lokale Werte konnten nicht gelöscht werden. Bitte Websitedaten prüfen.');return}
     stop();config.client=defaultClient;config.sheet='';
     try{localStorage.removeItem(configKey)}catch{}
     $('welcome-table').removeAttribute('href');

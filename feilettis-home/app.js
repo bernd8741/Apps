@@ -130,7 +130,7 @@ function nav(){
 function render(){
   nav();
   const app=$id('app');
-  if(page==='Vergleich')comparison(app);else if(page==='Detail')detail(app);else overview(app);
+  if(page==='Rating')ratingSettings(app);else if(page==='Vergleich')comparison(app);else if(page==='Detail')detail(app);else overview(app);
 }
 document.addEventListener('click',e=>{
   const menu=$id('settings');
@@ -213,7 +213,7 @@ function overview(app){
     ${liveMode?'':'<button onclick="edit()">+ Immobilie</button>'}</div>
     <div class="grid" id="cards"></div>
     <div class="foot">${data.length} Objekte &nbsp; / &nbsp; ${data.filter(o=>!archived(o)&&o.status!=='Referenz').length} aktiv &nbsp; / &nbsp; ${data.filter(archived).length} archiviert</div>
-    ${liveMode?'<p class="muted">Leseansicht · Änderungen an Bewertungen und Checklisten gelten nur für diese Sitzung.</p>':'<div class="filters"><button onclick="exportData()">Lokale Daten exportieren</button><button onclick="document.getElementById(\'import\').click()">JSON importieren</button><input id="import" type="file" accept=".json" hidden onchange="importData(this.files[0])"></div>'}`;
+    ${liveMode?'<p class="muted">'+(liveMode==='file'?'Excel-Vorschau · Änderungen gelten nur für diese Sitzung.':'Wertungen und Gewichte bleiben im Browser. Häkchen gelten nur für diese Sitzung.')+'</p>':'<div class="filters"><button onclick="exportData()">Lokale Daten exportieren</button><button onclick="document.getElementById(\'import\').click()">JSON importieren</button><input id="import" type="file" accept=".json" hidden onchange="importData(this.files[0])"></div>'}`;
   cards();
 }
 function sortedList(){
@@ -283,7 +283,8 @@ function detail(app){
   if(tab==='Kosten'&&!liveMode)b.innerHTML=`<h2>Gesamtaufwand</h2><p>Kaufpreis · ${money(o.price)}</p><div class="fields">${[['fees','Erwerbsnebenkosten'],['renovation','Sofortige Investitionen']].map(([k,l])=>`<label class="field">${l} (€)<input type="number" min="0" value="${esc(o[k])}" onchange="setNum('${k}',this.value);render()"></label>`).join('')}</div><h3 style="margin-top:16px">Gesamt · ${money(total(o))}</h3><p class="muted">Gesamt erst bei vollständigen Angaben. Null nur bei bestätigten Nullkosten eintragen.</p>`;
 if(tab==='Risiken'&&!liveMode)b.innerHTML=`<h2>Offene Risiken</h2>${(o.risks||[]).map(r=>`<div class="risk">${esc(r)}</div>`).join('')||'<p class="muted">Keine erfasst. Prüfung offen.</p>'}<form onsubmit="addRisk(event)"><input name="risk" required placeholder="Risiko oder Prüffrage"><button>Hinzufügen</button></form>`;
 if(tab==='Besichtigung')b.innerHTML=` ${liveMode?'<p class="notice">Häkchen gelten für diese Sitzung.</p>'+(archived(o)?'<p>Archiviert · keine anstehende Besichtigung.</p>':table(['Datum','Uhrzeit','Stand'],x.visits.map(r=>[r.Datum,r.Uhrzeit,r.Terminstatus]))):''}<h2>Checkliste</h2>${['Raumgrößen prüfen','Garten und Einsehbarkeit prüfen','Lärm innen und außen prüfen','Feuchte und Technik ansehen','Unterlagen und Rechte klären'].map((c,i)=>`<p><label class="check"><input type="checkbox" ${o.checks?.[i]?'checked':''} onchange="setCheck(${i},this.checked)">${c}</label></p>`).join('')}`;
-if(tab==='Bewertungen')b.innerHTML=`<h2>Persönliche Bewertung</h2>${liveMode?'<p class="notice">Zum Ausprobieren · Automatische Aktualisierung pausiert bei Änderungen. Manuelles Aktualisieren oder Trennen verwirft sie. Dauerhafte Werte bitte in der Tabelle eintragen.</p>':''}<div class="tabs">${['Person A','Person B'].map((p,j)=>`<button class="${person===p?'active':''}" onclick="person='${p}';render()">${esc(names[j])}</button>`).join('')}</div><div class="scoreSummary" id="scoreSummary">${scoreLabel()}</div>${cats.map((c,i)=>{let v=o.scores?.[person]?.[i];return `<div class="scoreline"><span>${c}</span><input aria-label="${esc(c)}" type="range" min="1" max="10" value="${esc(v??5)}" onclick="setScore(${i},this.value);this.nextElementSibling.textContent=this.value" oninput="setScore(${i},this.value);this.nextElementSibling.textContent=this.value"><span>${esc(v??'–')}</span><button aria-label="${esc(c)} zurücksetzen" onclick="clearScore(${i})">×</button></div>`}).join('')}<p class="muted">Tippen oder schieben zum Bewerten. Mit × entfernst du eine Wertung.</p><details class="weights"><summary>Gewichtung anpassen</summary><p>Die Prozentwerte werden anteilig verrechnet.</p>${cats.map((c,i)=>`<label class="row"><span>${c}</span><input type="number" min="0" max="100" style="width:75px" value="${esc(prefs[person][i])}" onchange="setWeight(${i},this.value)"></label>`).join('')}</details>`;
+if(tab==='Bewertungen')b.innerHTML=`<h2>Persönliche Bewertung</h2>${ratings.panel(true)}${profileTabs()}<div class="scoreSummary" id="scoreSummary">${scoreLabel()}</div>${cats.map((c,i)=>{let v=o.scores?.[person]?.[i];return `<div class="scoreline"><span>${c}</span><input aria-label="${esc(c)}" type="range" min="1" max="10" value="${esc(v??5)}" onclick="setScore(${i},this.value);this.nextElementSibling.textContent=this.value" oninput="setScore(${i},this.value);this.nextElementSibling.textContent=this.value"><span>${esc(v??'–')}</span><button aria-label="${esc(c)} zurücksetzen" onclick="clearScore(${i})">×</button></div>`}).join('')}<p class="muted">Tippen oder schieben zum Bewerten. Mit × entfernst du eine Wertung.</p><button class="rating-link" onclick="openRating()">Gewichtung für alle Immobilien →</button>`;
+if(tab==='Bewertungen')ratings.paint();
 }
 function obj(){return data.find(o=>o.id===id)}
 function setNum(k,v){obj()[k]=v===''?null:Math.max(0,Number(v));save()}
@@ -294,10 +295,56 @@ function scoreLabel(){
 }
 function clearScore(i){
   if(obj().scores?.[person]?.[i]==null)return;
-  delete obj().scores[person][i];save();render();
+  delete obj().scores[person][i];ratings.change(i,null);render();
 }
-function setScore(i,v){obj().scores??={};obj().scores[person]??={};obj().scores[person][i]=Number(v);save();$id('scoreSummary').textContent=scoreLabel()}
-function setWeight(i,v){prefs[person][i]=Math.min(100,Math.max(0,Number(v)));save();$id('scoreSummary').textContent=scoreLabel()}
+function setScore(i,v){if(!Number.isInteger(+v)||+v<1||+v>10)return;obj().scores??={};obj().scores[person]??={};obj().scores[person][i]=Number(v);ratings.change(i,Number(v));$id('scoreSummary').textContent=scoreLabel()}
+function profileTabs(){
+  return `<div class="tabs profiles" role="group" aria-label="Profil">${profiles.map((p,j)=>
+    `<button class="${person===p?'active':''}" aria-pressed="${person===p}" onclick="person='${p}';render()">${esc(names[j])}</button>`).join('')}</div>`;
+}
+function openRating(){
+  $id('settings').open=false;
+  if(page==='Rating')return;
+  delete positions.Rating;
+  go('Rating');
+}
+function ratingSettings(app){
+  app.innerHTML=`<section class="rating-page">
+    <button class="back" onclick="history.back()">← Zurück</button>
+    <div class="eyebrow">Einstellungen</div><h1>Rating</h1>
+    <p>Wie wichtig ist dir jede Kategorie? Deine Gewichtung gilt für alle aktuellen und künftigen Immobilien.</p>
+    ${profileTabs()}
+    ${ratings.panel()}
+    <div class="panel weight-panel">
+      <div class="weight-title"><h2>Gewichtung</h2><span>${esc(names[profiles.indexOf(person)])}</span></div>
+      <p class="muted">Stell die Wichtigkeit von 0 bis 100 ein. Rechts siehst du den Anteil in Prozent. Kategorien mit Gewicht 0 oder ohne Bewertung zählen nicht mit.</p>
+      ${cats.map((c,i)=>`<div class="weight-row">
+        <label for="weight-${i}">${esc(c)}</label>
+        <output id="share-${i}" for="weight-${i}"></output>
+        <input id="weight-${i}" type="range" min="0" max="100" step="1" value="${esc(prefs[person][i])}" oninput="setWeight(${i},this.value);this.nextElementSibling.value=this.value">
+        <input aria-label="Gewicht für ${esc(c)} von 0 bis 100" type="number" min="0" max="100" step="any" inputmode="decimal" value="${esc(prefs[person][i])}" oninput="setWeight(${i},this.value);this.previousElementSibling.value=prefs[person][${i}]" onblur="this.value=prefs[person][${i}]">
+      </div>`).join('')}
+      <p id="weight-warning" role="status" hidden>Alle Gewichte stehen auf 0. Für ein Gesamtrating braucht mindestens eine Kategorie ein Gewicht.</p>
+    </div>
+  </section>`;
+  paintWeights();ratings.paint();
+}
+function paintWeights(){
+  const w=prefs[person],sum=w.reduce((a,b)=>a+Number(b),0);
+  $id('weight-warning').hidden=sum>0;
+  cats.forEach((c,i)=>{
+    const share=sum?num(Math.round(1000*w[i]/sum)/10)+' %':'–';
+    $id('share-'+i).textContent=share;
+    $id('weight-'+i).setAttribute('aria-valuetext',w[i]+' von 100, Anteil '+share);
+  });
+}
+function setWeight(i,v){
+  if(v===''||!Number.isFinite(+v)||page!=='Rating')return;
+  const n=Math.min(100,Math.max(0,Number(v)));
+  prefs[person][i]=n;
+  ratings.change(i,n,true);
+  paintWeights();
+}
 function addRisk(e){e.preventDefault();obj().risks??=[];obj().risks.push(new FormData(e.target).get('risk'));save();render()}
 
 function comparison(app){

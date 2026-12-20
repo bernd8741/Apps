@@ -19,12 +19,13 @@ Der Schnellstart ist standardmäßig ausgeschaltet. Auf der Anmeldeseite oder in
 
 Der schnelle Einstieg zeigt das Abrufdatum. Eine noch laufende Sitzung kann die Tabelle frisch abrufen. Der Browser kann den Hintergrundprozess jederzeit beenden. Google-Zugriffstoken bleiben im Arbeitsspeicher. Einen dauerhaften Refresh-Token gibt es hier nicht. Bei beendetem Zugriff zum Abruf „Google verbinden“ wählen. Unter „Datenquelle“ kann man das Konto gezielt auswählen.
 
-Die aktive Seite prüft bei Rückkehr nach einer Minute und im Vordergrund alle fünf Minuten auf aktuelle Werte. Lokale Bewertungsentwürfe und Checklisten pausieren die automatische Aktualisierung. Sie bleiben nur bis zum Neuladen, manuellen Aktualisieren oder Trennen erhalten. Für dauerhafte Änderungen die Tabelle bearbeiten. Excel-Dateien und Beispieldaten verwenden den Schnellstart nicht.
+Die aktive Seite prüft bei Rückkehr nach einer Minute und im Vordergrund alle fünf Minuten auf aktuelle Werte. Checklisten pausieren die automatische Aktualisierung. Häkchen bleiben nur bis zum Neuladen, manuellen Aktualisieren oder Trennen erhalten. Excel-Dateien und Beispieldaten verwenden den Schnellstart nicht.
 
 ## Aufbau
 
 - index.html und styles.css enthalten Layout und Dialoge.
-- app.js zeigt die Übersicht, den Vergleich und die Detailseiten.
+- app.js zeigt die Übersicht, den Vergleich, die Detailseiten und die zentralen Rating-Einstellungen.
+- ratings.js speichert persönliche Änderungen im Browser und bietet einen optionalen Google-Abgleich.
 - sheets.js übernimmt Anmeldung, Ansicht und Aktualisierung.
 - session.js liest die festgelegten Tabellenblätter und unterstützt die kurzzeitige Wiederaufnahme innerhalb des App-Verzeichnisses.
 - workbook.js liest die XML-Tabellen eines XLSX-Exports im Browser.
@@ -45,3 +46,13 @@ Für neue Immobilien beim Einpflegen immer nach passenden Bildern im zugehörige
 - A bis F enthalten Bild_ID, Objekt_ID, Reihenfolge, Motiv, Bildtitel, Original_Link. Eine eindeutige Bild-ID verwenden und die Objekt-ID exakt aus Objekte übernehmen. Kleinste Reihenfolge zuerst, 1 für das Titelbild. Bei fehlender Reihenfolge bevorzugt die App Außenansichten und Fassaden.
 - G und H enthalten WebP_1 und WebP_2 als ausgeblendete Textspalten. Für eine Kopie ohne Metadaten das Bild in WebP komprimieren, höchstens 960 Pixel Kantenlänge und 69.000 Bytes. Base64 ohne Präfix und Zeilenumbrüche nach 46.000 Zeichen aufteilen. Bei kürzeren Werten H leer lassen. Beim Sortieren immer ganze Zeilen verschieben.
 - Nach dem Hinzufügen Zuordnung und Vorschau prüfen. Ältere Tabellen ohne Bildblatt funktionieren weiterhin. Zugriffsrechte der Originale und der Datenbank bleiben privat.
+
+## Persönliche Regler
+
+In der Google-Ansicht und im Schnellstart speichert die App jede Wertung sofort pro Tabelle, Profil, Kategorie und Immobilie im Browser. Gewichte gelten für das jeweilige Profil über alle Immobilien hinweg. Auch das Zurücksetzen mit × bleibt erhalten. Eigene Werte überlagern die gelesenen Werte beim nächsten Öffnen. Das funktioniert unabhängig vom Schnellstart. „Trennen“ behält diese Änderungen. „Verbindung vergessen“ und das Löschen der Websitedaten entfernen sie. Nur auf privaten Browserprofilen nutzen.
+
+Die Gewichtung pro Profil steht zentral unter „Einstellungen“ → „Rating“. Die App berechnet die Anteile aus den Gewichten und verwendet für den Punkteschnitt nur bewertete Kategorien. Auf der Objektseite stehen nur die persönlichen Wertungen von 1 bis 10.
+
+Unter „Einstellungen“ → „Rating“ → „Speicherort und Google-Abgleich“ kann man für die laufende Sitzung die Synchronisierung aktivieren. Der zusätzliche OAuth-Bereich `spreadsheets` erlaubt die Bearbeitung aller zugänglichen Tabellen. Die App schreibt ausschließlich in die ausgewählte Datei und hält die gesonderte Schreibberechtigung nur im Arbeitsspeicher der Seite. Der Abgleich überträgt ausstehende und neue Änderungen beider Profile nach kurzer Eingabepause. Nach Ablauf oder Neuladen bleibt die lokale Speicherung aktiv.
+
+Vor dem Schreiben prüft die App die beiden Tabellenblätter, die eindeutige Zuordnung und den bisherigen Wert. Abweichungen bleiben lokal. Gleichzeitige Änderungen zwischen Prüfung und Schreiben sind möglich. „Tabellenstand übernehmen“ verwirft nach Bestätigung alle ausstehenden Änderungen beider Profile. Die App ändert in vorhandenen Zeilen nur die Wertung bzw. das persönliche Gewicht (Spalte E, Gewichte als Bruchteil). Neue Wertungen werden mit eigener ID angehängt. Beim Zurücksetzen wird nur der Wert geleert.
