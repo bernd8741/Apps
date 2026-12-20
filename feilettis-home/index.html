@@ -2,9 +2,16 @@
 <html lang="de-AT"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f8f6ee">
-<title>Feilettis Home · Kaufprüfung</title><link rel="stylesheet" href="styles.css?v=8">
+<link rel="manifest" href="./site.webmanifest?v=9">
+<link rel="icon" type="image/svg+xml" href="./fh.svg?v=9">
+<link rel="icon" type="image/png" sizes="32x32" href="./icon-32.png?v=9">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png?v=9">
+<meta name="apple-mobile-web-app-title" content="Feilettis Home">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Feilettis Home · Kaufprüfung</title><link rel="stylesheet" href="styles.css?v=9">
 </head><body>
-<header><div class="brand"><svg width="37" height="37" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 17 18 4l16 13M6 14v17h24V14M13 31V17h10v14M18 17v14"/></svg> Feilettis Home</div><nav id="nav" aria-label="Hauptnavigation"></nav><div class="tools">
+<header><div class="brand"><img src="./fh.svg?v=9" alt="" width="44" height="36"> Feilettis Home</div><nav id="nav" aria-label="Hauptnavigation"></nav><div class="tools">
 <button id="sheets-connect">Google verbinden</button><button id="sheets-refresh" hidden>Aktualisieren</button>
 <details id="settings"><summary aria-label="Daten und Einstellungen" title="Daten und Einstellungen"><svg viewBox="0 0 24 24" width="21" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></summary>
 <div class="menu"><div class="eyebrow">Daten &amp; Einstellungen</div>
@@ -49,7 +56,7 @@
 <div class="origin-row"><code id="origin-text">https://bernd8741.github.io</code><button type="button" id="copy-origin">Kopieren</button></div>
 <p>Nur die Client-ID oben einfügen. Behalte das Client-Secret für dich.</p></li>
 </ol></details>
-<p class="access-info">Die Google-Berechtigung umfasst alle Tabellen, die du lesen kannst. Die App fragt nur die eingetragene Tabelle ab. Nach erfolgreicher Anmeldung merkt sich dieser Browser die Auswahl. Bei aktiviertem Schnellstart bleibt die letzte Ansicht inklusive Bilder auf diesem Gerät verfügbar. „Trennen“ löscht diese Kopie. Eigene Wertungen und Gewichte bleiben lokal bis „Verbindung vergessen“. Der optionale Google-Abgleich erfordert eine eigene Schreibfreigabe. Google-Zugriffstoken bleiben im Arbeitsspeicher.</p>
+<p class="access-info">Die Google-Berechtigung umfasst alle Tabellen, die du lesen kannst. Die App fragt nur die eingetragene Tabelle ab. Nach erfolgreicher Anmeldung merkt sich dieser Browser die Auswahl. Bei aktiviertem Schnellstart bleibt die letzte Ansicht inklusive Bilder auf diesem Gerät verfügbar. „Trennen“ löscht diese Kopie. Eigene Wertungen, Gewichte und Häkchen bleiben lokal bis „Verbindung vergessen“. Der optionale Google-Abgleich erfordert eine eigene Schreibfreigabe. Google-Zugriffstoken bleiben im Arbeitsspeicher.</p>
 <p id="config-error" class="error" role="alert"></p>
 <button class="primary" id="save-config">Google-Konto auswählen</button>
 <button type="button" id="forget-config" hidden>Verbindung vergessen</button>
@@ -60,5 +67,5 @@
 <input type="file" id="xlsx" accept=".xlsx" hidden>
 </dialog>
 <script src="model.js?v=7"></script><script src="workbook.js?v=3"></script>
-<script src="ratings.js?v=8"></script><script src="app.js?v=8"></script><script src="session.js?v=7"></script><script src="sheets.js?v=8"></script>
+<script src="ratings.js?v=8"></script><script src="visits.js?v=9"></script><script src="app.js?v=9"></script><script src="session.js?v=7"></script><script src="sheets.js?v=9"></script>
 </body></html>

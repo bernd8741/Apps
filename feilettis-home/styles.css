@@ -412,3 +412,20 @@ aside{min-width:0;position:sticky;top:85px}
  .weight-row{grid-template-columns:1fr 63px;gap:4px 10px}
  .weight-row label{font-size:.88rem}
 }
+
+.brand img{width:44px;height:auto;display:block;flex:none}
+.visit-wrap{max-width:780px;margin:auto}
+.visit-wrap h2,.visit-heading h3{margin:0}
+.visit-report{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:17px 19px;margin:15px 0 24px;border-radius:10px;background:var(--ink);color:#fffef9;text-decoration:none}
+.visit-report:hover,.visit-report:focus-visible{background:#285844;color:#fff}
+.visit-report small{color:#e5efdf;font-size:14px}
+.visit-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:20px 0 10px}
+#visit-count{font-size:.92rem;white-space:nowrap;border-radius:20px;background:var(--sage);padding:4px 12px;font-variant-numeric:tabular-nums}
+.visit-task{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:start;gap:12px;padding:16px 3px;border-top:1px solid var(--rule);cursor:pointer;line-height:1.45;overflow-wrap:anywhere}
+.visit-task strong{display:block;color:var(--ink);margin-bottom:3px}
+.visit-task input[type=checkbox]{width:22px;height:22px;margin-top:1px}
+.visit-task:has(input:checked){background:#f1f5ee;color:var(--grey)}
+#visit-note{font-size:14px}
+@media(max-width:760px){.brand img{width:33px}}
+@media(max-width:380px){.brand img{width:26px}.brand{font-size:16px}.visit-task{gap:9px;font-size:15px}}
+@media(max-width:345px){.brand{font-size:14px}.brand img{width:23px}}

@@ -19,7 +19,7 @@ Der Schnellstart ist standardmäßig ausgeschaltet. Auf der Anmeldeseite oder in
 
 Der schnelle Einstieg zeigt das Abrufdatum. Eine noch laufende Sitzung kann die Tabelle frisch abrufen. Der Browser kann den Hintergrundprozess jederzeit beenden. Google-Zugriffstoken bleiben im Arbeitsspeicher. Einen dauerhaften Refresh-Token gibt es hier nicht. Bei beendetem Zugriff zum Abruf „Google verbinden“ wählen. Unter „Datenquelle“ kann man das Konto gezielt auswählen.
 
-Die aktive Seite prüft bei Rückkehr nach einer Minute und im Vordergrund alle fünf Minuten auf aktuelle Werte. Checklisten pausieren die automatische Aktualisierung. Häkchen bleiben nur bis zum Neuladen, manuellen Aktualisieren oder Trennen erhalten. Excel-Dateien und Beispieldaten verwenden den Schnellstart nicht.
+Die aktive Seite prüft bei Rückkehr nach einer Minute und im Vordergrund alle fünf Minuten auf aktuelle Werte. In der Google-Ansicht und im Schnellstart bleiben Häkchen im Browser erhalten. „Verbindung vergessen“ entfernt auch diese lokalen Häkchen. In der Excel-Vorschau gelten sie nur in der laufenden Sitzung. Excel-Dateien und Beispieldaten verwenden den Schnellstart nicht.
 
 ## Aufbau
 
@@ -56,3 +56,16 @@ Die Gewichtung pro Profil steht zentral unter „Einstellungen“ → „Rating�
 Unter „Einstellungen“ → „Rating“ → „Speicherort und Google-Abgleich“ kann man für die laufende Sitzung die Synchronisierung aktivieren. Der zusätzliche OAuth-Bereich `spreadsheets` erlaubt die Bearbeitung aller zugänglichen Tabellen. Die App schreibt ausschließlich in die ausgewählte Datei und hält die gesonderte Schreibberechtigung nur im Arbeitsspeicher der Seite. Der Abgleich überträgt ausstehende und neue Änderungen beider Profile nach kurzer Eingabepause. Nach Ablauf oder Neuladen bleibt die lokale Speicherung aktiv.
 
 Vor dem Schreiben prüft die App die beiden Tabellenblätter, die eindeutige Zuordnung und den bisherigen Wert. Abweichungen bleiben lokal. Gleichzeitige Änderungen zwischen Prüfung und Schreiben sind möglich. „Tabellenstand übernehmen“ verwirft nach Bestätigung alle ausstehenden Änderungen beider Profile. Die App ändert in vorhandenen Zeilen nur die Wertung bzw. das persönliche Gewicht (Spalte E, Gewichte als Bruchteil). Neue Wertungen werden mit eigener ID angehängt. Beim Zurücksetzen wird nur der Wert geleert.
+
+## Besichtigungen
+
+„Besichtigung“ liest die Einträge der Immobilie anhand der Objekt_ID. Pro Termin im Blatt „Besichtigungen“ eine eindeutige Termin_ID verwenden. Die App bevorzugt den nächsten zu bearbeitenden Termin vor früheren Berichten. Pro Objekt erscheinen alle verknüpften Berichte auch unter „Quellen“.
+
+- Vor dem Termin im Feld „Prüfpunkte“ (I) konkrete Aufgaben eintragen, eine pro Zeile. „Kurztitel · Aufgabe“ zeigt eine eigene Überschrift. Ohne eigene Liste leitet die App Vorschläge aus offenen Fragen, Minuspunkten, Flächen und Zimmern ab.
+- Nach dem Termin den HTTPS-Link zum fertigen Besichtigungsbericht in „Bericht_Link“ (J) hinterlegen und den Terminstatus aktualisieren. Die App erkennt außerdem Besichtigungsberichte und Besichtigungsprotokolle aus dem Blatt „Quellen“ anhand von Titel oder Quellentyp. Vorbereitungsunterlagen sind kein Abschlussbericht.
+- visits.js speichert Häkchen pro Datenbank, Objekt, Termin und Prüftext in diesem Browser. Sie werden nicht in die Google-Tabelle übertragen. Ein geänderter Prüftext gilt als neuer Punkt.
+- Die Links bleiben in der privaten Datenbank. Die Berechtigungen der Dokumente gelten unverändert.
+
+## App-Symbol
+
+Das Vektorzeichen in fh.svg ist im Kopfbereich und als Favicon eingebunden. site.webmanifest, die PNG-Symbole und das Apple-Touch-Icon verwenden dieselbe Form. Die Startadresse enthält keine private Tabellen-ID.

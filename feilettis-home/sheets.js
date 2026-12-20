@@ -68,7 +68,7 @@
     'Index_ID','Indexwert','Bezugsmonat','Reihe','Quelle_ID','Titel','Original_Link','Drive_Link',
     'Punkt_ID','Typ','Prüfstatus','Beschreibung','Urheber','Risiko_ID','Thema','Ampel','Befund/Unsicherheit','Nötige Prüfung',
     'Route_ID','Ziel','Verkehrsmittel','Minuten','Abschnitt/Umfang','Bewertung_ID','Person','Kategorie','Wertung 1–10',
-    'Einstellung_ID','Gewichtsvorschlag %','Persönliches Gewicht %','Termin_ID','Uhrzeit','Terminstatus'
+    'Einstellung_ID','Gewichtsvorschlag %','Persönliches Gewicht %','Termin_ID','Uhrzeit','Terminstatus','Prüfpunkte','Bericht_Link','Quellentyp'
   ]);
   function compact(tables){
     return tables.map(rows=>{
@@ -157,6 +157,7 @@
     liveMode=mode;welcome(false);draftChanges=false;
     data=mapped.result;prefs=mapped.newPrefs;names=mapped.names;
     ratings.bind(config,latest?.tables||[],mode);
+    visits.bind(isDatabase()?config.sheet:'');
     $('sheets-refresh').hidden=!isDatabase();
     $('sheets-disconnect').hidden=!mode;
     $('open-table').hidden=!isDatabase();
@@ -212,7 +213,7 @@
   };
   $('welcome-demo').onclick=()=>{stop();keep.checked=false;welcome(false);message('Vorschau mit Beispieldaten')};
   function promptRefresh(){
-    return !draftChanges||confirm('Beim Aktualisieren gehen nicht gespeicherte Änderungen und Häkchen verloren. Fortfahren?');
+    return !draftChanges||confirm('Beim Aktualisieren gehen nicht gespeicherte Änderungen verloren. Fortfahren?');
   }
   async function refresh(auto=false,resume=false){
     if(!resume&&((!token&&!session)||expires<=Date.now())){
@@ -328,8 +329,8 @@
     }
   };
   $('forget-config').onclick=()=>{
-    if(!confirm('Diese Verbindung und alle dafür im Browser gespeicherten Wertungen und Gewichte löschen? Auch nicht synchronisierte Werte gehen verloren.'))return;
-    if(!ratings.forget(config.sheet)){alert('Lokale Werte konnten nicht gelöscht werden. Bitte Websitedaten prüfen.');return}
+    if(!confirm('Diese Verbindung und alle dafür im Browser gespeicherten Wertungen, Gewichte und Häkchen löschen? Auch nicht synchronisierte Werte gehen verloren.'))return;
+    if(!visits.forget(config.sheet)||!ratings.forget(config.sheet)){alert('Lokale Werte konnten nicht gelöscht werden. Bitte Websitedaten prüfen.');return}
     stop();config.client=defaultClient;config.sheet='';
     try{localStorage.removeItem(configKey)}catch{}
     $('welcome-table').removeAttribute('href');
