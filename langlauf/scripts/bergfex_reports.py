@@ -116,6 +116,7 @@ def collect_bf(now, request, allowed, previous, publish_areas=frozenset()):
     denied = 0
     for area, (region, slug) in SLUGS.items():
         url = f"{BASE}/{region}/langlaufen/{slug}/"
+        if area == "hebalm": url += "loipen/"
         prior = previous_source(area)
         src = dict(source="bergfex", url=url, fields={}, report_at=None, retrieved_at=None)
         results[area] = src
@@ -184,6 +185,7 @@ def test_access():
         data = collect_bf(now, blocked_first, lambda url: True, {})
         assert data["teichalm"]["fetch_status"] == "forbidden"
         assert data["joglland"]["fetch_status"] == "private_only"
+        assert data["hebalm"]["url"].endswith("/hebalm/loipen/")
         assert sum(s["fetch_status"] == "private_only" for s in data.values()) == 11
         assert all(not s["fields"] and not s["report_at"] for s in data.values())
         for fetch,check,first in [(refused,lambda url:True,"forbidden"),

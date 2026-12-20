@@ -165,3 +165,10 @@ The Hebalm plan includes six numbered trails. The optional bfBatch field hebalmV
 
 ### v2.9 – Styria data sources
 The scheduled importer shares one request for the official Gesäuse winter bulletin and reuses the Murtal report. Each entry must match its own named trail. A full-area closure requires complete coverage of the listed trails. Planned openings are informational only. The BR snow bulletin for Kluglifte Hebalm is checked for a positive grooming indication with the original report time. This derived hint is separate from network status, route-level information, opening kilometres and filters. No automatic import of the Bergfex dataset. The original source links, unsuccessful checks and retained dates remain available.
+
+### v2.10 – Regional coverage and Hebalm
+The map, ranking, weather and routing share 29 entries including the retired Modriach area. The nine Gesäuse and six Murtal entries use the existing regional bulletins. Coordinates are approximate area points. They do not designate trailhead parking. A start date alone cannot establish an opening.
+
+“Alle” includes every area. “Nicht geschlossen” hides only confirmed closures and retired areas. “Nur offen” requires current evidence of an opening. A positive distance threshold still requires confirmed kilometres. A local closure does not close an entire area.
+
+The scheduled Hebalm check uses the specific trail report URL and retains the host cooldown. The browser only tries the private report after a successful, recent access check for that URL. It uses no credentials and stores no report in the public feed. CORS failures and refusals pause the attempt for seven days. Successful reads are throttled to six hours. Six uniquely named rows and a recent report date are required. A dash alone never implies a closure. The independent BR hint never sets kilometres or trail status. The unmodified SnowOnline widget is also visible in the Hebalm trail tab.

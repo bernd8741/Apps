@@ -41,7 +41,7 @@ const assert=require('node:assert/strict');
   return mapStatus(area).kind==='open' && report(area).km>=10;
  })));
  await p.selectOption('#minKm','0');
- assert.equal(await p.locator('#rank .area').count(),14);
+ assert.equal(await p.locator('#rank .area').count(),29);
  console.log('PASS LIVE minimum distance and filter reset');
  await select('ramsau');assert.equal(await p.locator('#sheet').getAttribute('data-snap'),'full');
  await p.locator('#detailTabs [data-detail-tab="trails"]').click();
