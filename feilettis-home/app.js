@@ -106,9 +106,11 @@ function backToList(){
 }
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 window.addEventListener('popstate',e=>{
+  if($id('floor-view').open)$id('floor-view').close();
   if($id('gallery').open){$id('gallery').close();$id('gallery').replaceChildren()}
   const state=e.state;
   if(state?.fh!==epoch||!$id('welcome').hidden)return;
+  if(state.plan){dossier.view(state.plan,state.index,true);return}
   if(state.gallery){openGallery(state.photoId,state.photoIndex,true);return}
   if(state.page!==page)rememberPosition();
   ({page,id,tab,origin}=state);
@@ -240,7 +242,7 @@ function observations(items=[]){
   return items.map(r=>`<div class="point ${/^Minus/i.test(r.Typ)?'minus':/^Plus/i.test(r.Typ)?'plus':''}"><b>${esc(r.Typ)}${r.Urheber?' · '+esc(r.Urheber):''}</b><div>${esc(r.Beschreibung)}</div>${r.Prüfstatus?'<small>'+esc(r.Prüfstatus)+'</small>':''}</div>`).join('');
 }
 function detailHeader(o){
-  const i=data.indexOf(o),sections=['Überblick','Kosten','Risiken','Besichtigung','Bewertungen',...(liveMode?['Quellen']:[])];
+  const i=data.indexOf(o),sections=['Überblick','Kosten','Risiken','Kontakt & Termine','Bewertungen',...(liveMode?['Quellen']:[])];
   const jump=(n,label,dir)=>`<button class="round" aria-label="${label}" onclick="openObj('${data[(i+n+data.length)%data.length].id}')" ${data.length<2?'disabled':''}>${icon(dir)}</button>`;
   return `<div class="row detailTop"><button class="back" onclick="backToList()">← ${origin}</button>${liveMode?link(o.folder,'Objektordner'):`<button onclick="edit('${o.id}')">Bearbeiten</button>`}</div>
     <div class="switcher"><div class="switchRow">${jump(-1,'Vorheriges Objekt','prev')}
@@ -250,7 +252,7 @@ function detailHeader(o){
     <div class="detailHeading"><div class="eyebrow">${esc(o.type)} · ${esc(o.status)}</div><h1>${esc(o.name)}</h1></div>
     <div class="${tab==='Überblick'?'detailGrid':''}">
     ${tab==='Überblick'?`<aside>${imageBlock(o,true)}<div class="strip">${(o.photos||[]).map((p,j)=>`<button aria-label="Bild ${j+1} öffnen" onclick="openGallery('${id}',${j})">${picture(o,j)}</button>`).join('')}</div><div class="row">${comparisonCheck(o)}<button onclick="go('Vergleich')">Zum Vergleich →</button></div></aside>`:''}
-    <div class="panel" id="detailbody"></div></div>`;
+    <div class="panel" id="detailbody"></div></div>${tab==='Überblick'?dossier.plans(o):''}`;
 }
 
 function table(headers,rows){
@@ -270,19 +272,19 @@ function detail(app){
   const active=app.querySelector?.('.sections .active');
   if(active)active.parentElement.scrollLeft=Math.max(0,active.offsetLeft-active.parentElement.clientWidth/2+active.clientWidth/2);
   let b=document.getElementById('detailbody');
-  if(tab==='Überblick')b.innerHTML=`${metrics(o)}${buyingPower(o)}
+  if(tab==='Überblick')b.innerHTML=`${metrics(o)}${x.plans?.length?'<button class="jump-plans" onclick="dossier.jump(\'floor-plans\')">Zum Grundriss ↓</button>':''}${dossier.review(o)}${buyingPower(o)}
     <p>${esc(o.source||'Stand offen')} · Terrasse ${size(o.terrace)} · ${per(o)} / m²</p>
     ${o.high>o.area?'<p class="notice">Die Quellen nennen unterschiedliche Wohnflächen. Die Spanne berücksichtigt beide Angaben.</p>':''}
     ${o.notes?'<p>'+esc(o.notes)+'</p>':''}
     ${liveMode?'<h3>Plus- und Minuspunkte</h3>'+observations(x.points):''}
     <h3>Mobilität</h3><p>Tür zu Tür · KNAPP (Auto) ${minutes(o.knapp)} · VTU (Auto) ${minutes(o.vtu)} · Jakominiplatz (Öffis) ${minutes(o.jako)}</p>
-    ${liveMode?table(['Ziel','Dauer','Strecke'],x.routes.map(r=>[r.Ziel,minutes(number(r.Minuten)),r['Abschnitt/Umfang']]))+'<h3>Angaben aus der Datenbank</h3>'+table(['Merkmal','Wert','Datenstatus'],x.facts.map(r=>[r.Merkmal,(typeof r.Wert==='number'?num(r.Wert):r.Wert)+' '+r.Einheit,r.Datenstatus])):''}`;
+    ${liveMode?table(['Ziel','Dauer','Strecke'],x.routes.map(r=>[r.Ziel,minutes(number(r.Minuten)),r['Abschnitt/Umfang']]))+'<details class="raw-facts"><summary>Angaben aus der Datenbank</summary>'+table(['Merkmal','Wert','Datenstatus'],x.facts.map(r=>[r.Merkmal,(typeof r.Wert==='number'?num(r.Wert):r.Wert)+' '+r.Einheit,r.Datenstatus]))+'</details>':''}`;
   if(tab==='Quellen')b.innerHTML='<h2>Unterlagen</h2>'+visits.reports(o)+link(o.listing,'Inserat')+(o.photos?.length?'<p><button onclick="openGallery(obj().id)">Bilder ansehen ('+o.photos.length+')</button></p>':'')+x.docs.map(r=>'<p>'+(link(r.Drive_Link,r.Titel)||link(r.Original_Link,r.Titel)||esc(r.Titel))+'</p>').join('');
   if(tab==='Kosten'&&liveMode)b.innerHTML=`<h2>Kauf und laufende Kosten</h2>${buyingPower(o)}<p>Gesamtaufwand · ${money(total(o))}</p><p class="muted">Gesamt erst mit vollständigen Nebenkosten und Investitionen. Teilsummen und Monatsbeträge werden separat ausgewiesen.</p>${costRows(x.prices)}`;
   if(tab==='Risiken'&&liveMode)b.innerHTML='<h2>Risiken und Prüffragen</h2>'+ (x.risks.map(r=>`<div class="risk"><b>${esc(r.Thema)}</b> · ${esc(r.Ampel)} · ${esc(r.Status)}<p>${esc(r['Befund/Unsicherheit'])}</p>${esc(r['Nötige Prüfung'])}</div>`).join('')||'Keine erfasst. Prüfung offen.');
   if(tab==='Kosten'&&!liveMode)b.innerHTML=`<h2>Gesamtaufwand</h2><p>Kaufpreis · ${money(o.price)}</p><div class="fields">${[['fees','Erwerbsnebenkosten'],['renovation','Sofortige Investitionen']].map(([k,l])=>`<label class="field">${l} (€)<input type="number" min="0" value="${esc(o[k])}" onchange="setNum('${k}',this.value);render()"></label>`).join('')}</div><h3 style="margin-top:16px">Gesamt · ${money(total(o))}</h3><p class="muted">Gesamt erst bei vollständigen Angaben. Null nur bei bestätigten Nullkosten eintragen.</p>`;
 if(tab==='Risiken'&&!liveMode)b.innerHTML=`<h2>Offene Risiken</h2>${(o.risks||[]).map(r=>`<div class="risk">${esc(r)}</div>`).join('')||'<p class="muted">Keine erfasst. Prüfung offen.</p>'}<form onsubmit="addRisk(event)"><input name="risk" required placeholder="Risiko oder Prüffrage"><button>Hinzufügen</button></form>`;
-if(tab==='Besichtigung')b.innerHTML=visits.render(o);
+if(tab==='Kontakt & Termine')b.innerHTML=dossier.contact(o);
 if(tab==='Bewertungen')b.innerHTML=`<h2>Persönliche Bewertung</h2>${ratings.panel(true)}${profileTabs()}<div class="scoreSummary" id="scoreSummary">${scoreLabel()}</div>${cats.map((c,i)=>{let v=o.scores?.[person]?.[i];return `<div class="scoreline"><span>${c}</span><input aria-label="${esc(c)}" type="range" min="1" max="10" value="${esc(v??5)}" onclick="setScore(${i},this.value);this.nextElementSibling.textContent=this.value" oninput="setScore(${i},this.value);this.nextElementSibling.textContent=this.value"><span>${esc(v??'–')}</span><button aria-label="${esc(c)} zurücksetzen" onclick="clearScore(${i})">×</button></div>`}).join('')}<p class="muted">Tippen oder schieben zum Bewerten. Mit × entfernst du eine Wertung.</p><button class="rating-link" onclick="openRating()">Gewichtung für alle Immobilien →</button>`;
 if(tab==='Bewertungen')ratings.paint();
 }

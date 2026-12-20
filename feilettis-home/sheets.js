@@ -68,7 +68,9 @@
     'Index_ID','Indexwert','Bezugsmonat','Reihe','Quelle_ID','Titel','Original_Link','Drive_Link',
     'Punkt_ID','Typ','Prüfstatus','Beschreibung','Urheber','Risiko_ID','Thema','Ampel','Befund/Unsicherheit','Nötige Prüfung',
     'Route_ID','Ziel','Verkehrsmittel','Minuten','Abschnitt/Umfang','Bewertung_ID','Person','Kategorie','Wertung 1–10',
-    'Einstellung_ID','Gewichtsvorschlag %','Persönliches Gewicht %','Termin_ID','Uhrzeit','Terminstatus','Prüfpunkte','Bericht_Link','Quellentyp'
+    'Einstellung_ID','Gewichtsvorschlag %','Persönliches Gewicht %','Termin_ID','Uhrzeit','Terminstatus','Prüfpunkte','Bericht_Link','Quellentyp',
+    'Kontakt_ID','Kontaktname','Firma','Telefon','E-Mail','Verlauf_ID','Kanal','Richtung','Kurztext','Kontaktstatus','Nächster Schritt','Quelle_Link',
+    'Prüfung_ID','Modul','Prüfdatum','Einordnung','Kurzfazit','Prüfbericht_Link','Grundriss_ID','Ebene','Planstand','JPEG_1','JPEG_2','JPEG_3','JPEG_4'
   ]);
   function compact(tables){
     return tables.map(rows=>{
@@ -103,7 +105,7 @@
       try{localStorage.setItem(snapshotKey,JSON.stringify(snapshot))}
       catch{
         // A large gallery must never prevent access to the private data.
-        snapshot.tables=latest.tables.filter(t=>!t[0]?.includes('Bild_ID'));
+        snapshot.tables=latest.tables.filter(t=>!t[0]?.includes('Bild_ID')).map(t=>t[0]?.includes('Grundriss_ID')?t.map(r=>r.slice(0,6)):t);
         localStorage.setItem(snapshotKey,JSON.stringify(snapshot));
         latest.withoutImages=true;
       }
@@ -119,8 +121,8 @@
     $(onWelcome?'start-home':'start-slot').appendChild($('fast-option'));
     $('fast-option').hidden=!visible;
     $('remember-hint').textContent=keep.checked
-      ? 'Die letzte Ansicht mit Bildern ist nach dem Laden für jeden mit diesem Browserprofil sichtbar. Häkchen entfernen, um die lokale Kopie zu löschen.'
-      : 'Nur auf privaten Geräten. Die letzte Ansicht mit Bildern, Preisen, Bewertungen und Links bleibt ohne Anmeldung für alle mit diesem Browserprofil sichtbar.';
+      ? 'Die letzte Ansicht mit Plänen und Kontaktverlauf ist nach dem Laden für jeden mit diesem Browserprofil sichtbar. Häkchen entfernen, um die lokale Kopie zu löschen.'
+      : 'Nur auf privaten Geräten. Die letzte Ansicht mit Bildern, Plänen, Kontaktdaten, Verlauf, Preisen, Bewertungen und Links bleibt ohne Anmeldung für alle mit diesem Browserprofil sichtbar.';
   }
   function welcome(visible){
     $('welcome').hidden=!visible;
@@ -158,6 +160,7 @@
     data=mapped.result;prefs=mapped.newPrefs;names=mapped.names;
     ratings.bind(config,latest?.tables||[],mode);
     visits.bind(isDatabase()?config.sheet:'');
+    dossier.bind(isDatabase()?config:null,latest?.tables,saveView);
     $('sheets-refresh').hidden=!isDatabase();
     $('sheets-disconnect').hidden=!mode;
     $('open-table').hidden=!isDatabase();
@@ -246,6 +249,7 @@
       if(result.status!==200)throw Error('Google Sheets ist gerade nicht erreichbar.');
       if(result.until){expires=result.until;watchExpiry()}
       if(expires<=Date.now()){fallBack();return}
+      if($('event-form').open||$('floor-view').open){status();return}
       if(auto&&(draftChanges||$('gallery').open||$('sheets-config').open||document.activeElement?.matches('input:not([type=checkbox]),select,textarea'))){
         status();return;
       }
@@ -373,7 +377,7 @@
   };
 
   function onReturn(){
-    if(document.hidden||!isDatabase()||busy||$('sheets-config').open)return;
+    if($('event-form').open||$('floor-view').open||document.hidden||!isDatabase()||busy||$('sheets-config').open)return;
     if(expires<=Date.now()){fallBack();return}
     if(draftChanges){status();return}
     if(Date.now()-lastAttempt>=60000)refresh(true);

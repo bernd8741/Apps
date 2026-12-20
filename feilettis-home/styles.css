@@ -429,3 +429,68 @@ aside{min-width:0;position:sticky;top:85px}
 @media(max-width:760px){.brand img{width:33px}}
 @media(max-width:380px){.brand img{width:26px}.brand{font-size:16px}.visit-task{gap:9px;font-size:15px}}
 @media(max-width:345px){.brand{font-size:14px}.brand img{width:23px}}
+
+/* Property overview and contact record */
+.case-title,.case-actions,.plan-controls,.contact-actions,.review-box article>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.case-title,.review-box article>div{justify-content:space-between}
+.case-title h2,.contact-head p,.floor-section h2{margin:0}
+.case-title small,.review-box small,.contact-card small,.chronicle small,.floor-grid figcaption p,#floor-view small{color:var(--grey);font-size:13px}
+.review-box,.raw-facts{margin:18px 0}
+.review-box{border-block:1px solid var(--rule);padding:19px 0}
+.review-box article{margin-top:16px}
+.review-box article+article{border-top:1px solid #dfe6dc;padding-top:14px}
+.review-box article p,.floor-grid figcaption p,.chronicle p{margin:4px 0 6px;line-height:1.55}
+.review-box article span,.case-badge{background:var(--sage);border-radius:16px;padding:4px 10px;font-size:13px;font-weight:600}
+.review-box small a{margin-left:7px}
+.review-box h3{margin:18px 0 9px}
+.case-votes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.case-votes button{display:grid;gap:3px;text-align:left;background:#f3f5ef;overflow-wrap:anywhere;white-space:normal;padding:11px}
+.case-votes b{font-size:17px}
+.raw-facts summary,.chronicle summary{cursor:pointer;padding:12px 0;font-weight:600}
+.floor-section{margin:24px auto 0}
+.floor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr));gap:18px;margin-top:18px}
+.floor-grid figure{margin:0;min-width:0}
+.floor-grid button{display:block;width:100%;cursor:zoom-in;background:white;padding:10px;border-radius:10px}
+.floor-grid img{display:block;width:100%;object-fit:contain;height:clamp(340px,45vw,580px)}
+.floor-grid figcaption{padding:10px 0 0}
+#floor-view{width:min(94vw,1060px);padding:16px;background:var(--paper)}
+.plan-controls{margin:10px 0;font-size:14px}
+.plan-controls button{padding:8px 11px;font-size:14px}
+.plan-controls [aria-pressed=true]{color:white;background:var(--ink)}
+.drawing{overflow:auto;max-height:60dvh;overscroll-behavior:contain;background:white;margin:10px 0}
+.drawing img{display:block;width:100%;height:60dvh;object-fit:contain}
+.drawing.zoom img{width:auto;max-width:none;min-width:100%;height:120dvh;object-fit:contain}
+.case-wrap{max-width:820px;margin:auto}
+.contact-card{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:15px 0;background:#f2f5ef;padding:18px;border-radius:12px;overflow-wrap:anywhere}
+.contact-card strong{display:block;font-size:21px;font-weight:550;letter-spacing:-.03em}
+.contact-actions{display:grid;min-width:0;gap:3px}
+.contact-actions a{padding:5px 0;font-weight:550;text-underline-offset:4px}
+.contact-head .case-title{margin-bottom:10px}
+.case-actions{margin-top:15px}
+.chronicle,#appointment{border-top:1px solid var(--rule);margin-top:22px}
+.chronicle summary{font-size:17px;padding:18px 0}
+.chronicle ol{list-style:none;padding:0 0 0 9px;margin:0}
+.chronicle li{position:relative;padding:0 0 19px 20px;border-left:1px solid #bdcfc1}
+.chronicle li:last-child{padding-bottom:2px;border-color:transparent}
+.chronicle li:before{content:"";position:absolute;left:-6px;top:6px;border-radius:100%;width:11px;height:11px;background:#a2b9a2}
+.chronicle li:first-child:before{background:#1d4936}
+.chronicle li b{display:block;margin-top:3px}
+.chronicle li a{font-size:13px}
+#appointment{padding-top:22px}
+#appointment .visit-wrap{max-width:none}
+#event-form form,#event-form label{display:grid;gap:10px;min-width:0}
+#event-form label{gap:4px;font-size:14px;font-weight:550}
+#event-form :is(input,textarea,select){width:100%;max-width:100%;min-width:0;font:400 16px/1.35 system-ui}
+#event-form small{font-size:13px;color:var(--grey)}
+#event-form p{margin:0}
+.event-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:620px){
+ .case-title h2{font-size:22px}.review-box article>div{gap:6px}
+ .floor-grid img{height:min(114vw,500px)}
+ .floor-section .case-title{gap:3px;align-items:flex-start;flex-direction:column}
+ .contact-card{padding:13px;gap:8px}.case-actions button{flex:auto;font-size:14px;padding:10px}
+ .sections button{white-space:normal;line-height:1.15;min-width:0;padding:5px 3px}
+ #event-form{padding:15px}.plan-controls{gap:6px}.plan-controls button{padding:8px;font-size:13px}
+}
+
+.jump-plans{padding:9px 13px;background:var(--sage);border-color:transparent;font-size:14px}

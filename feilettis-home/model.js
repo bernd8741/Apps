@@ -89,7 +89,8 @@ function convert(tables){
       fees:number(euro(/^Erwerbsnebenkosten gesamt$/i)?.Betrag),renovation:number(euro(/^Sofortige Investitionen$/i)?.Betrag),
       scores:sc,checks:{},source:'Datenstand '+(r.Stand||'offen'),folder:r.Objektordner,listing:r.Inseratslink,
       risks:risks.map(x=>x.Thema),extra:{facts,prices,risks,routes,points,docs:group('Quelle_ID','Titel').filter(x=>x.Objekt_ID===id&&x.Titel),
-        visits:byId('Termin_ID')}};
+        visits:byId('Termin_ID'),contacts:group('Kontakt_ID','Kontaktname').filter(x=>x.Objekt_ID===id&&x.Kontaktname),
+        events:byId('Verlauf_ID'),reviews:byId('Prüfung_ID'),plans:byId('Grundriss_ID')}};
   });
   if(!result.length||new Set(result.map(o=>o.id)).size!==result.length)throw Error('Objekte fehlen oder IDs sind doppelt. Bitte die Feilettis-Home-Datenbank auswählen.');
   result.sort((a,b)=>Number(b.status==='Referenz')-Number(a.status==='Referenz'));

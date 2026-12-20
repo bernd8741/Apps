@@ -15,7 +15,7 @@ Nach dem ersten erfolgreichen Lesezugriff speichert die App Client-ID und Tabell
 
 ## Schnellstart auf privaten Geräten
 
-Der Schnellstart ist standardmäßig ausgeschaltet. Auf der Anmeldeseite oder in der verbundenen Ansicht kann man ihn aktivieren. Dann speichert die App die letzte erfolgreich geladene Ansicht mit Bildern, Preisen, Bewertungen und Links im lokalen Browserspeicher. Wer Zugriff auf dieses Browserprofil hat, kann sie ohne Anmeldung öffnen. Auch andere Skripte desselben Web-Ursprungs können auf diesen Speicher zugreifen. Kopien, die älter als 30 Tage sind, werden beim nächsten Einlesen verworfen. „Trennen“, „Verbindung vergessen“ und das Entfernen des Häkchens löschen die Kopie. Ein Abmelden bei Google löscht diese lokale Ansicht nicht.
+Der Schnellstart ist standardmäßig ausgeschaltet. Auf der Anmeldeseite oder in der verbundenen Ansicht kann man ihn aktivieren. Dann speichert die App die letzte erfolgreich geladene Ansicht mit Bildern, Plänen, Kontaktdaten, Verlauf, Preisen, Bewertungen und Links im lokalen Browserspeicher. Wer Zugriff auf dieses Browserprofil hat, kann sie ohne Anmeldung öffnen. Auch andere Skripte desselben Web-Ursprungs können auf diesen Speicher zugreifen. Kopien, die älter als 30 Tage sind, werden beim nächsten Einlesen verworfen. „Trennen“, „Verbindung vergessen“ und das Entfernen des Häkchens löschen die Kopie. Ein Abmelden bei Google löscht diese lokale Ansicht nicht.
 
 Der schnelle Einstieg zeigt das Abrufdatum. Eine noch laufende Sitzung kann die Tabelle frisch abrufen. Der Browser kann den Hintergrundprozess jederzeit beenden. Google-Zugriffstoken bleiben im Arbeitsspeicher. Einen dauerhaften Refresh-Token gibt es hier nicht. Bei beendetem Zugriff zum Abruf „Google verbinden“ wählen. Unter „Datenquelle“ kann man das Konto gezielt auswählen.
 
@@ -59,7 +59,7 @@ Vor dem Schreiben prüft die App die beiden Tabellenblätter, die eindeutige Zuo
 
 ## Besichtigungen
 
-„Besichtigung“ liest die Einträge der Immobilie anhand der Objekt_ID. Pro Termin im Blatt „Besichtigungen“ eine eindeutige Termin_ID verwenden. Die App bevorzugt den nächsten zu bearbeitenden Termin vor früheren Berichten. Pro Objekt erscheinen alle verknüpften Berichte auch unter „Quellen“.
+„Kontakt & Termine“ enthält die Besichtigung und liest die Einträge der Immobilie anhand der Objekt_ID. Pro Termin im Blatt „Besichtigungen“ eine eindeutige Termin_ID verwenden. Die App bevorzugt den nächsten zu bearbeitenden Termin vor früheren Berichten. Pro Objekt erscheinen alle verknüpften Berichte auch unter „Quellen“.
 
 - Vor dem Termin im Feld „Prüfpunkte“ (I) konkrete Aufgaben eintragen, eine pro Zeile. „Kurztitel · Aufgabe“ zeigt eine eigene Überschrift. Ohne eigene Liste leitet die App Vorschläge aus offenen Fragen, Minuspunkten, Flächen und Zimmern ab.
 - Nach dem Termin den HTTPS-Link zum fertigen Besichtigungsbericht in „Bericht_Link“ (J) hinterlegen und den Terminstatus aktualisieren. Die App erkennt außerdem Besichtigungsberichte und Besichtigungsprotokolle aus dem Blatt „Quellen“ anhand von Titel oder Quellentyp. Vorbereitungsunterlagen sind kein Abschlussbericht.
@@ -69,3 +69,13 @@ Vor dem Schreiben prüft die App die beiden Tabellenblätter, die eindeutige Zuo
 ## App-Symbol
 
 Das Vektorzeichen in fh.svg ist im Kopfbereich und als Favicon eingebunden. site.webmanifest, die PNG-Symbole und das Apple-Touch-Icon verwenden dieselbe Form. Die Startadresse enthält keine private Tabellen-ID.
+
+## Überblick, Grundrisse und Kontaktverlauf
+
+Die vier zusätzlichen Blätter werden über die Objekt_ID zugeordnet. Beim Einpflegen neuer Objekte und bei jeder abgeschlossenen Auswertung die zugehörigen Einträge in der privaten Tabelle ergänzen. Der Browser liest weder Postfächer noch die ChatGPT-Bibliothek aus.
+
+- „Kaufprüfung“ enthält pro Objekt und Modul eine Prüfung_ID, das Modul mit Nummer, Prüfdatum (JJJJ-MM-TT), Einordnung, Kurzfazit und Prüfbericht_Link. Die neueste Zeile je Modul erscheint im Überblick. Bei gleicher Datumsangabe gilt die letzte Zeile. Teilprüfungen einzeln kennzeichnen und den Link nur zum tatsächlich geprüften Bericht setzen. Originalberichte erfordern eine eigene Zugriffsberechtigung. Persönliche Bewertungen bleiben getrennt.
+- „Grundrisse“ enthält pro Ebene eine Grundriss_ID, Objekt_ID, Reihenfolge, Ebene, Planstand, Original_Link und vier ausgeblendete JPEG-Spalten. Nur Originalpläne der richtigen Einheit aus dem Exposé oder den Vertragsunterlagen verwenden. Als korrekt ausgerichtete JPEG-Vorschau ohne Metadaten exportieren und den Base64-Inhalt in bis zu vier Teile mit je maximal 46.000 Zeichen aufteilen. Bei fehlender Vorschau bleibt der Dokumentlink sichtbar.
+- „Kontakte“ enthält die Kontakt_ID, Objekt_ID, Kontaktname, Firma, Rolle, Telefon und E-Mail. Mehrere Kontakte pro Objekt sind möglich. Die optionale Kontaktkarte ist nur für die Tabellenansicht.
+- „Kontaktverlauf“ enthält je Vorgang eine Verlauf_ID, Objekt_ID, Datum (JJJJ-MM-TT), Uhrzeit (HH:MM), Kanal, Richtung, Kurztext, Kontaktstatus, Nächster Schritt, Quelle_Link und Kontakt_ID. Bei weitergeleiteten E-Mails den Zeitpunkt der ursprünglichen Nachricht nehmen. Keine vollständigen Mailtexte übernehmen. Die App fügt Besichtigungen aus dem Terminblatt hinzu.
+- „+ Eintrag“ benötigt einmalig pro Speichervorgang die Google-Schreibfreigabe. Die App prüft die Spalten und hängt nur einen Datensatz im gewählten Kontaktverlauf an. Die Freigabe umfasst alle zugänglichen Tabellen. Sie wird für diesen Vorgang getrennt vom Rating eingeholt. Keine Nachricht wird versendet. Der Kontaktstatus ändert weder Kaufentscheidung noch Besichtigungstermine.

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Feilettis Home">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Feilettis Home · Kaufprüfung</title><link rel="stylesheet" href="styles.css?v=9">
+<title>Feilettis Home · Kaufprüfung</title><link rel="stylesheet" href="styles.css?v=10">
 </head><body>
 <header><div class="brand"><img src="./fh.svg?v=9" alt="" width="44" height="36"> Feilettis Home</div><nav id="nav" aria-label="Hauptnavigation"></nav><div class="tools">
 <button id="sheets-connect">Google verbinden</button><button id="sheets-refresh" hidden>Aktualisieren</button>
@@ -21,6 +21,8 @@
 <button id="sheets-disconnect" hidden>Trennen</button></div></details></div></header>
 <section class="connection" aria-label="Datenverbindung"><div><span class="connection-dot"></span><span id="sheets-status" role="status" aria-live="polite">Vorschau mit Beispieldaten</span></div>
 </section>
+<dialog id="event-form" aria-label="Kontakteintrag"></dialog>
+<dialog id="floor-view" aria-label="Grundriss vergrößern"></dialog>
 <dialog id="gallery" aria-label="Bildergalerie"></dialog>
 <section id="welcome" hidden aria-labelledby="welcome-title">
   <div class="art" id="welcome-art"></div>
@@ -28,11 +30,11 @@
     <div class="eyebrow">Private Immobiliendatenbank</div>
     <h1 id="welcome-title">Unsere Immobiliensuche</h1>
     <p>Wähle das Google-Konto mit Zugriff auf eure <a id="welcome-table" target="_blank" rel="noopener noreferrer">Immobilientabelle ↗</a>.</p>
-    <p class="access-info">Google fragt nach Lesezugriff auf alle deine Tabellen. Die App liest nur die gewählte Tabelle. Persönliche Wertungen und Gewichte bleiben in diesem Browser. Für den optionalen Google-Abgleich ist eine separate Freigabe nötig.</p>
+    <p class="access-info">Google fragt nach Lesezugriff auf alle deine Tabellen. Die App liest nur die gewählte Tabelle. Persönliche Wertungen und Gewichte bleiben in diesem Browser. Für Einträge im Kontaktverlauf und den optionalen Google-Abgleich ist eine separate Freigabe nötig.</p>
     <div id="start-home">
       <div id="fast-option" hidden>
         <label class="check"><input type="checkbox" id="remember-view" aria-describedby="remember-hint">Schnellstart auf diesem Gerät</label>
-        <p id="remember-hint">Nur auf privaten Geräten. Die App speichert die letzte Ansicht mit Bildern, Preisen, Bewertungen und Links im Browser. Wer dieses Browserprofil nutzt, kann sie ohne Anmeldung öffnen.</p>
+        <p id="remember-hint">Nur auf privaten Geräten. Die App speichert die letzte Ansicht mit Bildern, Plänen, Kontaktdaten, Verlauf, Preisen, Bewertungen und Links im Browser. Wer dieses Browserprofil nutzt, kann sie ohne Anmeldung öffnen.</p>
       </div>
     </div>
     <div class="tabs"><button class="primary" id="welcome-connect">Google verbinden</button><button id="welcome-demo">Vorschau mit Beispieldaten</button></div>
@@ -56,7 +58,7 @@
 <div class="origin-row"><code id="origin-text">https://bernd8741.github.io</code><button type="button" id="copy-origin">Kopieren</button></div>
 <p>Nur die Client-ID oben einfügen. Behalte das Client-Secret für dich.</p></li>
 </ol></details>
-<p class="access-info">Die Google-Berechtigung umfasst alle Tabellen, die du lesen kannst. Die App fragt nur die eingetragene Tabelle ab. Nach erfolgreicher Anmeldung merkt sich dieser Browser die Auswahl. Bei aktiviertem Schnellstart bleibt die letzte Ansicht inklusive Bilder auf diesem Gerät verfügbar. „Trennen“ löscht diese Kopie. Eigene Wertungen, Gewichte und Häkchen bleiben lokal bis „Verbindung vergessen“. Der optionale Google-Abgleich erfordert eine eigene Schreibfreigabe. Google-Zugriffstoken bleiben im Arbeitsspeicher.</p>
+<p class="access-info">Die Google-Berechtigung umfasst alle Tabellen, die du lesen kannst. Die App fragt nur die eingetragene Tabelle ab. Nach erfolgreicher Anmeldung merkt sich dieser Browser die Auswahl. Bei aktiviertem Schnellstart bleibt die letzte Ansicht inklusive Bildern, Grundrissen und Kontaktverlauf auf diesem Gerät verfügbar. „Trennen“ löscht diese Kopie. Eigene Wertungen, Gewichte und Häkchen bleiben lokal bis „Verbindung vergessen“. Der optionale Google-Abgleich erfordert eine eigene Schreibfreigabe. Google-Zugriffstoken bleiben im Arbeitsspeicher.</p>
 <p id="config-error" class="error" role="alert"></p>
 <button class="primary" id="save-config">Google-Konto auswählen</button>
 <button type="button" id="forget-config" hidden>Verbindung vergessen</button>
@@ -66,6 +68,6 @@
 <div class="row"><a id="sheet-export" hidden target="_blank" rel="noopener noreferrer">Excel aus Google laden ↗</a><button id="pick-file">Excel auswählen</button></div>
 <input type="file" id="xlsx" accept=".xlsx" hidden>
 </dialog>
-<script src="model.js?v=7"></script><script src="workbook.js?v=3"></script>
-<script src="ratings.js?v=8"></script><script src="visits.js?v=9"></script><script src="app.js?v=9"></script><script src="session.js?v=7"></script><script src="sheets.js?v=9"></script>
+<script src="model.js?v=10"></script><script src="workbook.js?v=3"></script>
+<script src="ratings.js?v=8"></script><script src="visits.js?v=10"></script><script src="dossier.js?v=10"></script><script src="app.js?v=10"></script><script src="session.js?v=10"></script><script src="sheets.js?v=10"></script>
 </body></html>
