@@ -11,7 +11,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:#f2f6f8;color:#183748}header{background:#153b50;color:white;padding:16px 22px;display:flex;align-items:center;gap:12px}h1{font-size:23px;margin:0}header small{color:#d2e5ed}main{display:grid;grid-template-columns:340px minmax(0,1fr);min-height:90vh}aside,section{padding:18px}aside{background:white;border-right:1px solid #d5e0e5}button,input,select{font:inherit;padding:9px;border:1px solid #c9d9e1;border-radius:8px;color:inherit;background:white}button{cursor:pointer}button.active{background:#146b8b;color:white}input{width:100%;min-width:0}label{display:block;font-size:12px;font-weight:bold;margin:12px 0 5px}small,.muted{color:#607787;font-size:12px}header small{color:#d2e5ed}.row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.row input{flex:1}.area{display:block;width:100%;text-align:left;margin:10px 0;padding:13px}.area.selected{border:2px solid #16749a;background:#eef8fc}.metrics{display:flex;flex-wrap:wrap;gap:18px;margin:10px 0}.metrics b{display:block;font-size:21px}#map{height:clamp(340px,52vh,600px);border:1px solid #ccdce1;border-radius:12px;background:#dcebed;position:relative;overflow:hidden}#map > svg{width:100%;height:100%}.leaflet-control-attribution svg{width:12px!important;height:8px!important;display:inline-block;vertical-align:baseline}.panel{background:white;border-radius:12px;padding:17px;margin-top:12px;border:1px solid #dce5eb}h2{font-size:20px;margin:0 0 8px}a{color:#146b8b}#detail a{display:inline-block;background:#eaf4f8;border-radius:7px;padding:8px;text-decoration:none}.pin{white-space:nowrap;background:#526d7d;color:white;padding:5px 9px;border:2px solid white;border-radius:16px;width:max-content;box-shadow:0 1px 5px #0004}.notice{background:#fff5df;color:#815415;padding:10px;border-radius:8px;font-size:13px}.days{display:flex;gap:8px;overflow:auto}.days>div{min-width:125px;background:#f3f7fa;padding:10px;border-radius:8px;line-height:1.55}.mapline{margin:8px 0}.mapline select{max-width:100%}@media(max-width:760px){main{display:flex;flex-direction:column}aside,section{padding:12px}#rank{display:flex;gap:8px;overflow:auto}.area{min-width:175px;width:175px}#map{height:390px}}
 
-.weatherbox{margin-top:20px}.weather-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.weather-top h3{margin:0}.weathercards{display:grid;grid-template-columns:repeat(5,minmax(118px,1fr));gap:8px;overflow:auto;padding:5px 0}.weathercard{border:1px solid #d5e4eb;border-radius:12px;padding:12px;background:linear-gradient(180deg,#edf6fc,#fff);min-width:118px}.weathercard.today{border:2px solid #146b8b}.weathericon{font-size:35px;line-height:1.2;margin:8px 0}.weathercard .temp{font-weight:bold;font-size:21px;color:#234b63}.weathercard .low{font-size:14px;color:#607787}.wxdesc{font-size:12px;color:#456477;min-height:32px}.wxrow{display:flex;align-items:center;justify-content:space-between;font-size:12px;gap:4px;padding-top:7px}.wxrow strong{white-space:nowrap}.bartrack{height:6px;border-radius:8px;background:#dfeaf1;overflow:hidden;margin-top:3px}.barfill{height:100%;border-radius:8px;background:#70b7d9}.barfill.sun{background:#e5ad46}.barfill.new{background:#536fbd}.chartwrap{margin-top:12px;border:1px solid #dce5eb;border-radius:10px;padding:10px;overflow:hidden}.chartwrap svg{width:100%;height:auto;max-height:210px;display:block}.snowmetric{background:#eaf4fb;padding:8px 12px;border-radius:10px}.report-context{border-left:3px solid #91afc3;padding:8px 12px;background:#f4f8fa;margin:12px 0}.report-context p{margin:5px 0}.report-form{background:#f4f8fa;padding:12px;border-radius:10px;margin-top:12px}.report-form summary{cursor:pointer;font-weight:600}.report-form .fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.report-form .fields label{margin-top:8px}.report-form input{width:100%}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#456477;margin:8px 0}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}.wxmissing{padding:16px;background:#f4f8fa;border-radius:10px}.weather-scale{font-size:12px}.statusline{margin:6px 0}.rank-snow{margin-top:6px}.area strong{font-size:16px}#detail{min-width:0}section{min-width:0}@media(max-width:760px){.weathercards{grid-template-columns:repeat(5,135px)}.report-form .fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.weatherbox{margin-top:20px}.weather-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.weather-top h3{margin:0}.weathercards{display:grid;grid-template-columns:repeat(7,minmax(118px,1fr));gap:8px;overflow:auto;padding:5px 0}.weathercard{border:1px solid #d5e4eb;border-radius:12px;padding:12px;background:linear-gradient(180deg,#edf6fc,#fff);min-width:118px}.weathercard.today{border:2px solid #146b8b}.weathericon{font-size:35px;line-height:1.2;margin:8px 0}.weathercard .temp{font-weight:bold;font-size:21px;color:#234b63}.weathercard .low{font-size:14px;color:#607787}.wxdesc{font-size:12px;color:#456477;min-height:32px}.wxrow{display:flex;align-items:center;justify-content:space-between;font-size:12px;gap:4px;padding-top:7px}.wxrow strong{white-space:nowrap}.bartrack{height:6px;border-radius:8px;background:#dfeaf1;overflow:hidden;margin-top:3px}.barfill{height:100%;border-radius:8px;background:#70b7d9}.barfill.sun{background:#e5ad46}.barfill.new{background:#536fbd}.chartwrap{margin-top:12px;border:1px solid #dce5eb;border-radius:10px;padding:10px;overflow:hidden}.chartwrap svg{width:100%;height:auto;max-height:210px;display:block}.snowmetric{background:#eaf4fb;padding:8px 12px;border-radius:10px}.report-context{border-left:3px solid #91afc3;padding:8px 12px;background:#f4f8fa;margin:12px 0}.report-context p{margin:5px 0}.report-form{background:#f4f8fa;padding:12px;border-radius:10px;margin-top:12px}.report-form summary{cursor:pointer;font-weight:600}.report-form .fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.report-form .fields label{margin-top:8px}.report-form input{width:100%}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#456477;margin:8px 0}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}.wxmissing{padding:16px;background:#f4f8fa;border-radius:10px}.weather-scale{font-size:12px}.statusline{margin:6px 0}.rank-snow{margin-top:6px}.area strong{font-size:16px}#detail{min-width:0}section{min-width:0}@media(max-width:760px){.weathercards{grid-template-columns:repeat(5,135px)}.report-form .fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 #mapShell{position:relative;min-width:0}#mapShell.fullmap{position:fixed;inset:0;z-index:2000;background:#f2f6f8;display:flex;flex-direction:column;padding:10px;overflow:hidden}#mapShell.fullmap #map{height:auto;flex:1;min-height:0}#mapShell.fullmap #mapNote{display:none}#mapShell.fullmap .mapline{margin:0 0 8px}#mapShell.fullmap .legend{margin:5px 0}body.map-open{overflow:hidden}#fullMap{margin-left:auto;font-weight:600;white-space:nowrap}#mapShell .mapline h2{flex:1 1 130px}.map-dot{width:26px;height:26px;border:2px solid white;border-radius:50%;box-shadow:0 1px 5px #0005;display:flex;align-items:center;justify-content:center;color:white;font-size:12px;font-weight:700}.map-dot.selected{outline:2px solid #163b50;outline-offset:2px}.map-cluster{width:36px;height:36px;background:#1f607c;border:3px solid #e3f2f7;border-radius:50%;box-shadow:0 1px 5px #0004;color:white;font-size:15px;display:flex;align-items:center;justify-content:center;font-weight:700}.map-label{display:inline-block;background:rgba(255,255,255,.96);color:#183748;padding:3px 6px;border-radius:5px;box-shadow:0 1px 4px #0003;white-space:nowrap;font-size:12px;font-weight:600;margin-left:6px;max-width:180px;overflow:hidden;text-overflow:ellipsis}.map-marker{display:flex;align-items:center;position:absolute;left:0;top:0;width:max-content}.map-marker .map-dot{flex:none}.map-quick{min-width:170px}.map-quick h3{margin:0 0 7px;font-size:15px}.map-quick p{margin:4px 0!important}.map-quick a{display:inline-block;margin:7px 8px 0 0;font-weight:600}.leaflet-popup-content{margin:14px 18px}.leaflet-popup-content-wrapper{border-radius:11px}.leaflet-container a{color:#146b8b}#mapShell.fullmap .leaflet-popup-content{max-width:65vw}.rank-snow strong{font-size:12px!important}@media(max-width:600px){#mapShell.fullmap{padding:5px}#mapShell .mapline{gap:5px}#mapShell .mapline select,#fullMap{font-size:12px;padding:7px}#mapShell.fullmap .legend{font-size:10px}}
 .map-quick .quick-weather{display:flex;align-items:center;gap:12px;background:#edf5fa;border:1px solid #d5e5ee;border-radius:10px;padding:10px;margin:6px 0 10px;color:#183748}.quick-weather-icon{font-size:38px;line-height:1.15;flex-shrink:0}.quick-weather>div{display:flex;flex-direction:column;gap:3px;min-width:0}.quick-weather strong{font-size:14px}.quick-weather small{font-size:11px;color:#536d80}.quick-weather-temp{font-size:19px;font-weight:700;white-space:nowrap}.quick-weather.missing{background:#f2f4f6}.map-quick p{margin:5px 0}
@@ -27,7 +27,7 @@ main{display:flex;flex:1;min-height:0;min-width:0;position:relative;overflow:hid
 #sheetHandle{display:flex;align-items:center;justify-content:center;min-height:22px;border:0;background:#fff;border-radius:18px 18px 0 0;padding:0;touch-action:none;flex:none}#sheetHandle span{display:block;width:40px;height:4px;background:#acbec7;border-radius:4px}#sheetBar{display:flex;align-items:center;justify-content:space-between;padding:0 14px 5px;flex:none;gap:6px}#sheetBar strong{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sheetBar .row{flex-wrap:nowrap;gap:4px}#sheetBar button{padding:5px 9px;font-size:12px;border-radius:9px;min-height:30px}
 #sheetBody{overflow:auto;overscroll-behavior:contain;min-height:0;padding:0 14px 14px;flex:1}#sheetSummary{padding-bottom:8px}#sheetSummary .map-quick h3{display:none}#sheetSummary .summaryWeather{display:flex;align-items:center;gap:8px;justify-content:space-between}#sheetSummary .summaryWeather .quick-weather{flex:1;margin:0;padding:7px 10px}#sheetSummary .quick-weather-icon{font-size:29px}#sheetSummary .quick-weather-temp{font-size:16px}#sheetSummary .summaryStatus{font-size:11px;margin:5px 0;line-height:1.3}
 #detailTabs{display:flex;gap:5px;margin:8px 0;overflow:auto;position:sticky;top:0;background:white;z-index:3;padding:4px 0}#detailTabs button{flex:1;padding:7px;font-size:12px;white-space:nowrap}#detailTabs button.active{background:#153b50;color:white}#detail,#snowOnlinePanel{margin:0;padding:0;border:0;border-radius:0}#detailOverview h2{display:none}#detail .metrics{gap:12px}#detail .metrics b{font-size:18px}#detail .report-form{margin:8px 0}#detail .report-form .fields{grid-template-columns:repeat(2,minmax(0,1fr))}#snowOnlinePanel{margin-top:12px;border-top:1px solid #dce5eb;padding-top:12px}#sheet #snowOnlineEmbed{max-width:100%;overflow:auto}
-#rank{display:block;overflow:visible}#rank .area{width:100%;min-width:0;margin:6px 0;padding:10px;border-radius:10px}#rank .metrics{margin:5px 0;gap:15px}#rank .metrics b{font-size:18px}#rankPane .rankControls{display:flex;align-items:center;gap:8px;margin-bottom:8px}#rankPane .rankControls label{margin:0}#rankPane select{max-width:100%;flex:1;min-width:0}#settingsPane aside{padding:0;border:0;background:transparent}#settingsPane #bfPanel{margin:12px 0}#weatherPane .weatherbox{margin-top:10px}#weatherPane #weatherArea{width:100%;margin:5px 0}#weatherPane .weathercards{grid-template-columns:repeat(5,minmax(118px,1fr))}
+#rank{display:block;overflow:visible}#rank .area{width:100%;min-width:0;margin:6px 0;padding:10px;border-radius:10px}#rank .metrics{margin:5px 0;gap:15px}#rank .metrics b{font-size:18px}#rankPane .rankControls{display:flex;align-items:center;gap:8px;margin-bottom:8px}#rankPane .rankControls label{margin:0}#rankPane select{max-width:100%;flex:1;min-width:0}#settingsPane aside{padding:0;border:0;background:transparent}#settingsPane #bfPanel{margin:12px 0}#weatherPane .weatherbox{margin-top:10px}#weatherPane #weatherArea{width:100%;margin:5px 0}#weatherPane .weathercards{grid-template-columns:repeat(7,minmax(118px,1fr))}
 @media(min-width:850px){#sheet{left:auto;right:12px;bottom:12px;width:min(430px,46vw);border-radius:18px;max-height:calc(100% - 24px)}#sheet[data-snap="compact"]{max-height:240px}#sheet[data-snap="full"],#sheet[data-view="rank"],#sheet[data-view="weather"],#sheet[data-view="settings"]{height:calc(100% - 24px);max-height:calc(100% - 24px)}#appNav{padding-left:calc((100% - 600px)/2);padding-right:calc((100% - 600px)/2)}#mapShell .legend{max-width:55%}}
 @media(max-width:480px){header{padding:7px 10px;min-height:38px}header h1{font-size:17px}header small{font-size:10px}#topFilters{padding:5px 7px;gap:6px}#topFilters button,#topFilters select{font-size:12px;padding:5px 7px;min-height:32px}#topFilters label{font-size:10px}#sheetBody{padding:0 10px 12px}#sheetBar{padding-left:10px;padding-right:10px}#sheetBar strong{font-size:15px}#mapShell .mapline{top:6px;left:6px;right:6px}#mapShell .mapline select,#mapShell .mapline button{font-size:11px;min-height:32px;padding:5px 6px}#mapShell .mapline #homeBtn{font-size:15px}#weatherPane .weathercards{grid-template-columns:repeat(5,128px)}}
 @media(max-height:500px) and (orientation:landscape){#sheet{left:auto;right:6px;width:min(370px,48vw);border-radius:14px;max-height:100%}#sheet[data-snap="compact"]{max-height:100%}#sheet[data-snap="full"],#sheet[data-view="rank"],#sheet[data-view="weather"],#sheet[data-view="settings"]{height:100%;max-height:100%}#appNav button{min-height:35px;flex-direction:row}header{min-height:32px;padding:3px 10px}#topFilters{padding:3px 8px}}
@@ -205,9 +205,89 @@ header h1{display:flex;align-items:center;gap:7px;min-width:0}header .brand-icon
 #snowPanel.sunView #snowScale{border:1px solid #e6e8e8}
 @media(max-height:460px){#weatherModes{margin-bottom:3px}#snowPanel #weatherModes button{min-height:28px}}
 @media(max-width:355px){#snowPanel #weatherModes button{font-size:11px}}
-</style></head><body><header><h1><img class="brand-icon" src="./icons/berg-loipe-512.webp" width="30" height="30" alt="">Loipenradar</h1><small>29 Gebiete · v2.12 · Karten-App</small></header>
-<main><aside><label for="address">Startadresse</label><div class="row"><input id="address" placeholder="Adresse oder Ort" autocomplete="off"><button id="search">Suchen</button></div><p class="muted" id="originNote" role="status">Adresse nur lokal gespeichert; Suche sendet Text an OpenStreetMap Nominatim.</p><div id="results"></div><div class="row"><button id="geo" type="button">Aktuellen Standort verwenden</button><button id="pick">Startpunkt auf Karte wählen</button></div><div class="row" style="margin-top:16px"><button id="skating" class="active">Skating</button><button id="classic">Klassisch</button></div><label for="sort">Sortierung</label><select id="sort"><option value="km">Offene Kilometer (Gesamt)</option><option value="longest">Längste offene Strecke</option><option value="sun">Meiste Sonnenstunden</option><option value="time">Fahrzeit</option><option value="snow">Schneehöhe</option><option value="name">Name</option></select><label for="limit">Maximale Anfahrt</label><select id="limit"><option value="0">Alle</option><option value="60">60 Minuten</option><option value="90">90 Minuten</option><option value="120">120 Minuten</option></select><div id="rank"></div><p class="muted">Fehlende Angaben sind unbekannt, nicht null. Automatische Betreiberberichte und alternative Originalberichte.</p><button id="refresh">Alles aktualisieren</button><p class="muted" id="reportFeed" role="status">Loipenbericht wird geladen …</p><details id="coverage" class="report-form" hidden><summary id="coverageTitle"></summary><div id="coverageList"></div></details><p class="muted">Berichte gelten bis zu 48 Stunden ab Meldung. Bei geeigneten Quellen ohne Meldedatum zählt der Abruf der letzten 24 Stunden. Gelb kennzeichnet eine offene Meldung, die älter als 48 Stunden und höchstens sieben Tage alt ist. Grau bedeutet, dass der Status unklar ist.</p><details id="bfPanel" class="report-form" open><summary>Bergfex · privater Import</summary><p class="muted">Der Server prüft die Erreichbarkeit je Gebiet. Bergfex-Werte bleiben bei dir im Browser. Für die Hebalm versucht dein Browser nach erfolgreicher Quellenprüfung einen automatischen Abruf. Die Daten bleiben auf diesem Gerät.</p><div class="row"><button id="bfDirect" type="button">Lokalen Direktabruf versuchen</button><button id="bfOpen" type="button">Originalbericht öffnen</button></div><p id="bfProgress" class="muted" role="status">Bereit.</p><details><summary>Bericht aus Browser übernehmen</summary><p class="muted">Originalbericht öffnen, Berichtstext kopieren und unten beim Gebiet einfügen. Alternativ gespeicherte HTML-Berichte auswählen.</p><label for="bfFiles">Bergfex HTML-Berichte (mehrere möglich)</label><input id="bfFiles" type="file" multiple accept=".html,.htm,text/html"><div id="bfPreview"></div></details><div id="bfSummary" class="muted"></div></details><label for="import">Lokale Loipendaten (JSON)</label><input id="import" type="file" accept=".json,application/json"><p id="importNote" class="muted"></p></aside>
-<section><div id="mapShell"><div class="row mapline"><h2>Langlaufgebiete</h2><select id="layer" aria-label="Kartenebene"><option value="status">Loipenstatus</option><option value="snowpack">Schneehöhe</option><option value="snowfront">Schneefall ▶</option><option value="sunlight">Sonne ▶</option><option value="depth">Schneehöhe · Tag</option><option value="snowfall_sum">Neuschnee</option><option value="sunshine_duration">Sonne · Tag</option><option value="temperature_2m_max">Temperatur</option><option value="precipitation_sum">Niederschlag</option><option value="wind_speed_10m_max">Wind</option></select><select id="day" aria-label="Prognosetag"></select><button id="fullMap" type="button" aria-expanded="false">⛶ Vollbild</button></div><div id="map" aria-label="Karte der Langlaufgebiete"></div><p id="mapNote" class="muted">Kartenpositionen sind angenähert. Punktwerte und optional grober Wetterraster; keine flächendeckenden Messungen.</p><div id="legend" class="legend"></div><div class="row"><button id="gridBtn" type="button" disabled>Wetterfläche laden</button><small id="gridNote">Wetterwerte an Loipenorten; Flächenmodell optional.</small></div><div id="snowTools" hidden>
+
+/* Personal controls */
+#checks{display:flex;gap:8px;margin-left:auto}
+#topFilters #checks label{margin:0;cursor:pointer;display:flex;align-items:center;justify-content:flex-start;line-height:1.13;padding:6px 9px;min-height:38px;gap:7px;border-radius:9px;color:#425e6e}
+#checks input,#favList input{flex:none;accent-color:#116c70;padding:0;width:18px;height:18px;margin:0}
+#topFilters #checks label:has(:checked){background:#e2f3ef;color:#135a4a}
+#openWeek{color:#f7fdff;background:#ffffff13;border:1px solid #ffffff45;padding:5px 11px;font-size:13px;border-radius:20px;display:flex;align-items:center;gap:6px;font-weight:600;min-height:33px}
+header small{margin-left:auto}
+#sheetBar .row{flex:none}
+#sheetBar strong{overflow-wrap:anywhere}
+#sheetBar .favStar,.favStar{background:transparent;display:grid;place-items:center;fill:none;border:none;color:#577389;width:39px;height:39px;padding:0}
+#sheetBar .favStar[aria-pressed=true],.favStar[aria-pressed=true]{color:#a76b08;fill:#ffd06d}
+#rank .rankItem{position:relative}
+#rank .rankItem .favStar{position:absolute;top:2px;right:4px;z-index:1}
+#rank .rankItem .area>strong:first-child{display:block;padding-right:34px}
+#emptyFav{position:absolute;top:44%;left:50%;transform:translateX(-50%);z-index:640;background:white;border-radius:16px;box-shadow:0 6px 20px #1233;max-width:90%;width:max-content}
+#openFav,.modalHead,.placeRow,.placeUse,#favList label{display:flex;align-items:center;gap:10px}
+#openFav{width:100%;margin:4px 0 18px;font-weight:650;text-align:left;background:#e8f4f2;border:0;color:#155d5c;padding:14px;border-radius:13px}
+#favCount{margin-left:auto;color:inherit}
+#places{border:1px solid #d5e2e8;border-radius:12px;overflow:hidden;margin-bottom:6px}
+.placeRow+.placeRow,#favList label+label{border-top:1px solid #e4ecf1}
+.placeUse,.placeEdit,#cancelPlace,#removePlace{border:0;background:transparent;padding:10px;font-size:13px;color:#146572}
+.placeUse{flex:1;min-width:0;text-align:left;color:#183748}
+.placeUse>div{min-width:0}
+.placeUse small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.placeUse>span{display:grid;place-items:center;background:#edf3f7;font-size:15px;width:32px;height:32px;flex:none;border-radius:10px;font-weight:700}
+.placeUse[aria-pressed=true]>span,.modalHead button{background:#146b70;color:white}
+.placeRow:has([aria-pressed=true]){background:#f1faf8}
+#removePlace{color:#943934}
+#results button{width:100%;margin:5px 0;text-align:left}
+.modal{background:white;color:#183748;border:none;border-radius:20px;width:min(460px,94vw);max-width:94vw;max-height:88dvh;box-shadow:0 15px 48px #102e4652;padding:18px;overscroll-behavior:contain}
+.modal::backdrop{background:#0b283780;backdrop-filter:blur(3px)}
+.modalHead{justify-content:space-between;margin-bottom:14px}
+.modalHead h2{margin:0;font-size:19px;letter-spacing:-.4px}
+.modalHead button{border:0;font-size:14px;font-weight:600;padding:9px 13px;border-radius:11px}
+#favDialog[open]{display:flex;flex-direction:column}
+#favSearch{flex:none;background:#f4f8fa;font-size:16px}
+#favList{min-height:0;overflow:auto;overscroll-behavior:contain;margin:8px 0}
+#favList label:not([hidden]){margin:0;font-size:14px;padding:12px 3px;cursor:pointer;font-weight:600;min-height:46px}
+#favList label[hidden]{display:none}
+#favList small{margin-left:auto;font-weight:400}
+#chosenCount{font-variant-numeric:tabular-nums;font-weight:600;color:#146b70}
+#weekContent p{margin:0;font-size:15px;line-height:1.48}
+#snowBrief{color:white;background:linear-gradient(115deg,#113a52,#12676e);border-radius:14px;padding:15px}
+#weekDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:15px 0 9px}
+#weekDays button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;background:#f2f7fa;border:1px solid transparent;padding:8px 0;font-size:12px;gap:6px;font-variant-numeric:tabular-nums}
+#weekDays button:disabled{opacity:.55}
+#weekDays button:hover,#weekDays button.peak{border-color:#168185;background:#ebf9f7;color:#12545d}
+#weekDays i{background:#66aebb;border-radius:5px;width:10px}
+#weekDays .peak i{background:#146b70}
+#weekContent>small,.modal>small{display:block;line-height:1.4;margin-top:10px}
+@media(max-width:760px){
+ header small{display:none}
+ #topFilters{display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1.14fr) minmax(144px,1.52fr);gap:6px}
+ #topFilters label:has(select){display:grid;gap:3px;min-width:0}
+ #topFilters #checks{display:grid;gap:2px;width:100%}
+ #topFilters #checks label{font-size:11.5px;min-height:30px;gap:6px;padding:3px 5px}
+ #topFilters select{width:100%;min-width:0}
+}
+@media(max-width:359px){
+ #topFilters{grid-template-columns:1fr 1fr;gap:3px 5px}
+ #topFilters #checks{grid-column:span 2;display:flex;justify-content:space-between}
+ #topFilters #checks label{font-size:11px}
+ #openWeek{font-size:12px;padding:4px 8px}
+ .modal{padding:12px}
+ #sheetBar #sheetExpand{padding:0 7px}
+}
+</style></head><body><header><h1><img class="brand-icon" src="./icons/berg-loipe-512.webp" width="30" height="30" alt="">Loipenradar</h1><small>35 Gebiete · v2.13 · Karten-App</small><button id="openWeek" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" width="17" height="17" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-.3L7 6M17 18l-1-3.7 4-.3M4 14l4 .3L7 18M17 6l-1 3.7 4 .3"/></svg>Schneeausblick</button></header>
+<dialog id="favDialog" class="modal" aria-labelledby="favTitle">
+ <form method="dialog" class="modalHead"><h2 id="favTitle">Favoriten verwalten</h2><button autofocus>Fertig</button></form>
+ <input id="favSearch" aria-label="Gebiet oder Region suchen" type="search" placeholder="Gebiet oder Region suchen">
+ <div id="favList"></div><p id="favNone" hidden>Keine passenden Gebiete.</p>
+ <small id="chosenCount" role="status"></small>
+</dialog>
+<dialog id="week" class="modal" aria-labelledby="weekTitle">
+ <form method="dialog" class="modalHead"><h2 id="weekTitle">Neuschnee · 7 Tage</h2><button aria-label="Schließen">✕</button></form>
+ <div id="weekContent" aria-live="polite"></div><button id="weekRetry" hidden>Neu laden</button>
+ <small>Open-Meteo · Tageshöchstwerte an ausgewählten Orten in Österreich. Ab Tag 4 als Trend lesen.</small>
+</dialog>
+<main><aside><button id="openFav"><span>Favoriten verwalten</span><small id="favCount"></small> ›</button>
+<h3>Meine Startpunkte</h3><div id="places"></div><small>Beim Öffnen startest du von Zuhause. Gespeicherte Orte bleiben in diesem Browser.</small>
+<div class="row"><label for="address" id="addressLabel">Einmalige Startadresse</label><button id="cancelPlace" hidden>Abbrechen</button><button id="removePlace" hidden>Entfernen</button></div><div class="row"><input id="address" placeholder="Adresse oder Ort" autocomplete="off"><button id="search">Suchen</button></div><p class="muted" id="originNote" role="status">Die Suche sendet den Text an OpenStreetMap. Fahrzeiten werden über OSRM berechnet.</p><div id="results"></div><div class="row"><button id="geo" type="button">Aktuellen Standort verwenden</button><button id="pick">Startpunkt auf Karte wählen</button></div><div class="row" style="margin-top:16px"><button id="skating" class="active">Skating</button><button id="classic">Klassisch</button></div><label for="sort">Sortierung</label><select id="sort"><option value="km">Offene Kilometer (Gesamt)</option><option value="longest">Längste offene Strecke</option><option value="sun">Meiste Sonnenstunden</option><option value="time">Fahrzeit</option><option value="snow">Schneehöhe</option><option value="name">Name</option></select><label for="limit">Maximale Anfahrt</label><select id="limit"><option value="0">Alle</option><option value="60">60 Minuten</option><option value="90">90 Minuten</option><option value="120">120 Minuten</option></select><div id="rank"></div><p class="muted">Fehlende Angaben sind unbekannt, nicht null. Automatische Betreiberberichte und alternative Originalberichte.</p><button id="refresh">Alles aktualisieren</button><p class="muted" id="reportFeed" role="status">Loipenbericht wird geladen …</p><details id="coverage" class="report-form" hidden><summary id="coverageTitle"></summary><div id="coverageList"></div></details><p class="muted">Berichte gelten bis zu 48 Stunden ab Meldung. Bei geeigneten Quellen ohne Meldedatum zählt der Abruf der letzten 24 Stunden. Gelb kennzeichnet eine offene Meldung, die älter als 48 Stunden und höchstens sieben Tage alt ist. Grau bedeutet, dass der Status unklar ist.</p><details id="bfPanel" class="report-form" open><summary>Bergfex · privater Import</summary><p class="muted">Der Server prüft die Erreichbarkeit je Gebiet. Bergfex-Werte bleiben bei dir im Browser. Für die Hebalm versucht dein Browser nach erfolgreicher Quellenprüfung einen automatischen Abruf. Die Daten bleiben auf diesem Gerät.</p><div class="row"><button id="bfDirect" type="button">Lokalen Direktabruf versuchen</button><button id="bfOpen" type="button">Originalbericht öffnen</button></div><p id="bfProgress" class="muted" role="status">Bereit.</p><details><summary>Bericht aus Browser übernehmen</summary><p class="muted">Originalbericht öffnen, Berichtstext kopieren und unten beim Gebiet einfügen. Alternativ gespeicherte HTML-Berichte auswählen.</p><label for="bfFiles">Bergfex HTML-Berichte (mehrere möglich)</label><input id="bfFiles" type="file" multiple accept=".html,.htm,text/html"><div id="bfPreview"></div></details><div id="bfSummary" class="muted"></div></details><label for="import">Lokale Loipendaten (JSON)</label><input id="import" type="file" accept=".json,application/json"><p id="importNote" class="muted"></p></aside>
+<section><div id="mapShell"><button id="emptyFav" hidden>Favoriten auswählen</button><div class="row mapline"><h2>Langlaufgebiete</h2><select id="layer" aria-label="Kartenebene"><option value="status">Loipenstatus</option><option value="snowpack">Schneehöhe</option><option value="snowfront">Schneefall ▶</option><option value="sunlight">Sonne ▶</option><option value="depth">Schneehöhe · Tag</option><option value="snowfall_sum">Neuschnee</option><option value="sunshine_duration">Sonne · Tag</option><option value="temperature_2m_max">Temperatur</option><option value="precipitation_sum">Niederschlag</option><option value="wind_speed_10m_max">Wind</option></select><select id="day" aria-label="Prognosetag"></select><button id="fullMap" type="button" aria-expanded="false">⛶ Vollbild</button></div><div id="map" aria-label="Karte der Langlaufgebiete"></div><p id="mapNote" class="muted">Kartenpositionen sind angenähert. Punktwerte und optional grober Wetterraster; keine flächendeckenden Messungen.</p><div id="legend" class="legend"></div><div class="row"><button id="gridBtn" type="button" disabled>Wetterfläche laden</button><small id="gridNote">Wetterwerte an Loipenorten; Flächenmodell optional.</small></div><div id="snowTools" hidden>
  <button type="button" id="snowFit">Österreich</button>
  <label><input id="snowPins" type="checkbox"> Loipen</label>
 </div>
@@ -255,6 +335,19 @@ for(const [id,name,lat,lon,region='Gesäuse'] of regionalAreas){
  const op=region==='Murtal'?'https://www.langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/murtal':
   'https://www.steiermark.com/de/Gesaeuse/Region/Aktuelles/Winterinformation';
  areas.push({id,name,lat,lon,region,op});
+}
+// Keep the initial selection independent of future additions to the catalog.
+const originalIds=areas.map(a=>a.id);
+const tyrolAreas=[
+ ["tannheim","Tannheimer Tal",47.499,10.516,"Tannheim","tannheimer-tal"],
+ ["lechtal","Lechtal",47.27,10.34,"Elbigenalp","lechtal"],
+ ["paznaun","Paznaun · Ischgl / Galtür",46.969,10.188,"Galtür","paznaun-ischgl-galtuer"],
+ ["kaiserwinkl","Kaiserwinkl",47.67,12.405,"Kössen","kaiserwinkl"],
+ ["pillerseetal","PillerseeTal",47.477,12.549,"Hochfilzen","pillerseetal"],
+ ["osttirol","Osttirol",46.71,12.615,"Obertilliach","osttirol"]
+];
+for(const [id,name,lat,lon,reference,slug] of tyrolAreas){
+ areas.push({id,name,lat,lon,region:'Tirol',reference,op:'https://www.langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/'+slug});
 }
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),num=v=>typeof v==='number'&&Number.isFinite(v),fmt=(v,u)=>num(v)?Math.round(v*10)/10+' '+u:'—';
 const state={style:'all',selected:'joglland',origin:null,weather:{},routes:{},reports:{},localReports:{},picking:false};let map=null,markers=[],tiles=null,tileLoaded=false,mapError=false,quickPopup=null,gridLayer=null,gridCache=null,gridShown=false,gridBusy=false;
@@ -379,7 +472,7 @@ function snowPoints(){
 }
 function snowUrl(points){
  const q=new URLSearchParams({latitude:points.map(p=>p.lat).join(','),longitude:points.map(p=>p.lon).join(','),
-  hourly:'snowfall,snow_depth,sunshine_duration',timeformat:'unixtime',timezone:'GMT',forecast_days:6});
+  hourly:'snowfall,snow_depth,sunshine_duration',timeformat:'unixtime',timezone:'GMT',forecast_days:9});
  return 'https://api.open-meteo.com/v1/forecast?'+q;
 }
 async function snowLoad(){
@@ -497,7 +590,7 @@ function snowSync(){
   $('snowStamp').textContent='';$('snowPlayer').hidden=true;
   if(f.error){$('snowNote').textContent=f.error;return}
   if(!f.pending){
-   f.pending=snowLoad().then(data=>{f.dataset=data;put('weatherGridV2',data)}).catch(()=>{f.error='Wettermodell nicht erreichbar.'})
+   f.pending=snowLoad().then(data=>{f.dataset=data;put('weatherGridV3',data)}).catch(()=>{f.error='Wettermodell nicht erreichbar.'})
     .finally(()=>{f.pending=null;snowSync()});
   }
   return;
@@ -525,9 +618,9 @@ function zoomAustria(){
   {paddingTopLeft:[12,58],paddingBottomRight:[12,Math.min(194,map.getSize().y*.42)],animate:false});
 }
 function setupSnow(){
- const f=snowState,cache=get('weatherGridV2');
+ const f=snowState,cache=get('weatherGridV3');
  if(cache&&Date.now()>=cache.at&&Date.now()-cache.at<3600000&&cache.values?.length===snowGeo.nx*snowGeo.ny&&cache.times?.length)f.dataset=cache;
- try{localStorage.removeItem('loipenradar:snowGridV1')}catch{}
+ try{localStorage.removeItem('loipenradar:snowGridV1');localStorage.removeItem('loipenradar:weatherGridV2')}catch{}
  for(const button of $('weatherModes').querySelectorAll('button')){
   button.onclick=()=>{
    if($('layer').value===button.dataset.mode)return;
@@ -615,13 +708,13 @@ function bindManual(a){if(a.region||a.closedPermanent)return;$('parseReport').on
 function iconWeather(code){if(!num(code))return ['—','Unbekannt'];if(code===0)return ['☀️','Sonnig'];if(code<=2)return ['🌤️','Wolkig'];if(code===3)return ['☁️','Bedeckt'];if(code<=48)return ['🌫️','Nebel'];if((code>=71&&code<=77)||code===85||code===86)return ['🌨️','Schnee'];if(code>=95)return ['⛈️','Gewitter'];if(code===56||code===57||code===66||code===67)return ['🌧️','Gefrierender Regen'];return ['🌧️','Niederschlag']}
 function wxbar(value,max,cls=''){let pct=num(value)?Math.max(0,Math.min(100,value/Math.max(1,max)*100)):0;return '<div class="bartrack"><div class="barfill '+cls+'" style="width:'+pct+'%"></div></div>'}
 function chartHTML(a,dates){const n=dates.length;if(n<2)return '';const vals=dates.map((_,i)=>({high:wx(a,'temperature_2m_max',i),low:wx(a,'temperature_2m_min',i)})),valid=vals.flatMap(v=>[v.high,v.low]).filter(num);if(!valid.length)return '';const lo=Math.min(0,...valid)-2,hi=Math.max(0,...valid)+2,x=i=>45+i*530/(n-1),y=v=>22+(hi-v)*108/(hi-lo);let grid=[lo,0,hi].map(v=>'<line x1="45" x2="575" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#d7e3eb" '+(v===0?'stroke-dasharray="4 3"':'')+'/><text x="36" y="'+(y(v)+4)+'" font-size="10" text-anchor="end" fill="#607787">'+Math.round(v)+'°</text>').join('');let series=['high','low'].map((k,j)=>{let color=j?'#3385b4':'#dc8b37';let seg='';for(let i=1;i<n;i++)if(num(vals[i-1][k])&&num(vals[i][k]))seg+='<line x1="'+x(i-1)+'" y1="'+y(vals[i-1][k])+'" x2="'+x(i)+'" y2="'+y(vals[i][k])+'" stroke="'+color+'" stroke-width="2.5"/>';return seg+vals.map((v,i)=>num(v[k])?'<circle cx="'+x(i)+'" cy="'+y(v[k])+'" r="3.5" fill="'+color+'"/><text x="'+x(i)+'" y="'+(y(v[k])+(j?13:-9))+'" text-anchor="middle" fill="'+color+'" font-size="11">'+Math.round(v[k])+'°</text>':'').join('')}).join('');return '<div class="chartwrap"><strong>Temperaturtrend</strong><svg viewBox="0 0 620 158" role="img" aria-label="Temperaturverlauf mit Tagesminimum und Tagesmaximum">'+grid+series+dates.map((d,i)=>'<text x="'+x(i)+'" y="151" font-size="11" text-anchor="middle" fill="#607787">'+esc(d.slice(8)+'.'+d.slice(5,7)+'.')+'</text>').join('')+'</svg><small>🟠 Tagesmaximum · 🔵 Tagesminimum · gestrichelt: 0 °C</small></div>'}
-function weatherHTML(a){let w=state.weather[a.id],dates=w?.daily?.time;if(!Array.isArray(dates)||!dates.length)return '<div class="weatherbox"><h3>5-Tage-Wetter · '+esc(a.name)+'</h3><div class="wxmissing">'+esc(w?.error||'Wetter wird geladen …')+' <button id="weatherRetry" onclick="weather()">Neu laden</button></div></div>';let maxSnow=Math.max(1,...dates.map((_,i)=>wx(a,'depth',i)).filter(num)),maxNew=Math.max(1,...dates.map((_,i)=>wx(a,'snowfall_sum',i)).filter(num));return '<div class="weatherbox"><div class="weather-top"><h3>5-Tage-Wetter · '+esc(a.name)+'</h3><small>Open-Meteo · Modellprognose · '+esc(w.at?new Date(w.at).toLocaleString('de-AT'):'')+'</small></div><div class="weathercards">'+dates.map((d,i)=>{let [ico,desc]=iconWeather(wx(a,'weather_code',i)),snow=wx(a,'depth',i),newSnow=wx(a,'snowfall_sum',i),sun=wx(a,'sunshine_duration',i);let day=new Date(d+'T12:00:00').toLocaleDateString('de-AT',{weekday:'short',day:'2-digit',month:'2-digit'});return '<div class="weathercard '+(d===$('day').value?'today':'')+'"><strong>'+esc(i===todayWeatherIndex(a)?'Heute':day)+'</strong><div class="weathericon" aria-hidden="true">'+ico+'</div><div class="wxdesc">'+desc+'</div><div class="temp">'+fmt(wx(a,'temperature_2m_max',i),'°')+' <span class="low">'+fmt(wx(a,'temperature_2m_min',i),'°')+'</span></div><div class="wxrow"><span>❄ Schneedecke</span><strong>'+fmt(snow,'cm')+'</strong></div>'+wxbar(snow,maxSnow)+'<div class="wxrow"><span>Neuschnee</span><strong>'+fmt(newSnow,'cm')+'</strong></div>'+wxbar(newSnow,maxNew,'new')+'<div class="wxrow"><span>☀ Sonne</span><strong>'+fmt(sun,'h')+'</strong></div>'+wxbar(sun,9,'sun')+'<div class="wxrow"><span>💧 Niederschlag</span><strong>'+fmt(wx(a,'precipitation_sum',i),'mm')+'</strong></div><div class="wxrow"><span>Wind max.</span><strong>'+fmt(wx(a,'wind_speed_10m_max',i),'km/h')+'</strong></div></div>'}).join('')+'</div>'+chartHTML(a,dates)+'<p class="muted">Schneedecke: Tagesmaximum der modellierten natürlichen Schneehöhe. Neuschnee: Tagessumme. Balken zeigen relative Größen innerhalb der Prognose.</p></div>'}
+function weatherHTML(a){let w=state.weather[a.id],dates=w?.daily?.time;if(!Array.isArray(dates)||!dates.length)return '<div class="weatherbox"><h3>7-Tage-Wetter · '+esc(a.name)+'</h3><div class="wxmissing">'+esc(w?.error||'Wetter wird geladen …')+' <button id="weatherRetry" onclick="weather()">Neu laden</button></div></div>';let maxSnow=Math.max(1,...dates.map((_,i)=>wx(a,'depth',i)).filter(num)),maxNew=Math.max(1,...dates.map((_,i)=>wx(a,'snowfall_sum',i)).filter(num));return '<div class="weatherbox"><div class="weather-top"><h3>7-Tage-Wetter · '+esc(a.name)+'</h3><small>Open-Meteo · Modellprognose · '+esc(w.at?new Date(w.at).toLocaleString('de-AT'):'')+'</small></div><div class="weathercards">'+dates.map((d,i)=>{let [ico,desc]=iconWeather(wx(a,'weather_code',i)),snow=wx(a,'depth',i),newSnow=wx(a,'snowfall_sum',i),sun=wx(a,'sunshine_duration',i);let day=new Date(d+'T12:00:00').toLocaleDateString('de-AT',{weekday:'short',day:'2-digit',month:'2-digit'});return '<div class="weathercard '+(d===$('day').value?'today':'')+'"><strong>'+esc(i===todayWeatherIndex(a)?'Heute':day)+'</strong><div class="weathericon" aria-hidden="true">'+ico+'</div><div class="wxdesc">'+desc+'</div><div class="temp">'+fmt(wx(a,'temperature_2m_max',i),'°')+' <span class="low">'+fmt(wx(a,'temperature_2m_min',i),'°')+'</span></div><div class="wxrow"><span>❄ Schneedecke</span><strong>'+fmt(snow,'cm')+'</strong></div>'+wxbar(snow,maxSnow)+'<div class="wxrow"><span>Neuschnee</span><strong>'+fmt(newSnow,'cm')+'</strong></div>'+wxbar(newSnow,maxNew,'new')+'<div class="wxrow"><span>☀ Sonne</span><strong>'+fmt(sun,'h')+'</strong></div>'+wxbar(sun,9,'sun')+'<div class="wxrow"><span>💧 Niederschlag</span><strong>'+fmt(wx(a,'precipitation_sum',i),'mm')+'</strong></div><div class="wxrow"><span>Wind max.</span><strong>'+fmt(wx(a,'wind_speed_10m_max',i),'km/h')+'</strong></div></div>'}).join('')+'</div>'+chartHTML(a,dates)+'<p class="muted">Schneedecke: Tagesmaximum der modellierten natürlichen Schneehöhe. Neuschnee: Tagessumme. Balken zeigen relative Größen innerhalb der Prognose.</p></div>'}
 function updateLegend(){if(snowMode())return;let key=$('layer').value;if(key==='status'){$('legend').innerHTML=[['#247b58','Mind. eine Loipe offen'],['#ad4848','Geschlossen'],[statusColors.stale,'Zuletzt offen · 2–7 Tage'],['#777f85','Unbekannt']].map(([c,t])=>'<span><i class="dot" style="background:'+c+'"></i>'+t+'</span>').join('');return}const labels={depth:['< 5','5–19','20–49','≥ 50'],snowfall_sum:['< 1','1–4','5–14','≥ 15'],sunshine_duration:['< 1','1–3','4–6','≥ 7'],temperature_2m_max:['< −5','−5 bis < 0','0 bis < 5','≥ 5'],precipitation_sum:['< 1','1–4','5–14','≥ 15'],wind_speed_10m_max:['< 10','10–24','25–49','≥ 50']}[key];const colors=key==='temperature_2m_max'?['#3553a3','#55a1cd','#e5ad46','#d97542']:key==='sunshine_duration'?['#8495a3','#d5ba68','#ecb53b','#d98920']:['#c2d6e5','#77b3d5','#387eb0','#294d91'];$('legend').innerHTML=labels.map((t,i)=>'<span><i class="dot" style="background:'+colors[i]+'"></i>'+esc(t)+' '+units[key]+'</span>').join('')+'<span><i class="dot" style="background:#8596a1"></i>Unbekannt</span>'}
 
 
 function weatherShade(key,v){if(!num(v))return '#8596a1';const stops={depth:[5,20,50],snowfall_sum:[1,5,15],sunshine_duration:[1,4,7],temperature_2m_max:[-5,0,5],precipitation_sum:[1,5,15],wind_speed_10m_max:[10,25,50]}[key];if(!stops)return '#8596a1';let i=stops.filter(x=>v>=x).length;return (key==='temperature_2m_max'?['#3553a3','#55a1cd','#e5ad46','#d97542']:key==='sunshine_duration'?['#8495a3','#d5ba68','#ecb53b','#d98920']:['#c2d6e5','#77b3d5','#387eb0','#294d91'])[i]}
 function forecastRow(w){if(!Array.isArray(w?.daily?.time))throw Error('Missing forecast dates');const ht=w.hourly?.time||[],hs=w.hourly?.snow_depth||[];let depth=w.daily.time.map(t=>{let vals=ht.map((h,i)=>h.startsWith(t)?hs[i]:null).filter(num);return vals.length?Math.max(...vals):null});return {daily:w.daily,depth,at:Date.now()}}
-function forecastUrl(points){let q=new URLSearchParams({latitude:points.map(p=>p.lat).join(','),longitude:points.map(p=>p.lon).join(','),daily:'weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,sunshine_duration,precipitation_sum,wind_speed_10m_max',hourly:'snow_depth',timezone:'Europe/Vienna',forecast_days:5});return 'https://api.open-meteo.com/v1/forecast?'+q}
+function forecastUrl(points){let q=new URLSearchParams({latitude:points.map(p=>p.lat).join(','),longitude:points.map(p=>p.lon).join(','),daily:'weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,sunshine_duration,precipitation_sum,wind_speed_10m_max',hourly:'snow_depth',timezone:'Europe/Vienna',forecast_days:7});return 'https://api.open-meteo.com/v1/forecast?'+q}
 function gridValue(w,k,i){let v=k==='depth'?w?.depth?.[i]:w?.daily?.[k]?.[i];return !num(v)?null:k==='depth'?v*100:k==='sunshine_duration'?v/3600:v}
 function clearGrid(){if(gridLayer&&map)gridLayer.remove();gridLayer=null}
 function renderGrid(){clearGrid();if(snowMode())return;let key=$('layer').value;$('gridBtn').disabled=!map||key==='status'||gridBusy;$('gridBtn').textContent=gridShown?'Wetterfläche ausblenden':'Wetterfläche laden';if(!map||key==='status'||!gridShown||!gridCache)return;gridLayer=L.layerGroup().addTo(map);for(let cell of gridCache.cells){let v=gridValue(cell.w,key,selectedWeatherIndex(cell.w));if(!num(v))continue;L.rectangle(cell.bounds,{stroke:false,fill:true,fillColor:weatherShade(key,v),fillOpacity:.35,interactive:false}).addTo(gridLayer)}$('gridNote').textContent='Grobes 6 × 4 Modellraster im geladenen Kartenausschnitt (kein Radar, keine Messung).'}
@@ -882,6 +975,7 @@ function trailSummary(area, reportData) {
  return label;
 }
 function areaAdvice(area) {
+ if(area.reference)return '<p class="muted">Tirol · Wetter und Anfahrt für '+esc(area.reference)+'. Auswahl an Loipen. Den aktuellen Status findest du im <a target="_blank" rel="noopener" href="'+esc(area.op)+'">Regionalbericht</a>.</p>';
  if(area.region) return '<p class="muted">'+area.region+' · Die Fahrzeit gilt ungefähr bis zum Gebiet. Den Loipeneinstieg bitte im Regionalbericht prüfen.</p>';
  if(area.id==='thal' && mapStatus(area).kind==='unknown') return '<p class="muted"><a href="tel:+436648590331">Loipentelefon Thal · 0664 8590331</a><br>Nur bei Loipenbetrieb besetzt.</p>';
  if(area.id!=='hebalm') return '';
@@ -912,6 +1006,12 @@ const routePlans = {
 };
 // Show regional routes even when a bulletin supplies only a planned opening.
 const regionalPlans={
+ tannheim:["Rundloipe Schattwald","Rundloipe Vilsalpsee","Rundloipe Grän","Experten-Runde","Rundloipe Zöblen"].map(name=>[name,null]),
+ lechtal:["Elbigenalp - Grünauer Feldrunde","Steeg - Dickenau Runde","Holzgau Runde 2","Bach - Bacher Feldrunde"].map(name=>[name,null]),
+ paznaun:["Ischgl Loipe","Mathon Loipe","Wald Loipe","Galtür-Wirl-Loipe","Bielerhöhe Loipe"].map(name=>[name,null]),
+ kaiserwinkl:["Beschneite Loipe Kössen","Seeloipe Walchsee","Kaiserwinklloipe","Dorfloipe Walchsee"].map(name=>[name,null]),
+ pillerseetal:["Dominik Landertinger Loipe","Dandler Loipe mittel","Panorama Loipe (St. Ulrich am Pillersee)","Au Loipe (St. Ulrich am Pillersee)"].map(name=>[name,null]),
+ osttirol:["Obertilliach Schwalenrunde","Kals a. G.: Romantikloipe","Obertilliach: Aufwärmrunde","Lavant: Dolomitenrunde","Matrei i. O.: Moosrunde"].map(name=>[name,null]),
  hinterwildalpen:[["Hausloipe Hinterwildalpen", 2.5], ["Sonnseitenloipe Hinterwildalpen", 2.1], ["Panoramaloipe Hinterwildalpen", 2.1]],
  halladmont:[["2 km Runde", 2], ["5 km Runde", 5], ["8 km Runde", 8], ["Dorfloipe", null]],
  pyhrn:[["Langlaufloipe Pyhrn/Liezen", null]],
@@ -928,7 +1028,7 @@ const regionalPlans={
  gaal:[["Loipe Gaal-Hintertal", 14.7]],
  obdach:[["Loipe Obdach, Schilift Obdach", 10]]
 };
-for(const a of areas.filter(a=>a.region))routePlans[a.id]={url:a.op,routes:regionalPlans[a.id]};
+for(const a of areas.filter(a=>a.region&&regionalPlans[a.id]))routePlans[a.id]={url:a.op,routes:regionalPlans[a.id]};
 function trailKind(status){
  if(['offen','geöffnet'].includes(status))return 'open';
  if(['teilgeöffnet','teilweise geöffnet','teilweise offen'].includes(status))return 'partial';
@@ -1103,9 +1203,7 @@ function updateRankFilters(limit, count) {
  const filters = [];
  if (futureDay()) filters.push('Wetter für ' + forecastLabel());
  if (limit) filters.push('Anfahrt bis ' + limit + ' min');
- const minKm = Number($('minKm').value)||0;
- if (minKm) filters.push('Mind. ' + minKm + ' km offen');
- if ($('minKm').value==='open') filters.push('Nur offen');
+ if ($('onlyFavorites').checked) filters.push('Nur Favoriten');
  if ($('hideClosed').checked) filters.push('Geschlossene ausblenden');
  const summary = $('rankFilterSummary');
  summary.hidden = !filters.length;
@@ -1120,7 +1218,7 @@ function setForecastDays() {
  if (select.options[0]?.value === today) return false;
  const previous = select.selectedIndex > 0 ? select.value : today;
  select.replaceChildren();
- for (let offset=0; offset<5; offset++) {
+ for (let offset=0; offset<7; offset++) {
   const date = new Date(today + 'T12:00:00Z');
   date.setUTCDate(date.getUTCDate()+offset);
   const iso = date.toISOString().slice(0,10);
@@ -1188,11 +1286,20 @@ function render(){
  const oldRanks=rememberLists($('rank')),oldDetails=rememberLists($('detail'));
  updateCoverage();
  let order=$('sort').value,limit=+$('limit').value;let list=areas.filter(a=>visibleArea(a,limit));updateRankFilters(limit,list.length);
+ $('emptyFav').hidden=list.length>0||!$('onlyFavorites').checked||state.picking||appView!=='map'||snowMode();
+ $('emptyFav').textContent=favorites.size?'Keine Treffer · Favoriten verwalten':'Favoriten auswählen';
+ const options=areas.filter(a=>!$('onlyFavorites').checked||favorites.has(a.id));
+ if(options.length&&!options.some(a=>a.id===state.selected)){
+  if(appView==='map'&&sheetSnap!=='none')showView('map','none');
+  state.selected=options[0].id;
+ }
+ $('weatherArea').innerHTML=options.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('')||'<option>Keine Favoriten ausgewählt</option>';
+ $('weatherContent').hidden=!options.length;
  if (appView === 'map' && sheetSnap !== 'none' && !state.picking && !list.some(area => area.id === state.selected)) {
   showView('map','none');
  }
- list.sort((a,b)=>{if(!!a.closedPermanent!==!!b.closedPermanent)return Number(!!a.closedPermanent)-Number(!!b.closedPermanent);if(order==='sun')return (dayWeather(b,'sunshine_duration')??-1)-(dayWeather(a,'sunshine_duration')??-1);if(order==='name')return a.name.localeCompare(b.name);if(order==='time')return (state.routes[a.id]?.min??Infinity)-(state.routes[b.id]?.min??Infinity);let x=report(a),y=report(b);return order==='longest'?(y.longest??-1)-(x.longest??-1):order==='snow'?(snowForDay(b,y)??-1)-(snowForDay(a,x)??-1):Number(mapStatus(b).kind==='open')-Number(mapStatus(a).kind==='open')||Number(!!y.kmFresh)-Number(!!x.kmFresh)||Number(num(y.km))-Number(num(x.km))||Number(!!x.snapshot)-Number(!!y.snapshot)||(y.km??-1)-(x.km??-1)});$('rank').innerHTML=list.map(a=>{let r=report(a),mod=dayWeather(a,'depth');return '<div class="rankItem"><button class="area '+(a.id===state.selected?'selected':'')+'" data-id="'+a.id+'"><strong>'+a.name+'</strong><div class="metrics"><div><b>'+(r.kmLower?'≥ ':'')+fmt(r.km,'km')+'</b><small>Loipenkilometer · '+(r.kmFresh?'aktuell gemeldet':r.kmDate?'Stand '+r.kmDate.slice(0,10):'Datum unklar')+'</small></div><div><b>'+fmt(snowForDay(a,r),'cm')+'</b><small>'+(!futureDay()&&num(r.snow)?'Schnee gemeldet'+(r.snowLocation?' · '+r.snowLocation:''):num(mod)?'Schnee Modell':'Schnee unbekannt')+'</small></div></div>'+(num(r.combinedKm)?'<small>Gesamt (Technik nicht getrennt): '+fmt(r.combinedKm,'km')+'</small><br>':'')+(num(r.longest)?'<small>Längste gemeldete offene Strecke: '+fmt(r.longest,'km')+'</small><br>':'')+(order==='sun'?'<strong>Sonne · '+esc(forecastLabel())+' · '+fmt(dayWeather(a,'sunshine_duration'),'h')+'</strong><br>':'')+'<small>'+esc(trailSummary(a,r))+' · '+fmt(state.routes[a.id]?.min,'min')+'</small><div class="rank-snow"><small>❄ '+esc(forecastLabel())+' · Modell '+fmt(mod,'cm')+' · '+fmt(dayWeather(a,'temperature_2m_max'),'°C')+'</small></div></button>'+trailDisclosure(a,r,'ranking')+'</div>'}).join('')||(limit&&!state.origin?'<p>Wähle im Menü einen Startpunkt, um nach Fahrzeit zu filtern.</p>':'<p>Keine passenden Gebiete.'+(+$('minKm').value?' Für die Mindeststrecke zählen nur aktuell gemeldete offene Kilometer.':'')+(limit?' Gebiete ohne bekannte Fahrzeit sind ausgeblendet.':'')+'</p>');restoreLists($('rank'),oldRanks);$('rank').querySelectorAll('button.area').forEach(b=>b.onclick=()=>choose(b.dataset.id));let a=areas.find(a=>a.id===state.selected),r=report(a),route=state.routes[a.id];$('detail').innerHTML='<div id="detailOverview"><h2>'+a.name+'</h2>'+trailDisclosure(a,r)+areaAdvice(a)+overviewFacts(a,r,route)+'<div class="row">'+(bfUrl(a)?'<a href="'+esc(bfUrl(a))+'" target="_blank" rel="noopener">Loipenbericht</a>':'')+'<a href="'+a.op+'" target="_blank" rel="noopener">'+(a.region?'Loipenbericht · '+a.region:'Betreiber')+'</a>'+(a.cam?'<a href="'+a.cam+'" target="_blank" rel="noopener">Webcam</a>':'')+'<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+(a.driveLat??a.lat)+','+(a.driveLon??a.lon)+'&travelmode=driving">'+(a.region?'Zum Gebiet':'Navigation')+'</a></div>'+'</div><div id="detailTrails">'+(trailTable(a,r)||'<p class="muted">Für dieses Gebiet sind keine einzelnen Loipeneinträge verfügbar. Originalberichte findest du unter Quellen.</p>')+regionalInfo(a)+'</div><div id="detailSources">'+contextHTML(a)+(num(r.combinedKm)?'<p><strong>'+fmt(r.combinedKm,'km')+'</strong> geöffnet insgesamt (Techniken nicht getrennt'+(num(r.combinedTotal)?'; Netz: '+fmt(r.combinedTotal,'km'):'')+')</p>':'')+'<p>'+esc(r.status)+'</p>'+(num(r.openCount)?'<p><strong>'+r.openCount+(num(r.totalCount)?'/'+r.totalCount:'')+' Loipen</strong> gemeldet · '+esc(r.countSource==='bergfex'||r.countSource==='bergfex_snapshot'?'Bergfex':r.countSource==='regional_portal'?'Langlauf-Urlaub':r.countSource==='research'?'Zusatzrecherche':'Betreiber')+(r.countKind==='explicit_rows'?' · nachgewiesene präparierte Einträge':r.countKind==='listed_entries'?' · nur die im '+(r.countUrl?.includes('intermaps.com/skigebietsmanager')?'Tauplitz-':'')+'Bericht geführten Einträge; kein Rückschluss auf das gesamte Loipennetz':' · beide Techniken zusammen')+'</p>':'')+sourcePanel(a)+manualHTML(a)+'<p class="muted">Loipenstatus im Originalbericht prüfen. Modell-Schneehöhe enthält keinen zuverlässig erfassten Kunstschnee. Fahrzeit ohne Live-Verkehr.</p></div>';restoreLists($('detail'),oldDetails);$('weatherContent').innerHTML=weatherHTML(a);bindManual(a);updateLegend();draw();renderGrid();updateBfSummary();updateOfficialWidget(a);updateQuickPopup();syncAppUI(a)}
-function fallback(){$('mapShell').classList.add('map-fallback');const pos=a=>[35+(a.lon-10.7)*96,40+(47.65-a.lat)*300];$('map').innerHTML='<svg viewBox="0 0 640 360" role="group" aria-label="Schematische Ersatzkarte"><rect width="640" height="360" fill="#dcebed"/><path d="M0 65L160 20 300 110 470 20 640 95V0H0Z M0 310L130 240 290 300 500 220 640 260V360H0Z" fill="#c6dfd0"/><text x="15" y="23" font-size="12" fill="#345">Schematische Ersatzkarte · keine Straßenkarte</text>'+areas.filter(a=>visibleArea(a,+$('limit').value)).map(a=>{let [x,y]=pos(a);return '<g tabindex="0" role="button" data-id="'+a.id+'" style="cursor:pointer"><circle cx="'+x+'" cy="'+y+'" r="9" fill="'+color(a)+'"/><text x="'+(x+12)+'" y="'+(y+5)+'" font-size="13" fill="#183748">'+esc(label(a))+'</text></g>'}).join('')+(state.origin?'<g transform="translate('+pos(state.origin).join(' ')+')"><circle r="12" fill="#2865a3" stroke="white" stroke-width="2"/><path d="M-7 0L0 -7 7 0M-5 -2V7H5V-2" stroke="white" stroke-width="1.7" fill="none"/></g>':'')+'</svg>';$('map').querySelectorAll('[data-id]').forEach(g=>{g.onclick=()=>choose(g.dataset.id);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(g.dataset.id)}}});$('mapNote').textContent='Ersatzkarte: Online-Karte konnte nicht geladen werden. Adresssuche und Liste bleiben nutzbar.'}
+ list.sort((a,b)=>{if(!!a.closedPermanent!==!!b.closedPermanent)return Number(!!a.closedPermanent)-Number(!!b.closedPermanent);if(order==='sun')return (dayWeather(b,'sunshine_duration')??-1)-(dayWeather(a,'sunshine_duration')??-1);if(order==='name')return a.name.localeCompare(b.name);if(order==='time')return (state.routes[a.id]?.min??Infinity)-(state.routes[b.id]?.min??Infinity);let x=report(a),y=report(b);return order==='longest'?(y.longest??-1)-(x.longest??-1):order==='snow'?(snowForDay(b,y)??-1)-(snowForDay(a,x)??-1):Number(mapStatus(b).kind==='open')-Number(mapStatus(a).kind==='open')||Number(!!y.kmFresh)-Number(!!x.kmFresh)||Number(num(y.km))-Number(num(x.km))||Number(!!x.snapshot)-Number(!!y.snapshot)||(y.km??-1)-(x.km??-1)});$('rank').innerHTML=list.map(a=>{let r=report(a),mod=dayWeather(a,'depth');return '<div class="rankItem">'+rankStar(a)+'<button class="area '+(a.id===state.selected?'selected':'')+'" data-id="'+a.id+'"><strong>'+a.name+'</strong><div class="metrics"><div><b>'+(r.kmLower?'≥ ':'')+fmt(r.km,'km')+'</b><small>Loipenkilometer · '+(r.kmFresh?'aktuell gemeldet':r.kmDate?'Stand '+r.kmDate.slice(0,10):'Datum unklar')+'</small></div><div><b>'+fmt(snowForDay(a,r),'cm')+'</b><small>'+(!futureDay()&&num(r.snow)?'Schnee gemeldet'+(r.snowLocation?' · '+r.snowLocation:''):num(mod)?'Schnee Modell':'Schnee unbekannt')+'</small></div></div>'+(num(r.combinedKm)?'<small>Gesamt (Technik nicht getrennt): '+fmt(r.combinedKm,'km')+'</small><br>':'')+(num(r.longest)?'<small>Längste gemeldete offene Strecke: '+fmt(r.longest,'km')+'</small><br>':'')+(order==='sun'?'<strong>Sonne · '+esc(forecastLabel())+' · '+fmt(dayWeather(a,'sunshine_duration'),'h')+'</strong><br>':'')+'<small>'+esc(trailSummary(a,r))+' · '+fmt(state.routes[a.id]?.min,'min')+'</small><div class="rank-snow"><small>❄ '+esc(forecastLabel())+' · Modell '+fmt(mod,'cm')+' · '+fmt(dayWeather(a,'temperature_2m_max'),'°C')+'</small></div></button>'+trailDisclosure(a,r,'ranking')+'</div>'}).join('')||(limit&&!state.origin?'<p>Wähle im Menü einen Startpunkt, um nach Fahrzeit zu filtern.</p>':'<p>Keine passenden Gebiete.'+(limit?' Gebiete ohne bekannte Fahrzeit sind ausgeblendet.':'')+'</p>');restoreLists($('rank'),oldRanks);$('rank').querySelectorAll('button.area').forEach(b=>b.onclick=()=>choose(b.dataset.id));let a=areas.find(a=>a.id===state.selected),r=report(a),route=state.routes[a.id];$('detail').innerHTML='<div id="detailOverview"><h2>'+a.name+'</h2>'+trailDisclosure(a,r)+areaAdvice(a)+overviewFacts(a,r,route)+'<div class="row">'+(bfUrl(a)?'<a href="'+esc(bfUrl(a))+'" target="_blank" rel="noopener">Loipenbericht</a>':'')+'<a href="'+a.op+'" target="_blank" rel="noopener">'+(a.region?'Loipenbericht · '+a.region:'Betreiber')+'</a>'+(a.cam?'<a href="'+a.cam+'" target="_blank" rel="noopener">Webcam</a>':'')+'<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+(a.driveLat??a.lat)+','+(a.driveLon??a.lon)+'&travelmode=driving">'+(a.region?'Zum Gebiet':'Navigation')+'</a></div>'+'</div><div id="detailTrails">'+(trailTable(a,r)||'<p class="muted">Für dieses Gebiet sind keine einzelnen Loipeneinträge verfügbar. Originalberichte findest du unter Quellen.</p>')+regionalInfo(a)+'</div><div id="detailSources">'+contextHTML(a)+(num(r.combinedKm)?'<p><strong>'+fmt(r.combinedKm,'km')+'</strong> geöffnet insgesamt (Techniken nicht getrennt'+(num(r.combinedTotal)?'; Netz: '+fmt(r.combinedTotal,'km'):'')+')</p>':'')+'<p>'+esc(r.status)+'</p>'+(num(r.openCount)?'<p><strong>'+r.openCount+(num(r.totalCount)?'/'+r.totalCount:'')+' Loipen</strong> gemeldet · '+esc(r.countSource==='bergfex'||r.countSource==='bergfex_snapshot'?'Bergfex':r.countSource==='regional_portal'?'Langlauf-Urlaub':r.countSource==='research'?'Zusatzrecherche':'Betreiber')+(r.countKind==='explicit_rows'?' · nachgewiesene präparierte Einträge':r.countKind==='listed_entries'?' · nur die im '+(r.countUrl?.includes('intermaps.com/skigebietsmanager')?'Tauplitz-':'')+'Bericht geführten Einträge; kein Rückschluss auf das gesamte Loipennetz':' · beide Techniken zusammen')+'</p>':'')+sourcePanel(a)+manualHTML(a)+'<p class="muted">Loipenstatus im Originalbericht prüfen. Modell-Schneehöhe enthält keinen zuverlässig erfassten Kunstschnee. Fahrzeit ohne Live-Verkehr.</p></div>';restoreLists($('detail'),oldDetails);$('weatherContent').innerHTML=weatherHTML(a);bindManual(a);updateLegend();draw();renderGrid();updateBfSummary();updateOfficialWidget(a);updateQuickPopup();syncAppUI(a)}
+function fallback(){$('mapShell').classList.add('map-fallback');const pos=a=>[35+(a.lon-10.1)*90,44+(47.68-a.lat)*276];$('map').innerHTML='<svg viewBox="0 0 640 360" role="group" aria-label="Schematische Ersatzkarte"><rect width="640" height="360" fill="#dcebed"/><path d="M0 65L160 20 300 110 470 20 640 95V0H0Z M0 310L130 240 290 300 500 220 640 260V360H0Z" fill="#c6dfd0"/><text x="15" y="23" font-size="12" fill="#345">Schematische Ersatzkarte · keine Straßenkarte</text>'+areas.filter(a=>visibleArea(a,+$('limit').value)).map(a=>{let [x,y]=pos(a);return '<g tabindex="0" role="button" data-id="'+a.id+'" style="cursor:pointer"><circle cx="'+x+'" cy="'+y+'" r="9" fill="'+color(a)+'"/><text x="'+(x+12)+'" y="'+(y+5)+'" font-size="13" fill="#183748">'+esc(label(a))+'</text></g>'}).join('')+(state.origin?'<g transform="translate('+pos(state.origin).join(' ')+')"><circle r="12" fill="#2865a3" stroke="white" stroke-width="2"/><path d="M-7 0L0 -7 7 0M-5 -2V7H5V-2" stroke="white" stroke-width="1.7" fill="none"/></g>':'')+'</svg>';$('map').querySelectorAll('[data-id]').forEach(g=>{g.onclick=()=>choose(g.dataset.id);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(g.dataset.id)}}});$('mapNote').textContent='Ersatzkarte: Online-Karte konnte nicht geladen werden. Adresssuche und Liste bleiben nutzbar.'}
 function fullMap(on){if(on)showView('map','none');else showView('map','compact')}
 function markerGroups(items,project,radius=62){const groups=[];for(const a of items){const p=project(a);let g=groups.find(g=>Math.hypot(p.x-g.x,p.y-g.y)<=radius);if(!g){groups.push({items:[a],x:p.x,y:p.y});continue}g.items.push(a);g.x+=(p.x-g.x)/g.items.length;g.y+=(p.y-g.y)/g.items.length}return groups}
 function todayWeatherIndex(a,now=new Date()){
@@ -1225,10 +1332,10 @@ function updateQuickPopup(){
 function quickInfo(a){const r=report(a),route=state.routes[a.id];return '<div class="map-quick"><h3>'+esc(a.name)+'</h3>'+quickWeather(a)+'<p><strong style="color:'+statusColors[mapStatus(a).kind]+'">'+esc(mapStatus(a).label)+'</strong></p><p>'+esc(r.status)+'</p><p>'+'Offene Loipenkilometer'+': '+(r.kmLower?'≥ ':'')+fmt(r.km,'km')+'</p>'+(!r.source&&r.scoped?.length?'<p>'+r.scoped.map(s=>esc(s.scope)+': '+esc(({open:'offen',closed:'geschlossen',partial:'teilweise geöffnet'})[s.status])).join('<br>')+'</p>':'')+(num(r.longest)?'<p>Längste offene Strecke: '+fmt(r.longest,'km')+'</p>':'')+(num(r.combinedKm)?'<p>Gesamt: '+fmt(r.combinedKm,'km')+' (Technik nicht getrennt)</p>':'')+'<p>Offene Loipen: '+(num(r.openCount)?r.openCount+(num(r.totalCount)?'/'+r.totalCount:''):'unbekannt')+'</p><p>Schnee gemeldet: '+fmt(r.snow,'cm')+'</p><p>Schnee Modell: '+fmt(dayWeather(a,'depth'),'cm')+'</p><p>Fahrzeit: '+fmt(route?.min,'min')+'</p><a href="'+esc(bfUrl(a)||a.op)+'" target="_blank" rel="noopener">Loipenbericht ↗</a>'+(a.cam?'<a href="'+esc(a.cam)+'" target="_blank" rel="noopener">Webcam ↗</a>':'')+'<br><a href="#detail" data-show-detail>Alle Details</a></div>'}
 function openQuick(a){if(quickPopup&&map)map.closePopup(quickPopup);if(state.selected!==a.id){state.selected=a.id;render()}detailTab='overview';showView('map','compact')}
 function draw(){if(!map){fallback();return}$('mapShell').classList.remove('map-fallback');markers.forEach(m=>m.remove());markers=[];const z=map.getZoom(),limit=+$('limit').value,visible=areas.filter(a=>visibleArea(a,limit));const groups=z<14?markerGroups(visible,a=>map.latLngToLayerPoint([a.lat,a.lon]),z<9?68:48):visible.map(a=>({items:[a]}));const labelBoxes=[];groups.sort((a,b)=>Number(b.items.some(x=>x.id===state.selected))-Number(a.items.some(x=>x.id===state.selected)));for(const g of groups){const a=g.items[0];if(g.items.length>1){let lat=g.items.reduce((s,x)=>s+x.lat,0)/g.items.length,lon=g.items.reduce((s,x)=>s+x.lon,0)/g.items.length;let m=L.marker([lat,lon],{icon:L.divIcon({className:'',html:'<div class="map-cluster" aria-label="'+g.items.length+' Gebiete">'+g.items.length+'</div>',iconSize:[36,36],iconAnchor:[18,18]}),title:g.items.length+' Gebiete – zum Vergrößern klicken'}).addTo(map);m.on('click',()=>{if(state.picking)return;const b=L.latLngBounds(g.items.map(x=>[x.lat,x.lon]));map.fitBounds(b,{padding:[55,55],maxZoom:Math.min(14,z+3)});if(map.getZoom()<=z)map.setZoom(Math.min(14,z+1))});markers.push(m);continue}const p=map.latLngToLayerPoint([a.lat,a.lon]),box={x:p.x+18,y:p.y-10,w:Math.min(180,label(a).length*7+12),h:24},showName=z>=10&&!labelBoxes.some(b=>box.x<b.x+b.w&&b.x<box.x+box.w&&box.y<b.y+b.h&&b.y<box.y+box.h);if(showName)labelBoxes.push(box);const labelText=showName?'<span class="map-label">'+esc(label(a))+'</span>':'';const html='<div class="map-marker"><div class="map-dot '+(a.id===state.selected?'selected':'')+'" style="background:'+color(a)+'">'+(a.closedPermanent?'×':'❄')+'</div>'+labelText+'</div>';let m=L.marker([a.lat,a.lon],{icon:L.divIcon({className:'',html,iconSize:[26,26],iconAnchor:[13,13]}),title:a.name+' – '+mapStatus(a).label,riseOnHover:true}).addTo(map);m.on('click',()=>{if(state.picking){state.picking=false;setOrigin(a.lat,a.lon,a.name);return}state.selected=a.id;render();openQuick(a)});markers.push(m)}if(state.origin){const home=L.marker([state.origin.lat,state.origin.lon],{icon:L.divIcon({className:'',html:homeIcon,iconSize:[34,34],iconAnchor:[17,17]}),title:'Gespeicherter Startpunkt',zIndexOffset:1000}).addTo(map);home.bindTooltip('Startpunkt');home.on('click',()=>goHome());markers.push(home)}}
-function initMap(){try{if(!window.L)throw Error('Leaflet fehlt');$('map').innerHTML='';map=L.map('map',{fadeAnimation:false}).setView([47.22,15.38],9);tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);tiles.on('tileload',()=>{tileLoaded=true});tiles.on('tileerror',()=>{mapError=true});map.fitBounds(areas.map(a=>[a.lat,a.lon]),{padding:[35,35]});map.on('zoomend moveend',()=>draw());map.on('click',e=>{if(!state.picking&&snowMode()){snowInspect(e.latlng);return}if(state.picking){state.picking=false;setOrigin(e.latlng.lat,e.latlng.lng,'Startpunkt auf Karte')}});setTimeout(()=>{if(map){map.invalidateSize();if(!tileLoaded&&mapError){map.remove();map=null;fallback();snowSync()}}},4500);window.addEventListener('resize',()=>map?.invalidateSize())}catch{if(map)map.remove();map=null;fallback();snowSync()}}
+function initMap(){try{if(!window.L)throw Error('Leaflet fehlt');$('map').innerHTML='';map=L.map('map',{fadeAnimation:false}).setView([47.22,15.38],9);tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);tiles.on('tileload',()=>{tileLoaded=true});tiles.on('tileerror',()=>{mapError=true});fitCatalog();map.on('zoomend moveend',()=>draw());map.on('click',e=>{if(!state.picking&&snowMode()){snowInspect(e.latlng);return}if(state.picking){state.picking=false;setOrigin(e.latlng.lat,e.latlng.lng,'Startpunkt auf Karte')}});setTimeout(()=>{if(map){map.invalidateSize();if(!tileLoaded&&mapError){map.remove();map=null;fallback();snowSync()}}},4500);window.addEventListener('resize',()=>map?.invalidateSize())}catch{if(map)map.remove();map=null;fallback();snowSync()}}
 async function json(url){let r=await fetch(url,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
-async function weather(force=false){const todo=[];for(let a of areas){let c=get('weather:'+a.id);if(!state.weather[a.id]&&c&&Date.now()-c.at<21600000)state.weather[a.id]=c;if(force||todayWeatherIndex(a)!==0||Date.now()-state.weather[a.id].at>1800000)todo.push(a)}render();if(!todo.length)return;try{const data=await json(forecastUrl(todo)),rows=Array.isArray(data)?data:[data];if(rows.length!==todo.length)throw Error('Forecast response size');todo.forEach((a,i)=>{try{state.weather[a.id]=forecastRow(rows[i]);put('weather:'+a.id,state.weather[a.id])}catch{if(!state.weather[a.id]?.daily)state.weather[a.id]={error:'Keine Wetterdaten für diesen Ort.'}}})}catch{for(let a of todo)if(!state.weather[a.id]?.daily)state.weather[a.id]={error:'Wetterdienst nicht erreichbar. Bitte erneut versuchen.'}}render()}
-async function routes(force=false){if(!state.origin)return;let o=state.origin,key='routes:v11:'+o.lat+','+o.lon,c=get(key);if(!force&&c&&Date.now()-c.at<604800000){state.routes=c.data;render();return}try{let coords=[[o.lon,o.lat],...areas.map(a=>[a.driveLon??a.lon,a.driveLat??a.lat])].map(p=>p.join(',')).join(';'),r=await json('https://router.project-osrm.org/table/v1/driving/'+coords+'?sources=0&destinations='+areas.map((a,i)=>i+1).join(';')+'&annotations=duration,distance');if(state.origin!==o)return;if(r.code!=='Ok')throw Error();state.routes=Object.fromEntries(areas.map((a,i)=>[a.id,{min:num(r.durations?.[0]?.[i])?Math.round(r.durations[0][i]/60):null,km:num(r.distances?.[0]?.[i])?Math.round(r.distances[0][i]/100)/10:null}]));put(key,{at:Date.now(),data:state.routes});$('originNote').textContent='Startpunkt gespeichert. Fahrzeiten geschätzt, ohne Verkehr.'}catch{$('originNote').textContent='Routendienst derzeit nicht erreichbar.'}render()}
+async function weather(force=false){const todo=[];for(let a of areas){let c=get('weather:'+a.id);if(!state.weather[a.id]&&c&&Date.now()-c.at<21600000)state.weather[a.id]=c;if(force||state.weather[a.id]?.daily?.time?.length!==7||todayWeatherIndex(a)!==0||Date.now()-state.weather[a.id].at>1800000)todo.push(a)}render();if(!todo.length)return;try{const data=await json(forecastUrl(todo)),rows=Array.isArray(data)?data:[data];if(rows.length!==todo.length)throw Error('Forecast response size');todo.forEach((a,i)=>{try{state.weather[a.id]=forecastRow(rows[i]);put('weather:'+a.id,state.weather[a.id])}catch{if(!state.weather[a.id]?.daily)state.weather[a.id]={error:'Keine Wetterdaten für diesen Ort.'}}})}catch{for(let a of todo)if(!state.weather[a.id]?.daily)state.weather[a.id]={error:'Wetterdienst nicht erreichbar. Bitte erneut versuchen.'}}render()}
+async function routes(force=false){if(!state.origin)return;let o=state.origin,key='routes:v12:'+o.lat+','+o.lon,c=places.includes(o)?get(key):null;if(!force&&c&&Date.now()-c.at<604800000){state.routes=c.data;render();return}try{let coords=[[o.lon,o.lat],...areas.map(a=>[a.driveLon??a.lon,a.driveLat??a.lat])].map(p=>p.join(',')).join(';'),r=await json('https://router.project-osrm.org/table/v1/driving/'+coords+'?sources=0&destinations='+areas.map((a,i)=>i+1).join(';')+'&annotations=duration,distance');if(state.origin!==o)return;if(r.code!=='Ok')throw Error();state.routes=Object.fromEntries(areas.map((a,i)=>[a.id,{min:num(r.durations?.[0]?.[i])?Math.round(r.durations[0][i]/60):null,km:num(r.distances?.[0]?.[i])?Math.round(r.distances[0][i]/100)/10:null}]));if(places.includes(o))put(key,{at:Date.now(),data:state.routes});if(editingPlace===-1)$('originNote').textContent=(places.includes(o)?'Gespeicherter Startpunkt. ':'Einmaliger Startpunkt. ')+'Fahrzeiten ohne Verkehr.'}catch{if(state.origin!==o)return;$('originNote').textContent='Routendienst derzeit nicht erreichbar.'}render()}
 // Research feed is independent of the operator refresh and only accepts dated, scoped facts.
 function researchRows(d,now=Date.now()){
  if(d?.schema_version!==1||!Array.isArray(d.areas))return [];
@@ -1247,7 +1354,199 @@ function researchRows(d,now=Date.now()){
  })})).filter(a=>a.sources.length);
 }
 async function loadReports(){try{const urls=['https://raw.githubusercontent.com/bernd8741/Apps/main/langlauf/data/reports.json','data/reports.json'];const results=await Promise.allSettled(urls.map(url=>json(url+'?ts='+Date.now())));const valid=results.filter(x=>x.status==='fulfilled').map(x=>x.value).filter(x=>x.schema_version===1&&Array.isArray(x.areas));const d=valid.sort((a,b)=>(Date.parse(b.updated_at)||0)-(Date.parse(a.updated_at)||0))[0];if(!d)throw Error('Schema');state.reports=Object.fromEntries(d.areas.filter(x=>areas.some(a=>a.id===x.id)&&Array.isArray(x.sources)).map(x=>[x.id,x]));try{const extra=await Promise.allSettled(['https://raw.githubusercontent.com/bernd8741/Apps/main/langlauf/data/research.json','data/research.json'].map(url=>json(url+'?ts='+Date.now())));const rd=extra.filter(x=>x.status==='fulfilled'&&x.value?.schema_version===1).map(x=>x.value).sort((a,b)=>(Date.parse(b.updated_at)||0)-(Date.parse(a.updated_at)||0))[0];for(const row of researchRows(rd)){const current=state.reports[row.id]||{id:row.id,sources:[]};const keys=new Set(current.sources.map(x=>x.url+'|'+x.report_at));state.reports[row.id]={...current,sources:[...current.sources,...row.sources.filter(x=>!keys.has(x.url+'|'+x.report_at))]}}}catch{console.warn('Zusatzrecherche nicht erreichbar; Betreiberberichte bleiben verfügbar')}$('reportFeed').textContent=d.updated_at?'Letzter Importversuch: '+new Date(d.updated_at).toLocaleString('de-AT')+' · '+Object.values(state.reports).filter(x=>x.sources?.some(s=>Object.keys(s.fields||{}).length)).length+' Gebiete mit Berichtsdaten (auch ältere)':'Automatischer Import wartet auf ersten Lauf; recherchierte Momentaufnahmen vorhanden.';updateBfSummary();render();void autoHebalm()}catch{$('reportFeed').textContent='Loipenfeed nicht erreichbar. Originalberichte öffnen.'}}
-function setOrigin(lat,lon,label){$('mapHint').hidden=true;state.origin={lat,lon,label};state.routes={};put('origin',state.origin);$('address').value=label;$('results').replaceChildren();$('originNote').textContent='Startpunkt lokal gespeichert; Koordinaten gehen an OSRM.';render();routes()}
+const savedFavorites=get('favorites');
+const favorites=new Set(Array.isArray(savedFavorites)?savedFavorites:originalIds);
+if(!Array.isArray(savedFavorites))put('favorites',originalIds);
+const savedPlaces=get('placesV1');
+const places=[0,1,2].map(i=>{
+ const p=Array.isArray(savedPlaces)?savedPlaces[i]:i===0?state.origin:null;
+ return num(p?.lat)&&num(p?.lon)?p:null;
+});
+const placeNames=['Zuhause','Referenzpunkt 1','Referenzpunkt 2'];
+let editingPlace=-1,searchSeq=0;
+state.origin=places[0];
+$('address').value=state.origin?.label||'';
+function fitCatalog(){
+ const visible=areas.filter(a=>visibleArea(a,+$('limit').value));
+ if(map&&visible.length)map.fitBounds(visible.map(a=>[a.lat,a.lon]),{padding:[35,35],maxZoom:12,animate:false});
+}
+const starIcon='<svg viewBox="0 0 24 24" aria-hidden="true" width="21" height="21" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2.5 15 9l7 .8-5.2 4.9 1.4 7L12 18l-6.2 3.7 1.4-7L2 9.8 9 9Z"/></svg>';
+function paintStar(btn,a){
+ btn.dataset.star=a.id;
+ btn.setAttribute('aria-pressed',favorites.has(a.id));
+ btn.setAttribute('aria-label',a.name+' als Favorit');
+ btn.title=favorites.has(a.id)?'Aus Favoriten entfernen':'Als Favorit speichern';
+ if(!btn.firstChild)btn.innerHTML=starIcon;
+}
+function rankStar(a){
+ const btn=document.createElement('button');
+ btn.className='favStar';
+ paintStar(btn,a);
+ return btn.outerHTML;
+}
+function favoriteCount(){
+ const count=areas.filter(a=>favorites.has(a.id)).length+' von '+areas.length;
+ $('favCount').textContent=count;
+ $('chosenCount').textContent=count+' ausgewählt';
+}
+function toggleFavorite(id,on){
+ if(on)favorites.add(id);else favorites.delete(id);
+ put('favorites',[...favorites]);
+ favoriteCount();
+ render();
+}
+function openFavorites(){
+ $('favSearch').value='';
+ $('favList').innerHTML=areas.slice().sort((a,b)=>a.name.localeCompare(b.name,'de-AT')).map(a=>{
+  const region=a.region||(['seefeld','niederthai'].includes(a.id)?'Tirol':'Steiermark');
+  return '<label><input type="checkbox" value="'+a.id+'" '+(favorites.has(a.id)?'checked':'')+'><span>'+esc(a.name)+'</span><small>'+esc(region)+'</small></label>';
+ }).join('');
+ $('favNone').hidden=true;
+ $('favDialog').showModal();
+ $('favList').scrollTop=0;
+}
+function renderPlaces(){
+ $('places').innerHTML=places.map((p,i)=>{
+  const active=p&&state.origin===p;
+  return '<div class="placeRow"><button class="placeUse" data-use="'+i+'" aria-pressed="'+!!active+'"><span>'+(i?i:'⌂')+'</span><div><b>'+placeNames[i]+'</b><small>'+esc(p?.label||'Ort hinzufügen')+'</small></div></button>'+
+   (p?'<button class="placeEdit" data-edit="'+i+'" aria-label="'+placeNames[i]+' ändern">Ändern</button>':'')+'</div>';
+ }).join('');
+}
+function editPlace(i){
+ searchSeq++;editingPlace=i;
+ state.picking=false;$('mapHint').hidden=true;
+ $('addressLabel').textContent=i<0?'Einmalige Startadresse':placeNames[i]+' festlegen';
+ $('address').value=i<0?state.origin?.label||'':places[i]?.label||'';
+ $('cancelPlace').hidden=i<0;
+ $('removePlace').hidden=i<0||!places[i];
+ $('results').replaceChildren();
+ $('originNote').textContent=(i<0?'Nur für diese Sitzung. ':'Auswahl wird auf diesem Gerät gespeichert. ')+'Die Adresssuche nutzt OpenStreetMap.';
+ if(i>=0){$('address').focus();$('address').select()}
+}
+function usePlace(point){
+ state.origin=point;state.routes={};
+ editPlace(-1);renderPlaces();
+ $('originNote').textContent=point?(places.includes(point)?'Gespeicherter Startpunkt aktiv. ':'Einmaliger Startpunkt aktiv. ')+'Fahrzeiten über OSRM.':'Bitte Startpunkt wählen.';
+ render();if(point)routes();
+}
+function setOrigin(lat,lon,label){
+ const point={lat,lon,label};
+ if(editingPlace>=0){
+  places[editingPlace]=point;put('placesV1',places);put('origin',places[0]);
+ }
+ usePlace(point);
+}
+const weekSites=[
+ ['Lech',47.21,10.14],['Seefeld',47.33,11.19],['Kitzbühel',47.45,12.39],
+ ['Obertauern',47.25,13.56],['Bad Mitterndorf',47.55,13.93],['Ramsau am Dachstein',47.42,13.65],
+ ['Hinterstoder',47.70,14.15],['Mariazell',47.77,15.32],['Semmering',47.63,15.83],
+ ['Obertilliach',46.71,12.61],['Nassfeld',46.56,13.28],['Bad Kleinkirchheim',46.81,13.79],
+ ['Hebalm',46.92,15.02],['Teichalm',47.35,15.46],['St. Jakob im Walde',47.48,15.75],
+ ['Liebenau im Mühlviertel',48.53,14.81],['Göpfritz an der Wild',48.72,15.40]
+];
+let weekRequest=0;
+function weekDaysFrom(rows){
+ if(!Array.isArray(rows)||rows.length!==weekSites.length)throw Error('Standorte fehlen');
+ return Array.from($('day').options,option=>{
+  const date=option.value;
+  const points=rows.flatMap((row,i)=>{
+   const k=row?.daily?.time?.indexOf(date)??-1,cm=row?.daily?.snowfall_sum?.[k];
+   if(k<0||row.daily_units?.snowfall_sum!=='cm'||!num(cm)||cm<0)return [];
+   const [name,lat,lon]=weekSites[i];
+   return [{name,lat,lon,cm}];
+  }).sort((a,b)=>b.cm-a.cm);
+  const day=new Date(date+'T12:00Z');
+  const label=day.toLocaleDateString('de-AT',{weekday:'long',day:'numeric',month:'numeric',timeZone:'Europe/Vienna'});
+  const short=day.toLocaleDateString('de-AT',{weekday:'short',timeZone:'Europe/Vienna'}).slice(0,2);
+  return {date,label,short,points,peak:points.length>=14?points[0]:null};
+ });
+}
+const cmText=n=>n>0&&n<1?'<1':String(Math.round(n));
+function weekText(days,best){
+ if(!best)return 'Noch zu wenige Vorhersagen für einen Vergleich.';
+ if(!best.peak.cm)return days.every(d=>d.peak)?'Für die nächsten sieben Tage ist an den ausgewerteten Orten kein Neuschnee in Sicht.':'An den Tagen mit ausreichenden Daten ist kein Neuschnee in Sicht.';
+ const p=best.peak,second=best.points.find(x=>x!==p&&x.cm>=1&&x.cm>=p.cm*.4);
+ const shift=days.some((d,i)=>d.peak&&days[i+1]?.peak&&d.points.filter(x=>x.lat<47&&x.cm>=3).length>=2&&
+  d.points.filter(x=>x.lat>=47.35).length>=5&&!d.points.some(x=>x.lat>=47.35&&x.cm>=2)&&
+  days[i+1].points.filter(x=>x.lat>=47.35&&x.cm>=3).length>=2);
+ return best.label+' · Für '+p.name+' sind bis zu '+cmText(p.cm)+' cm Neuschnee prognostiziert'+
+  (second?', für '+second.name+' '+cmText(second.cm)+' cm.':'.')+
+  (shift?' Zunächst fällt Schnee im Süden, am Folgetag auch weiter nördlich.':'');
+}
+async function showWeek(){
+ checkForecastDate();
+ const request=++weekRequest,box=$('weekContent');
+ if(!$('week').open)$('week').showModal();
+ $('weekRetry').hidden=true;
+ box.textContent='Schneeprognose wird geladen …';
+ try{
+  const cache=get('snowWeek'),today=$('day').options[0].value;
+  let rows=cache?.date===today&&Date.now()-cache.at<1800000?cache.rows:null;
+  if(!rows){
+   const q=new URLSearchParams({latitude:weekSites.map(x=>x[1]).join(','),longitude:weekSites.map(x=>x[2]).join(','),daily:'snowfall_sum',timezone:'Europe/Vienna',forecast_days:7});
+   rows=await json('https://api.open-meteo.com/v1/forecast?'+q);
+  }
+  if(request!==weekRequest)return;
+  const days=weekDaysFrom(rows);
+  const best=days.filter(d=>d.peak).sort((a,b)=>b.peak.cm-a.peak.cm)[0];
+  const complete=days.every(d=>d.peak);
+  if(complete&&!(cache?.rows===rows))put('snowWeek',{date:today,at:Date.now(),rows});
+  $('weekRetry').hidden=complete;
+  box.innerHTML='<div id="snowBrief"><p>'+esc(weekText(days,best))+'</p></div><div id="weekDays"></div><small>Neuschnee in cm · Tag antippen für die Karte</small>';
+  for(const d of days){
+   const b=document.createElement('button'),p=d.peak;
+   b.disabled=!p;b.title=d.label+(p?' · '+p.name+' · '+cmText(p.cm)+' cm':' · Keine Daten');
+   b.setAttribute('aria-label',b.title);
+   if(best===d&&p.cm)b.className='peak';
+   const height=p?.cm?Math.max(3,Math.round(40*p.cm/best.peak.cm)):0;
+   b.innerHTML='<b>'+esc(p?cmText(p.cm):'–')+'</b><i style="height:'+height+'px"></i>'+d.short;
+   b.onclick=()=>{
+    $('week').close();showView('map','none');
+    $('day').value=d.date;$('layer').value='snowfall_sum';$('layer').onchange();selectForecastDay();zoomAustria();
+    if(map&&p.cm)L.popup().setLatLng([p.lat,p.lon]).setContent(esc(b.title)).openOn(map);
+   };
+   $('weekDays').append(b);
+  }
+ }catch{
+  if(request!==weekRequest)return;
+  box.textContent='Schneeprognose derzeit nicht verfügbar.';$('weekRetry').hidden=false;
+ }
+}
+
+function setupPersonalUI(){
+ favoriteCount();renderPlaces();
+ $('openFav').onclick=$('emptyFav').onclick=openFavorites;
+ $('favList').onchange=e=>toggleFavorite(e.target.value,e.target.checked);
+ $('favSearch').oninput=e=>{
+  const query=e.target.value.trim().toLowerCase();
+  for(const row of $('favList').children)row.hidden=!row.textContent.toLowerCase().includes(query);
+  $('favNone').hidden=!!$('favList').querySelector('label:not([hidden])');
+ };
+ $('rank').addEventListener('click',e=>{
+  const star=e.target.closest('[data-star]');
+  if(star)toggleFavorite(star.dataset.star,!favorites.has(star.dataset.star));
+ });
+ $('starArea').onclick=()=>toggleFavorite(state.selected,!favorites.has(state.selected));
+ $('places').onclick=e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  if(b.hasAttribute('data-edit'))return editPlace(+b.dataset.edit);
+  const i=+b.dataset.use;
+  if(!places[i])return editPlace(i);
+  usePlace(places[i]);
+ };
+ $('cancelPlace').onclick=()=>editPlace(-1);
+ $('removePlace').onclick=()=>{
+  const old=places[editingPlace];places[editingPlace]=null;
+  put('placesV1',places);put('origin',places[0]);
+  usePlace(state.origin===old?places[0]:state.origin);
+ };
+ $('address').onkeydown=e=>{if(e.key==='Enter')$('search').click()};
+ $('address').oninput=()=>{searchSeq++;$('results').replaceChildren()};
+ $('openWeek').onclick=showWeek;
+ $('weekRetry').onclick=showWeek;
+}
+
 
 let appView='map',sheetSnap='none',detailTab='overview';
 const homeIcon='<div class="home-pin"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3 21 11M5 10v11h14V10M10 21v-7h4v7"/></svg></div>';
@@ -1255,26 +1554,13 @@ const navIcons={map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/
 function visibleArea(area, limit) {
  const minutes = state.routes[area.id]?.min;
  if (limit && (!num(minutes) || minutes > limit)) return false;
- const selection=$('minKm').value;
- if(selection==='0'&&!$('hideClosed').checked)return true;
- const status=mapStatus(area);
- if(selection==='0')return status.kind!=='closed';
- return status.kind==='open'&&(selection==='open'||status.distance?.km>=Number(selection));
+ return (!$('onlyFavorites').checked||favorites.has(area.id))&&(!$('hideClosed').checked||mapStatus(area).kind!=='closed');
 }
-function goHome(){if(!state.origin){showView('settings','full');$('address').focus();return}showView('map','none');if(map)map.setView([state.origin.lat,state.origin.lon],Math.max(10,map.getZoom()),{animate:false})}
+function goHome(){if(!state.origin){showView('settings','full');editPlace(0);return}showView('map','none');if(map)map.setView([state.origin.lat,state.origin.lon],Math.max(10,map.getZoom()),{animate:false})}
 function setupAppUI(){
  const main=document.querySelector('main'),section=main.querySelector('section'),aside=main.querySelector('aside'),top=document.createElement('div');top.id='topFilters';main.before(top);
  $('skating').parentElement.hidden=true;
  const limitWrap=document.createElement('label');limitWrap.textContent='Anfahrt';limitWrap.append($('limit'));aside.querySelector('label[for="limit"]').remove();top.append(limitWrap);
- const distanceLabel = document.createElement('label');
- distanceLabel.textContent = 'Loipen';
- const distanceSelect = document.createElement('select');
- distanceSelect.id = 'minKm';
- distanceSelect.setAttribute('aria-label', 'Loipen und offene Kilometer');
- for (const km of [0,5,10,20]) distanceSelect.add(new Option(km ? 'ab ' + km + ' km' : 'Alle', km));
- distanceSelect.add(new Option('Nur offen','open'),1);
- distanceLabel.append(distanceSelect);
- top.append(distanceLabel);
  const dayLabel = document.createElement('label');
  dayLabel.textContent = 'Wetter';
  dayLabel.append($('day'));
@@ -1294,17 +1580,25 @@ function setupAppUI(){
  const filter=document.createElement('label');
  filter.className='hideClosed';
  filter.innerHTML='<input id="hideClosed" type="checkbox"><span>Geschlossene ausblenden</span>';
- top.append(filter);
- for (const id of ['limit','minKm','hideClosed']) {
-  $(id).onchange = () => {
+ const checks=document.createElement('div');
+ checks.id='checks';
+ checks.innerHTML='<label class="onlyFavorites"><input id="onlyFavorites" type="checkbox"><span>Nur Favoriten</span></label>';
+ checks.prepend(filter);
+ top.append(checks);
+ $('onlyFavorites').checked=get('onlyFavorites')!==false;
+ $('hideClosed').checked=get('hideClosed')===true;
+ for(const id of ['limit','hideClosed','onlyFavorites']){
+  $(id).onchange=()=>{
+   if(id!=='limit')put(id,$(id).checked);
    render();
-   if (appView === 'rank') $('sheetBody').scrollTop = 0;
+   if(id==='onlyFavorites'&&!snowMode())fitCatalog();
+   if(appView==='rank')$('sheetBody').scrollTop=0;
   };
  }
- const sheet=document.createElement('div');sheet.id='sheet';sheet.hidden=true;sheet.innerHTML='<button id="sheetHandle" aria-label="Detailfenster vergrößern oder verkleinern"><span></span></button><div id="sheetBar"><strong id="sheetTitle">Loipenradar</strong><div class="row"><button id="sheetExpand" type="button">Details</button><button id="sheetClose" type="button" aria-label="Fenster schließen">✕</button></div></div><div id="sheetBody"><div id="mapPane"><div id="previewTrails"></div><div id="sheetSummary"></div><div id="expandedDetails" hidden><div id="detailTabs"><button data-detail-tab="overview">Übersicht</button><button data-detail-tab="trails">Loipen</button><button data-detail-tab="sources">Quellen</button><button data-detail-tab="weather">Wetter</button></div></div></div><div id="rankPane" hidden><div class="rankControls"></div><p id="rankFilterSummary" role="status" hidden></p></div><div id="weatherPane" hidden><label for="weatherArea">Langlaufgebiet</label><select id="weatherArea"></select><div id="weatherContent"></div></div><div id="settingsPane" hidden></div></div>';section.append(sheet);
+ const sheet=document.createElement('div');sheet.id='sheet';sheet.hidden=true;sheet.innerHTML='<button id="sheetHandle" aria-label="Detailfenster vergrößern oder verkleinern"><span></span></button><div id="sheetBar"><strong id="sheetTitle">Loipenradar</strong><div class="row"><button id="starArea" class="favStar" type="button"></button><button id="sheetExpand" type="button">Details</button><button id="sheetClose" type="button" aria-label="Fenster schließen">✕</button></div></div><div id="sheetBody"><div id="mapPane"><div id="previewTrails"></div><div id="sheetSummary"></div><div id="expandedDetails" hidden><div id="detailTabs"><button data-detail-tab="overview">Übersicht</button><button data-detail-tab="trails">Loipen</button><button data-detail-tab="sources">Quellen</button><button data-detail-tab="weather">Wetter</button></div></div></div><div id="rankPane" hidden><div class="rankControls"></div><p id="rankFilterSummary" role="status" hidden></p></div><div id="weatherPane" hidden><label for="weatherArea">Langlaufgebiet</label><select id="weatherArea"></select><div id="weatherContent"></div></div><div id="settingsPane" hidden></div></div>';section.append(sheet);
  $('expandedDetails').append($('detail'),$('snowOnlinePanel'));
  const rankControls=sheet.querySelector('.rankControls');rankControls.append(aside.querySelector('label[for="sort"]'),$('sort'));$('rankPane').append($('rank'));$('settingsPane').append($('localOffer'),aside);
- $('weatherArea').innerHTML=areas.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('');$('weatherArea').onchange=()=>{state.selected=$('weatherArea').value;render()};
+ $('weatherArea').onchange=()=>{state.selected=$('weatherArea').value;render()};
  const nav=document.createElement('nav');nav.id='appNav';nav.setAttribute('aria-label','Hauptnavigation');nav.innerHTML=[['map','Karte'],['rank','Rangliste'],['weather','Wetter'],['settings','Menü']].map(([id,label])=>'<button type="button" data-view="'+id+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+navIcons[id]+'</svg><span>'+label+'</span></button>').join('');document.body.append(nav);
  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>showView(b.dataset.view,b.dataset.view==='map'?'none':'full'));
  const home=document.createElement('button');home.id='homeBtn';home.type='button';home.textContent='⌂';home.setAttribute('aria-label','Startpunkt auf Karte');home.title='Startpunkt auf Karte';$('fullMap').before(home);home.onclick=goHome;$('fullMap').textContent='⛶ Freie Karte';$('fullMap').title='Alle Fenster schließen';
@@ -1314,6 +1608,7 @@ function setupAppUI(){
   if(e.target.matches('.usableOnly input'))restrictList(e.target);
  });
  $('previewTrails').addEventListener('toggle',updateSheetOffset,true);
+ setupPersonalUI();
  bindSheetDrag(sheet);
  $('detailTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.detailTab==='weather'){showView('weather','full');return}detailTab=b.dataset.detailTab;syncAppUI(areas.find(a=>a.id===state.selected));$('sheetBody').scrollTop=0});
  new ResizeObserver(updateSheetOffset).observe(sheet);window.addEventListener('resize',updateSheetOffset);showView('map','none');
@@ -1405,6 +1700,7 @@ function bindSheetDrag(sheet){
  body.addEventListener('touchcancel',()=>{if(drag?.id==='pull')finish(true)});
 }
 function showView(view,snap='full'){sheetMotion?.cancel();appView=view;sheetSnap=snap;const sh=$('sheet');sh.hidden=view==='map'&&snap==='none';sh.dataset.view=view;sh.dataset.snap=snap;for(const [k,id] of Object.entries({map:'mapPane',rank:'rankPane',weather:'weatherPane',settings:'settingsPane'}))$(id).hidden=k!==view;
+ $('emptyFav').hidden=view!=='map'||!!$('rank').querySelector('.area')||!$('onlyFavorites').checked||state.picking||snowMode();
  $('expandedDetails').hidden=view!=='map'||snap!=='full';
  $('sheetExpand').hidden=view!=='map';
  $('sheetExpand').textContent=snap==='full'?'Weniger':'Details';
@@ -1434,6 +1730,8 @@ function areaSummary(a,r,status,route){
   metric(fmt(route?.min,'min'),'Anfahrt')+'</div></div>';
 }
 function syncAppUI(a){if(!$('sheet')||!a)return;const r=report(a),s=mapStatus(a),route=state.routes[a.id];$('sheetTitle').textContent=({map:a.name,rank:'Rangliste',weather:'Wetter',settings:'Einstellungen & Daten'})[appView];$('weatherArea').value=a.id;
+ $('starArea').hidden=appView!=='map';
+ paintStar($('starArea'),a);
  const preview=$('previewTrails'), oldPreview=rememberLists(preview);
  preview.innerHTML=sheetSnap==='compact'&&appView==='map'?trailDisclosure(a,r,'preview'):'';
  restoreLists(preview,oldPreview);
@@ -1444,23 +1742,23 @@ function syncAppUI(a){if(!$('sheet')||!a)return;const r=report(a),s=mapStatus(a)
 }
 
 setupAppUI();
-$('search').onclick=async()=>{let q=$('address').value.trim();if(q.length<3)return;$('originNote').textContent='Suche läuft …';try{let p=new URLSearchParams({q,format:'jsonv2',limit:5,countrycodes:'at'}),hits=await json('https://nominatim.openstreetmap.org/search?'+p);$('results').replaceChildren();for(let hit of hits){let b=document.createElement('button');b.textContent=hit.display_name;b.style.display='block';b.onclick=()=>setOrigin(+hit.lat,+hit.lon,hit.display_name);$('results').append(b)}$('originNote').textContent=hits.length?'Bitte richtigen Treffer auswählen.':'Keine Treffer.'}catch{$('originNote').textContent='Adresssuche nicht erreichbar; Startpunkt auf Karte wählen.'}};
+$('search').onclick=async()=>{const seq=++searchSeq;let q=$('address').value.trim();if(q.length<3)return;$('originNote').textContent='Suche läuft …';try{let p=new URLSearchParams({q,format:'jsonv2',limit:5,countrycodes:'at'}),hits=await json('https://nominatim.openstreetmap.org/search?'+p);if(seq!==searchSeq)return;$('results').replaceChildren();for(let hit of hits){let b=document.createElement('button');b.textContent=hit.display_name;b.style.display='block';b.onclick=()=>setOrigin(+hit.lat,+hit.lon,hit.display_name);$('results').append(b)}$('originNote').textContent=hits.length?'Bitte richtigen Treffer auswählen.':'Keine Treffer.'}catch{if(seq!==searchSeq)return;$('originNote').textContent='Adresssuche nicht erreichbar; Startpunkt auf Karte wählen.'}};
 $('geo').onclick = () => {
- const button = $('geo'), note = $('originNote'), previousOrigin = state.origin;
+ const button = $('geo'), note = $('originNote'), previousOrigin = state.origin, seq=++searchSeq;
  if (!navigator.geolocation) { note.textContent = 'Dein Browser unterstützt keine Standortbestimmung.'; return; }
  button.disabled = true;
  note.textContent = 'Standort wird ermittelt …';
  navigator.geolocation.getCurrentPosition(position => {
   button.disabled = false;
-  if (state.origin !== previousOrigin) return;
+  if (state.origin !== previousOrigin || seq!==searchSeq) return;
   setOrigin(position.coords.latitude, position.coords.longitude, 'Aktueller Standort');
  }, error => {
   button.disabled = false;
-  if (state.origin !== previousOrigin) return;
+  if (state.origin !== previousOrigin || seq!==searchSeq) return;
   note.textContent = error.code === 1 ? 'Standortfreigabe abgelehnt. Du kannst sie in den Website-Einstellungen erlauben.' : 'Standort konnte nicht bestimmt werden. Bitte erneut versuchen oder die Adresse eingeben.';
  }, {enableHighAccuracy: false, maximumAge: 60000, timeout: 15000});
 };
-$('pick').onclick=()=>{if(!map){$('originNote').textContent='Straßenkarte nicht verfügbar. Bitte Adresssuche verwenden.';return}state.picking=true;showView('map','none');$('originNote').textContent='Bitte Startpunkt auf der Karte anklicken.';$('mapHint').textContent='Startpunkt auf der Karte antippen';$('mapHint').hidden=false};$('sort').onchange=render;
+$('pick').onclick=()=>{if(!map){$('originNote').textContent='Straßenkarte nicht verfügbar. Bitte Adresssuche verwenden.';return}searchSeq++;state.picking=true;showView('map','none');$('originNote').textContent='Bitte Startpunkt auf der Karte anklicken.';$('mapHint').textContent='Startpunkt auf der Karte antippen';$('mapHint').hidden=false};$('sort').onchange=render;
 $('layer').onchange=()=>{
  const toSnow=snowMode(),wasSnow=$('mapShell').classList.contains('snowView');
  if(toSnow&&!wasSnow&&map)snowState.previous={center:map.getCenter(),zoom:map.getZoom()};

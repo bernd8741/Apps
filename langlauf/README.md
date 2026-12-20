@@ -180,3 +180,10 @@ Source and units https://open-meteo.com/en/docs . The fixed grid is independent 
 
 ### v2.12 – Sonnenstunden auf der Karte
 The Sonne layer shows sunshine minutes during the displayed hour. Open-Meteo supplies hourly sunshine_duration in seconds. Zero minutes can mean night or no direct sunshine. Unavailable data is hatched. Values are forecasts on the same coarse grid as the snow layers. Local terrain shadows and individual clouds are unresolved. Tapping the map shows a model value. Changing between Sonne, Schneefall and Schneehöhe keeps the start of the selected hour, the map position and the inspected location. The existing daily totals remain under Sonne · Tag.
+
+### v2.13 – Favoriten, Startpunkte und Schneeausblick
+
+- Karte und Rangliste verwenden die Filter „Nur Favoriten“ und „Geschlossene ausblenden“ unabhängig voneinander. Die bisherige Mindestdistanz entfällt. Beim ersten Start werden die 29 bisherigen Gebiete ausgewählt. Eine leere Auswahl bleibt leer. Die Verwaltung unter Menü umfasst immer alle Gebiete.
+- Zuhause übernimmt den vorhandenen lokalen Startpunkt. Zwei weitere Orte können gespeichert werden. Die freie Suche verwendet einen temporären Startpunkt. Eingaben gehen zur Suche an Nominatim, Startkoordinaten für die Fahrzeiten an OSRM. Es gibt keine öffentliche persönliche Standardadresse.
+- Tirol erhält sechs regionale Einträge mit einer Auswahl an Strecken und Links zu den Berichten. Regionale Summen ohne Meldedatum dienen nur zum Vergleich. Der Bericht für das PillerseeTal deckt auch weitere Teile der Kitzbüheler Alpen ab.
+- Die Sieben-Tage-Ansicht vergleicht auf Abruf 17 feste Orte per Open-Meteo. Ein Tagesmaximum erfordert 14 gültige Werte in cm. Die räumliche Abfolge ist ein Hinweis auf die Schneeverteilung. Sie erlaubt keine Bestimmung einer Wetterfront.

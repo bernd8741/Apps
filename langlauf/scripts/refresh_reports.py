@@ -256,11 +256,25 @@ def parse_hohentauern_murtal(html):
     elif len(entries)==3:f.update(local_status="closed",local_scope="Tauernloipe, Zentralloipe und Sportloipe; Meldedatum unbekannt")
     return f,None
 
+# These are regional comparisons only, never dated status reports.
+TIROL_REPORTS = {
+    "tannheim": ("tannheimer-tal", "Langlaufloipen im Tannheimer Tal", "Tannheimer Tal"),
+    "lechtal": ("lechtal", "Langlaufloipen im Lechtal", "Lechtal"),
+    "paznaun": ("paznaun-ischgl-galtuer", "Langlaufloipen in Paznaun – Ischgl/Galtür", "Paznaun · Ischgl / Galtür"),
+    "kaiserwinkl": ("kaiserwinkl", "Langlaufloipen im Kaiserwinkl", "Kaiserwinkl"),
+    "pillerseetal": ("pillerseetal", "Langlaufloipen im PillerseeTal", "Kitzbüheler Alpen inkl. PillerseeTal"),
+    "osttirol": ("osttirol", "Langlaufloipen in Osttirol", "Osttirol"),
+}
 REGIONAL_HEADINGS = {
     "portal_seefeld": ("Langlaufloipen in Seefeld", "Region Seefeld"),
     "portal_ausseerland": ("Langlaufloipen im Ausseerland Salzkammergut", "Ausseerland Salzkammergut"),
     "portal_schladming": ("Langlaufloipen in Schladming-Dachstein", "Schladming-Dachstein inkl. Gletscher"),
 }
+
+
+for key, (slug, heading, region) in TIROL_REPORTS.items():
+    REGIONAL_HEADINGS["portal_"+key] = heading, region
+    EXTRA_SOURCES.append((key, "https://www.langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/"+slug, "portal_"+key))
 
 
 def parse_regional_totals(html, adapter):
@@ -757,6 +771,9 @@ def selftest():
     example = "<h2>Langlaufloipen in Seefeld</h2> Klassisch: 24/152.5km gespurt - 10/39 geöffnet Skating: 36,9/147.5km gespurt - 10/38 geöffnet"
     regional, stamp = parse_regional_totals(example, "portal_seefeld")
     assert regional["regional_skating_km"] == 36.9 and regional["regional_classic_km"] == 24
+    for key, (_, heading, scope) in TIROL_REPORTS.items():
+        data, date = parse_regional_totals(example.replace("Langlaufloipen in Seefeld", heading), "portal_"+key)
+        assert data["regional_scope"] == scope and date is None and "status" not in data
     assert stamp is None and "status" not in regional and "combined_km" not in regional
     assert parse_regional_totals(example, "portal_schladming") == ({}, None)
     for invalid in ("0/39", "40/39"):

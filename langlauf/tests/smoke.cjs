@@ -4,13 +4,13 @@ const assert=require('node:assert/strict');
  const browser=await chromium.launch({headless:true});
  const page=await browser.newPage({viewport:{width:1366,height:900}});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
- const dates=Array.from({length:5},(_,i)=>new Date(Date.now()+i*86400000).toISOString().slice(0,10));
- const forecast={daily:{time:dates,weather_code:[0,3,71,2,61],temperature_2m_max:[2,0,-2,3,5],temperature_2m_min:[-4,-6,-8,-3,1],snowfall_sum:[0,3,8,0,0],sunshine_duration:[18000,0,0,10800,0],precipitation_sum:[0,2,4,0,8],wind_speed_10m_max:[10,15,20,8,35]},hourly:{time:dates.map(d=>d+'T12:00'),snow_depth:[0.1,0.12,0.2,0.18,0.09]}};
+ const dates=Array.from({length:7},(_,i)=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Vienna',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()+i*86400000)));
+ const forecast={daily_units:{snowfall_sum:'cm'},daily:{time:dates,weather_code:[0,3,71,2,61],temperature_2m_max:[2,0,-2,3,5],temperature_2m_min:[-4,-6,-8,-3,1],snowfall_sum:[0,3,8,0,0,0,2],sunshine_duration:[18000,0,0,10800,0],precipitation_sum:[0,2,4,0,8],wind_speed_10m_max:[10,15,20,8,35]},hourly:{time:dates.map(d=>d+'T12:00'),snow_depth:[0.1,0.12,0.2,0.18,0.09]}};
  await page.route('https://api.open-meteo.com/**',r=>{const n=new URL(r.request().url()).searchParams.get('latitude').split(',').length;return r.fulfill({json:n>1?Array.from({length:n},()=>forecast):forecast,headers:{'access-control-allow-origin':'*'}})});
  await page.route('https://raw.githubusercontent.com/bernd8741/Apps/main/langlauf/data/reports.json*',r=>r.fulfill({json:{schema_version:1,updated_at:'2026-12-11T19:49:15Z',areas:[{id:'teichalm',sources:[{source:'operator',fields:{snow_cm:10},fetch_status:'ok'}]},{id:'ramsau',sources:[{source:'operator',fields:{open_count:4,total_count:25,status:'partial'},fetch_status:'ok'}]},{id:'niederthai',sources:[{source:'operator',fields:{combined_km:8.5,combined_total_km:14.3,status:'partial'},fetch_status:'ok'}]},{id:'seefeld',sources:[{source:'operator',fields:{snow_valley_cm:6,snow_mountain_cm:65},fetch_status:'ok'}]},{id:'badmitterndorf',sources:[{source:'operator',url:'https://sdds4.intermaps.com/skigebietsmanager_template/Default.aspx?lang=de&region_id=1011',fields:{open_count:0,total_count:10,count_kind:'listed_entries'},fetch_status:'ok'}]}]},headers:{'access-control-allow-origin':'*'}}));
  await page.route('**/langlauf/data/reports.json*',r=>r.fulfill({json:{schema_version:1,updated_at:'2026-12-11T19:49:15Z',areas:[{id:'teichalm',sources:[{source:'operator',fields:{snow_cm:10},fetch_status:'ok'}]},{id:'ramsau',sources:[{source:'operator',fields:{open_count:4,total_count:25,status:'partial'},fetch_status:'ok'}]},{id:'niederthai',sources:[{source:'operator',fields:{combined_km:8.5,combined_total_km:14.3,status:'partial'},fetch_status:'ok'}]},{id:'seefeld',sources:[{source:'operator',fields:{snow_valley_cm:6,snow_mountain_cm:65},fetch_status:'ok'}]},{id:'badmitterndorf',sources:[{source:'operator',url:'https://sdds4.intermaps.com/skigebietsmanager_template/Default.aspx?lang=de&region_id=1011',fields:{open_count:0,total_count:10,count_kind:'listed_entries'},fetch_status:'ok'}]}]},headers:{'access-control-allow-origin':'*'}}));
  await page.route('https://nominatim.openstreetmap.org/**',r=>r.fulfill({json:[{lat:'47.07',lon:'15.43',display_name:'Graz, Österreich'}],headers:{'access-control-allow-origin':'*'}}));
- await page.route('https://router.project-osrm.org/**',r=>r.fulfill({json:{code:'Ok',durations:[Array.from({length:29},(_,i)=>(i+1)*600)],distances:[Array.from({length:29},(_,i)=>(i+1)*10000)]},headers:{'access-control-allow-origin':'*'}}));
+ await page.route('https://router.project-osrm.org/**',r=>r.fulfill({json:{code:'Ok',durations:[Array.from({length:35},(_,i)=>(i+1)*600)],distances:[Array.from({length:35},(_,i)=>(i+1)*10000)]},headers:{'access-control-allow-origin':'*'}}));
  // Both the raw and Pages research feeds must use the same test data as the operator fixtures.
  await page.route('**/langlauf/data/research.json*', route => route.fulfill({
   json:{schema_version:1,updated_at:new Date().toISOString(),areas:[]},
@@ -38,6 +38,43 @@ const assert=require('node:assert/strict');
  await page.locator('#map [data-id="teichalm"]').click();assert.equal(await page.locator('#sheet').getAttribute('data-snap'),'compact');assert.equal(await page.locator('#sheetTitle').innerText(),'Teichalm');assert.equal(await page.locator('#sheetSummary .quick-weather').isVisible(),true);await page.locator('#sheetExpand').click();assert.equal(await page.locator('#sheet').getAttribute('data-snap'),'full');await page.locator('#sheetClose').click();assert.equal(await page.locator('#sheet').isVisible(),false);
  console.log('PASS: map-first start, four navigation tabs, actual fallback map click, preview and full sheet and close.');
  assert.equal(await page.locator('#rank .area').count(),29);
+ assert.equal(await page.locator('#topFilters select').count(),2);
+ assert.equal(await page.locator('#topFilters input[type=checkbox]').count(),2);
+ assert.ok(await page.isChecked('#onlyFavorites'));
+ await page.uncheck('#onlyFavorites');
+ assert.equal(await page.locator('#rank .area').count(),35);
+ await page.check('#hideClosed');
+ assert.equal(await page.locator('#rank [data-id="modriach"]').count(),0);
+ await nav('settings');
+ await page.click('#openFav');
+ assert.equal(await page.locator('#favList input').count(),35);
+ assert.equal(await page.locator('#favList input:checked').count(),29);
+ assert.ok(await page.locator('#favList input[value=modriach]').isVisible());
+ await page.fill('#favSearch','Tirol');
+ assert.equal(await page.locator('#favList label:visible').count(),8);
+ await page.check('#favList input[value=tannheim]');
+ await page.uncheck('#favList input[value=seefeld]');
+ await page.click('#favDialog button');
+ await page.check('#onlyFavorites');
+ await page.uncheck('#hideClosed');
+ await page.reload();await page.waitForSelector('#appNav');
+ assert.equal(await page.locator('#map [data-id=tannheim]').count(),1);
+ assert.equal(await page.locator('#map [data-id=seefeld]').count(),0);
+ await nav('rank');await page.click('#rank [data-star=tannheim]');
+ assert.equal(await page.locator('#rank .area').count(),28);
+ await page.uncheck('#onlyFavorites');
+ await page.click('#rank [data-id=seefeld]');
+ await page.click('#starArea');
+ await page.check('#onlyFavorites');
+ await nav('map');
+ await page.click('#openWeek');await page.waitForSelector('#weekDays .peak');
+ assert.match(await page.innerText('#snowBrief'),/8 cm/);
+ assert.equal(await page.locator('#weekDays button').count(),7);
+ await page.click('#weekDays .peak');
+ assert.equal(await page.inputValue('#layer'),'snowfall_sum');
+ assert.equal(await page.inputValue('#day'),dates[2]);
+ await page.selectOption('#day',dates[0]);await page.selectOption('#layer','status');
+ console.log('PASS: independent filters, all 35 areas in manager, search, persistence, stars, seven-day snow map.');
  const sunValues=await page.evaluate(()=>[0,60,1800,3600,null,-1].map(x=>weatherAmount([[],[],[x]],'sunlight',0)));
  assert.deepEqual(sunValues,[0,1,30,60,-1,-1]);
  const grid=await page.evaluate(()=>{
@@ -73,7 +110,7 @@ const assert=require('node:assert/strict');
     invalid:readHebalm(html.replace('Grenzloipe','See Runde'),now),n:areas.filter(a=>a.region).length};
   }finally{state.reports=saved;state.localReports=local;$('hideClosed').checked=false;render()}
  });
- assert.equal(regional.n,15);assert.equal(regional.rank.length,27);
+ assert.equal(regional.n,21);assert.equal(regional.rank.length,27);
  assert.deepEqual(regional.rank,regional.markers);
  for(const id of ['gaal','modriach'])assert.ok(!regional.rank.includes(id));
  for(const id of ['hebalm','obdach','hinterwildalpen','poels'])assert.ok(regional.rank.includes(id));
@@ -191,22 +228,22 @@ const assert=require('node:assert/strict');
   try {
    state.reports[area.id]={sources:[{...stale,report_at:new Date(Date.now()-72*hour).toISOString()}]};
    const marker = color(area);
-   document.getElementById('minKm').value='open';
+   document.getElementById('hideClosed').checked=true;
    const passes = visibleArea(area,0);
    return {marker,passes,label:mapStatusFor('joglland',[stale],false,now).label,
     kinds:[kind(reported(48,'open')),kind(stale),kind(reported(168,'open')),kind(reported(169,'open')),
      kind(stale,reported(49,'closed')),kind(stale,reported(1,'closed')),kind(stale,reported(72,'closed')),
      kind({source:'operator',fetch_status:'ok',fields:{status:'open'},retrieved_at:stale.report_at})]};
   } finally {
-   document.getElementById('minKm').value='0';
+   document.getElementById('hideClosed').checked=false;
    state.reports[area.id]=saved;
   }
  });
  assert.deepEqual(historyChecks.kinds,['open','stale','stale','unknown','unknown','closed','unknown','unknown']);
  assert.match(historyChecks.label,/10\.12\.2026/);
- assert.equal(historyChecks.passes,false);
+ assert.equal(historyChecks.passes,true);
  assert.equal(historyChecks.marker,'#e9ae19');
- console.log('PASS: dated yellow markers, open-only exclusion, expiry and conflicting reports.');
+ console.log('PASS: dated yellow markers, stale areas stay visible, expiry and conflicting reports.');
 
  // Fresh distances and stale area totals must stay distinct when filters are combined.
  await page.setViewportSize({width:375,height:812});
@@ -237,19 +274,13 @@ const assert=require('node:assert/strict');
    };
    state.routes = {teichalm:{min:60},seefeld:{min:59},hebalm:{min:61}};
    state.weather = {teichalm:weather(6),seefeld:weather(3)};
-   change('minKm','5');
-   const five = rows().sort();
-   change('minKm','20');
-   const twenty = rows();
-   change('minKm','10');
-   const ten = rows().sort();
    change('limit','60');
    change('hideClosed',true);
    change('sort','sun');
    const combined=rows();
    change('day',tomorrow);
    const area=areas.find(a=>a.id==='teichalm');
-   return {five,ten,twenty,combined,tomorrowRows:rows(),tomorrowPreview:quickWeather(area),
+   return {combined,tomorrowRows:rows(),tomorrowPreview:quickWeather(area),
     days:document.getElementById('day').options.length,
     missing:selectedWeatherIndex({daily:{time:[today]}}),markers:ids('#map [data-id]').sort(),
     summary:document.getElementById('rankFilterSummary').textContent,
@@ -257,28 +288,24 @@ const assert=require('node:assert/strict');
   } finally {
    Object.assign(state,saved);
    change('day',today);
-   change('minKm','0');
    change('limit','0');
    change('hideClosed',false);
    change('sort','km');
   }
  });
- assert.deepEqual(filterResults.five,['eisenerz','hebalm','ramsau','seefeld','teichalm']);
- assert.deepEqual(filterResults.ten,['eisenerz','seefeld','teichalm']);
- assert.deepEqual(filterResults.twenty,['seefeld']);
  assert.deepEqual(filterResults.combined,['teichalm','seefeld']);
- assert.equal(filterResults.days,5);
+ assert.equal(filterResults.days,7);
  assert.equal(filterResults.missing,-1);
  assert.deepEqual(filterResults.tomorrowRows,['seefeld','teichalm']);
  assert.match(filterResults.tomorrowPreview,/Morgen.*Sonnig/);
  assert.deepEqual(filterResults.markers,['seefeld','teichalm']);
- assert.match(filterResults.summary,/60 min.*10 km.*Geschlossene ausblenden.*2 von 29/);
+ assert.match(filterResults.summary,/60 min.*Nur Favoriten.*Geschlossene ausblenden.*2 von 35/);
  assert.ok(filterResults.fits);
  assert.equal(await page.locator('#rank .area').count(),29);
  await nav('map');
  await page.setViewportSize({width:1366,height:900});
- console.log('PASS: minimum distance, freshness, lower bounds, combined filters and sunshine order.');
- assert.equal(await page.locator('.weathercard').count(),5);
+ console.log('PASS: drive time, favorites, combined filters and sunshine order.');
+ assert.equal(await page.locator('.weathercard').count(),7);
  // Map popup uses the Vienna calendar day and doesn't display stale data as today.
  const result=await page.evaluate(()=>{
    const a=areas.find(x=>x.id==='teichalm'),old=state.weather[a.id],today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Vienna',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -325,7 +352,7 @@ const assert=require('node:assert/strict');
  assert.equal(await page.evaluate(()=>report(areas.find(a=>a.id==='joglland')).km),27.2);
  assert.equal(await page.evaluate(()=>report(areas.find(a=>a.id==='joglland')).kmLower),true);
  assert.match(await page.locator('#detail').textContent(),/27.2 km/);
- await nav('settings');await page.locator('#address').fill('Graz');
+ await nav('settings');await page.locator('[data-use="0"]').click();await page.locator('#address').fill('Graz');
  await page.locator('#search').click();
  await page.locator('#results button').click();
  await page.waitForFunction(()=>document.querySelector('#detail').textContent.includes('30 min'));
@@ -336,7 +363,17 @@ const assert=require('node:assert/strict');
  assert.match(await page.locator('#detail').textContent(),/Betrieb eingestellt/);
  await page.setViewportSize({width:390,height:844});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),true);
+ await nav('settings');
+ for(const i of [1,2]){
+  await page.click('[data-use="'+i+'"]');
+  await page.evaluate(i=>setOrigin(47+i/10,14,'Test '+i),i);
+ }
+ await page.click('[data-use="1"]');
+ assert.equal(await page.evaluate(()=>state.origin.label),'Test 1');
+ await page.evaluate(()=>setOrigin(47,12,'Einmalig'));
+ assert.equal(await page.evaluate(()=>state.origin.label),'Einmalig');
  await page.reload();await page.waitForSelector('.weathercard',{state:'attached'});
+ assert.deepEqual(await page.evaluate(()=>places.map(p=>p.label)),['Graz, Österreich','Test 1','Test 2']);
  assert.match(await page.locator('#address').inputValue(),/Graz/);
  await select('joglland');
  assert.match(await page.locator('#detail').textContent(),/19.7 km/);
@@ -352,7 +389,7 @@ const assert=require('node:assert/strict');
  await select('joglland');assert.match(await page.locator('#detail').textContent(),/7 km/);assert.match(await page.locator('#detail').textContent(),/1\/1 Loipen/);
  console.log('PASS: private Bergfex direct import and local data parsing (mocked network), missing-value guard.');
  await nav('rank');assert.equal(await page.locator('#rank').isVisible(),true);await nav('weather');assert.equal(await page.locator('#weatherArea').isVisible(),true);await page.locator('#weatherArea').selectOption('seefeld');assert.match(await page.locator('#weatherContent h3').innerText(),/Seefeld/);await nav('map');assert.equal(await page.locator('#sheet').isVisible(),false);assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+2),true);assert.deepEqual(errors,[]);
- console.log('PASS: 29 areas, fallback map, forecast cards/chart, snow, real-report schema, paste parser, local persistence, style switch, address search, route matrix, filtering, mobile layout (network fixtures).');
+ console.log('PASS: 35 areas, fallback map, forecast cards/chart, snow, real-report schema, paste parser, local persistence, style switch, address search, route matrix, filtering, mobile layout (network fixtures).');
  await nav('settings');
  const bfPattern='https://www.bergfex.at/**';
  let count=0;
