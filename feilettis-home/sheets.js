@@ -77,7 +77,13 @@
       const start=rows.findIndex(r=>r.some(h=>/_ID$/.test(String(h).trim())));
       if(start<0)return [];
       const cols=rows[start].map((h,i)=>allowed.has(String(h).trim())?i:-1).filter(i=>i>=0);
-      return rows.slice(start).map(row=>cols.map(i=>row[i]??''));
+      const art=rows[start].indexOf('Art'),comment=rows[start].indexOf('Kommentar');
+      const brokerNote=rows[start].includes('Eintrag_ID')&&art>=0&&comment>=0;
+      return rows.slice(start).map((row,index)=>{
+        const picked=cols.map(i=>row[i]??'');
+        if(brokerNote)picked.push(!index?'Kommentar':/^Maklerprovision\s*[–-]\s*Rechenwert$/i.test(row[art])?row[comment]??'':'');
+        return picked;
+      });
     });
   }
   function storedView(){

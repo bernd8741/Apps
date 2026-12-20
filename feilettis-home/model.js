@@ -64,7 +64,7 @@ function convert(tables){
   const result=objects.filter(r=>/^[RH]\d+$/.test(r.Objekt_ID)&&r.Anzeigename).map(r=>{
     const id=r.Objekt_ID,byId=k=>group(k).filter(x=>x.Objekt_ID===id);
     const facts=byId('Angabe_ID'),points=byId('Punkt_ID'),risks=byId('Risiko_ID'),routes=byId('Route_ID');
-    const prices=byId('Eintrag_ID').sort((a,b)=>String(b.Datum).localeCompare(String(a.Datum)));
+    const prices=byId('Eintrag_ID').reverse().sort((a,b)=>String(b.Datum).localeCompare(String(a.Datum)));
     const euro=re=>prices.find(x=>re.test(x.Art)&&(!x.Währung||x.Währung==='EUR')&&number(x.Betrag)!=null);
     const contract=euro(/^Vertraglicher Kaufpreis$/i);
     const offer=contract||euro(/^(Inseratspreis|Kaufpreis)$/i);

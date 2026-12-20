@@ -101,6 +101,11 @@ const dossier=(()=>{
   }
 
   // Authorize a single manual log entry separately from rating sync.
+  function matchesEntry(stored,row){
+    // Sheets omits empty columns at the end of a row.
+    const normalized=value=>String(value??'').replace(/\r\n?/g,'\n');
+    return !!stored&&fields.every((_,i)=>normalized(stored[i])===normalized(row[i]));
+  }
   function add(){
     const o=obj(),s=source,dialog=$id('event-form');
     if(!s||!o||dialog.open)return;
@@ -117,15 +122,15 @@ const dossier=(()=>{
       <label>Nächster Schritt (optional)<input name="next" maxlength="250"></label>
       <label>Link zur Quelle (optional)<input type="url" name="url" placeholder="https://" maxlength="2000"></label>
       <small>Google fragt nach Bearbeitungszugriff auf alle Tabellen. Die App fügt nur diesen Eintrag im Kontaktverlauf der ausgewählten Tabelle hinzu. Es wird keine Nachricht versendet.</small>
-      <p id="entry-info" role="status"></p><button class="primary" type="submit">In Google Sheets speichern</button></form>`;
+      <p id="entry-info" role="status" aria-live="polite"></p><button class="primary" type="submit">In Google Sheets speichern</button></form>`;
     const form=dialog.querySelector('form'),info=$id('entry-info');
     const uid='V-'+crypto.randomUUID();
-    let sending=false;
+    let sending=false,attempt=0,waiting;
     form.querySelector('.round').onclick=()=>{if(!sending)dialog.close()};
     dialog.oncancel=e=>{if(sending)e.preventDefault()};
-    dialog.onclose=()=>{dialog.replaceChildren()};
+    dialog.onclose=()=>{clearTimeout(waiting);attempt++;dialog.replaceChildren()};
     const lock=on=>{for(const element of form.elements)element.disabled=on};
-    const ready=msg=>{sending=false;lock(false);info.textContent=msg;editing=null};
+    const ready=msg=>{clearTimeout(waiting);attempt++;sending=false;lock(false);info.textContent=msg;editing=null};
     form.onsubmit=e=>{
       e.preventDefault();if(sending||source!==s)return;
       const auth=window.google?.accounts?.oauth2;
@@ -134,38 +139,61 @@ const dossier=(()=>{
       if(!v('note')||v('url')&&!url(v('url'))){ready('Bitte eine Notiz und bei Bedarf einen gültigen HTTPS-Link eingeben.');return}
       const row=[uid,o.id,v('date'),v('time'),v('channel'),v('direction'),v('note'),v('status')==='Unverändert'?'':v('status'),v('next'),v('url'),contacts[Number(v('who'))]?.Kontakt_ID||''];
       const scope='https://www.googleapis.com/auth/spreadsheets';
-      const denied=()=>ready('Keine Freigabe. Der Eintrag wurde nicht gespeichert.');
+      const ticket=++attempt;
+      const active=()=>ticket===attempt&&s===source&&dialog.open;
+      const denied=()=>{if(active())ready('Keine Freigabe. Der Eintrag wurde nicht gespeichert.')};
+      waiting=setTimeout(()=>{if(active())ready('Keine Antwort von Google. Deine Eingabe ist noch da. Bitte erneut versuchen.')},90000);
       sending=true;lock(true);info.textContent='Auf Google-Freigabe warten …';
       try{
         auth.initTokenClient({client_id:s.client,scope,include_granted_scopes:false,error_callback:denied,callback:async result=>{
-          if(s!==source||!dialog.open)return;
+          if(!active())return;
+          clearTimeout(waiting);
           if(!result.access_token||!auth.hasGrantedAllScopes(result,scope)){denied();return}
           const abort=editing=new AbortController(),timeout=setTimeout(()=>abort.abort(),18000);
           const base='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(s.sheet)+'/values/'+encodeURIComponent("'Kontaktverlauf'!A:K");
           const opts={headers:{Authorization:'Bearer '+result.access_token},signal:abort.signal,cache:'no-store',credentials:'omit',redirect:'error'};
           try{
             info.textContent='Eintrag wird gespeichert …';
-            const check=await fetch(base,opts);if(!check.ok)throw Error();
-            const rows=(await check.json()).values;
+            const readLog=async()=>{
+              const response=await fetch(base,opts);
+              if(response.status===403)throw Error('forbidden');
+              if(!response.ok)throw Error();
+              return (await response.json()).values;
+            };
+            const rows=await readLog();
             if(!fields.every((k,i)=>rows?.[0]?.[i]===k)){ready('Spalten im Kontaktverlauf prüfen. Nichts geschrieben.');return}
-            if(s!==source||!dialog.open)return;
+            if(!active())return;
             let stored=rows.find(r=>r[0]===uid);
             if(!stored){
               const sent=await fetch(base+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS&includeValuesInResponse=true',{...opts,method:'POST',
                 headers:{...opts.headers,'Content-Type':'application/json'},body:JSON.stringify({values:[row]})});
+              if(sent.status===403)throw Error('forbidden');
               if(!sent.ok)throw Error();
               stored=(await sent.json()).updates?.updatedData?.values?.[0];
-              if(stored?.[0]!==uid)throw Error();
+              if(!matchesEntry(stored,row))stored=(await readLog())?.find(r=>r[0]===uid);
             }
-            if(s!==source)return;
+            if(!active())return;
+            if(!stored)throw Error();
+            if(!matchesEntry(stored,row)){
+              ready('Google enthält eine abweichende Fassung dieses Eintrags. Nichts überschrieben. Bitte den Text kopieren und den Verlauf aktualisieren.');
+              return;
+            }
             const tabRows=book.find(t=>t[0]?.includes('Verlauf_ID'));
             const record=records([fields,stored])[0];
             if(!tabRows.some(r=>r[0]===uid))tabRows.push(tabRows[0].map(k=>record[k]??''));
             if(!o.extra.events.some(ev=>ev.Verlauf_ID===uid))o.extra.events.push(record);
             const cached=cache();sending=false;editing=null;dialog.close();render();
-            const log=document.querySelector('.chronicle');if(log)log.open=true;
+            const log=document.querySelector('.chronicle');
+            if(log){
+              log.open=true;
+              const ok=document.createElement('p');ok.setAttribute('role','status');
+              ok.textContent='Eintrag in Google Sheets gespeichert.';
+              log.before(ok);
+            }
             if(!cached)alert('Eintrag in Google Sheets gespeichert. Lokale Schnellstartkopie konnte nicht aktualisiert werden.');
-          }catch{if(s===source)ready('Speicherung nicht bestätigt. Erneut versuchen prüft zuerst, ob der Eintrag schon da ist.')}
+          }catch(error){
+            if(active())ready(error.message==='forbidden'?'Kein Schreibzugriff. Bitte das Google-Konto mit Bearbeitungsrecht wählen. Deine Eingabe bleibt erhalten.':'Speicherung nicht bestätigt. Erneut versuchen prüft zuerst, ob der Eintrag schon da ist.');
+          }
           finally{clearTimeout(timeout)}
         }}).requestAccessToken({prompt:'select_account'});
       }catch{denied()}
