@@ -23,7 +23,7 @@ const num=n=>n==null?'Offen':new Intl.NumberFormat('de-DE',{maximumFractionDigit
 const cents=v=>Math.round((v+Number.EPSILON)*100)/100;
 function acquisition(o){
   const rows=(o.extra?.prices||[]).filter(r=>(!r.Währung||r.Währung==='EUR')&&number(r.Betrag)!=null&&number(r.Betrag)>=0);
-  const find=re=>rows.find(r=>re.test(String(r.Art||'').trim()));
+  const find=re=>rows.find(r=>re.test(r.Art.trim()));
   const val=r=>number(r?.Betrag);
   const listing=val(find(/^Inseratspreis$/i))??(!o.priceType||o.priceType==='Inseratspreis'?number(o.price):null);
   const price=number(o.price);
@@ -32,23 +32,10 @@ function acquisition(o){
   const result={listing,price,required,base,fees:null,all:null,items:[],status:'Offen',options:[],finance:val(find(/^Einmalige Finanzierungskosten gesamt$/i))};
   if(base==null)return result;
   const item=(name,value,note)=>({name,value,note});
+  const combined=find(/^Erwerbsnebenkosten gesamt$/i);
+  const part=find(/^Erwerbskosten\s*[–-]\s*Teilrechnung$/i);
+  const booked=val(combined)??number(o.fees);
   const historic=o.status==='Referenz'||o.priceType==='Vertraglicher Kaufpreis';
-  const estimated=r=>/schätz|rechenwert|annahme|planwert|vorläufig|kalkuliert|hochrechnung/i.test(r?.Datenstatus||'');
-  // A dated estimate belongs to its offer, not to the subsequent price.
-  const day=d=>/^\d{4}-\d\d-\d\d$/.test(String(d))?String(d):'';
-  const basisDate=[day(o.priceDate),day(find(/^Pflichtzukäufe gesamt$/i)?.Datum)].sort().pop();
-  const offers=rows.filter(r=>/^(Inseratspreis|Kaufpreis)$/i.test(r.Art)&&day(r.Datum)===basisDate);
-  const current=(row,model=false)=>{
-    if(!row||historic||!basisDate||(!model&&!estimated(row)))return row;
-    const revised=offers.length>1&&offers.some(r=>val(r)!==val(offers[0]))&&rows.indexOf(row)>rows.indexOf(offers[0]);
-    if(day(row.Datum)>basisDate||day(row.Datum)===basisDate&&!revised)return row;
-    (result.outdated??=[]).push(row.Art);
-    return null;
-  };
-  const fullRow=find(/^Erwerbsnebenkosten gesamt$/i);
-  const combined=current(fullRow);
-  const part=current(find(/^Erwerbskosten\s*[–-]\s*Teilrechnung$/i));
-  const booked=fullRow?val(combined):number(o.fees);
   const lines=[
     ['Grunderwerbsteuer',/^Grunderwerbsteuer$/i,base*.035,'3,5 %'],
     ['Grundbuch · Eigentum',/^(Grundbuch|Eintragungsgebühr|Grundbuch Eigentum)$/i,base*.011,'1,1 %'],
@@ -58,28 +45,26 @@ function acquisition(o){
     ['Beglaubigung',/^Beglaubigung$/i,null,''],
     ['Sonstige Erwerbskosten',/^Sonstige Erwerbskosten gesamt$/i,null,'']
   ];
-  const present=lines.map(([,re])=>current(find(re)));
-  const actual=present.flatMap((r,i)=>r?[item(lines[i][0],val(r),r.Datenstatus)]:[]);
+  const actual=lines.flatMap(([label,re])=>{const r=find(re);return r?[item(label,val(r),r.Datenstatus)]:[]});
   const sum=items=>cents(items.reduce((s,i)=>s+i.value,0));
   if(booked!=null || part || historic){
     // Historical transactions must never inherit current flat rates.
     result.fees=booked??val(part)??(actual.length?sum(actual):null);
     if(result.fees==null)return result;
-    result.status=booked==null?'Teilrechnung':estimated(combined)?'Schätzung':'Erfasst';
+    result.status=booked==null?'Teilrechnung':/schätz|rechenwert|annahme/i.test(combined?.Datenstatus||'')?'Schätzung':'Erfasst';
     result.items=actual.length&&sum(actual)===result.fees?actual:[item(booked==null?'Bisher ausgewiesen':'Erwerbsnebenkosten gesamt',result.fees,combined?.Datenstatus||part?.Datenstatus)];
   }else{
     const broker=find(/^Maklerprovision\s*[–-]\s*Rechenwert$/i);
-    const estimatedBroker=!present[3]&&!required?current(broker,true):null;
-    const separate=present[5];
-    for(const [i,[label,,amount,info]] of lines.entries()){
-      const recorded=present[i];
+    const estimatedBroker=broker&&broker.Datum===o.priceDate&&!required?broker:null;
+    const separate=find(/^Beglaubigung$/i);
+    for(const [label,re,amount,info] of lines){
+      const recorded=find(re);
       if(recorded)result.items.push(item(label,val(recorded),recorded.Datenstatus));
-      else if(label.startsWith('Makler')&&estimatedBroker)result.items.push(item(label,val(estimatedBroker),estimatedBroker.Kommentar||estimatedBroker.Datenstatus||'Schätzung'));
+      else if(label.startsWith('Makler')&&estimatedBroker)result.items.push(item(label,val(estimatedBroker),estimatedBroker.Kommentar||'Schätzung'));
       else if(amount!=null)result.items.push(item(label,cents(amount),separate&&label.startsWith('Vertrag')?'2 % brutto als Budget, Beglaubigung separat':info+' · Annahme'));
     }
     result.fees=sum(result.items);
     result.status='Schätzung';
-    if(!present[3])result.withoutBroker=cents(base+result.fees-result.items[3].value);
   }
   result.all=cents(base+result.fees);
   const choices=new Map();
@@ -201,16 +186,16 @@ function toggle(k){
   render();
 }
 function nav(){
-  $id('nav').innerHTML=['Übersicht','Merkliste','Vergleich'].map(p=>{
+  $id('nav').innerHTML=['Übersicht','Suchagent','Merkliste','Vergleich'].map(p=>{
     const active=(page==='Detail'?origin:page)===p;
     const count=p==='Vergleich'?selected.size:p==='Merkliste'?favorites.size:0;
-    return `<button class="${active?'active':''}" ${active?'aria-current="page"':''} onclick="go('${p}')">${icon(p)}<span>${p}${count?' · '+count:''}</span></button>`;
+    return `<button class="${active?'active':''}" ${active?'aria-current="page"':''} onclick="go('${p}')">${icon(p==='Suchagent'?'search':p)}<span>${p}${count?' · '+count:''}</span></button>`;
   }).join('');
 }
 function render(){
   nav();
   const app=$id('app');
-  if(page==='Rating')ratingSettings(app);else if(page==='Vergleich')comparison(app);else if(page==='Detail')detail(app);else overview(app);
+  if(page==='Suchagent')scout.renderPage(app);else if(page==='Rating')ratingSettings(app);else if(page==='Vergleich')comparison(app);else if(page==='Detail')detail(app);else overview(app);
 }
 document.addEventListener('click',e=>{
   const menu=$id('settings');
@@ -313,7 +298,7 @@ function cards(){
   $id('cards').innerHTML=sortedList().map(o=>`<article class="card">
     ${imageBlock(o)}
     <div class="cardbody"><div class="eyebrow">${esc(o.id)} &nbsp; / &nbsp; ${esc(o.type)}${o.rooms?' · '+num(o.rooms)+' Zimmer':''}</div>
-    <h3><button onclick="openObj('${o.id}')">${esc(o.name)}</button></h3>${metrics(o)}
+    <h3><button onclick="openObj('${o.id}')">${esc(o.name)}</button></h3>${scout.badge(o)}${metrics(o)}
     <div class="secondary">${o.vpi?'VPI '+esc(o.vpi.end)+' · '+money(o.vpi.amount)+' · '+esc(o.vpi.status):(o.area>0&&o.price!=null?per(o)+' / m²':'Preis je m² offen')+(o.high>o.area?' · abweichende Flächen':'')}</div>
     <div class="row">${comparisonCheck(o)}<button onclick="openObj('${o.id}')">Details &nbsp; →</button></div></div></article>`).join('')||
     `<div class="panel empty"><p>${noSaved?'Noch nichts vorgemerkt. Tippe auf das Herz am Bild.':'Keine passenden Objekte.'}</p><button onclick="phase='Alle';filter='';${noSaved?"go('Übersicht')":"render()"}">${noSaved?'Zur Übersicht':'Filter löschen'}</button></div>`;
@@ -358,15 +343,13 @@ function acquisitionPanel(o){
   </div>
   ${pending?'<p class="notice">Historische Teilrechnung. Eine vollständige Schlussabrechnung fehlt. Offene Gebühren sind nicht enthalten.</p>':''}
   ${q.all==null?'<p class="notice">Für die Berechnung fehlen der Preis oder historische Erwerbskosten.</p>':''}
-  ${q.outdated?.length?'<p class="notice">Für den aktuellen Preis neu kalkuliert. Ältere Schätzungen wurden nicht übernommen · '+esc(q.outdated.join(', '))+'.</p>':''}
   ${detail?'<h3>Erwerbsnebenkosten</h3>'+detail:''}
-  ${q.withoutBroker!=null&&q.withoutBroker!==q.all?line('Falls provisionsfrei · ca.',q.withoutBroker,'Alternative nur bei bestätigter Provisionsfreiheit'):''}
   ${q.status==='Schätzung'?'<p class="muted buy-help">Planung für einen üblichen Kauf in Österreich. Maklervereinbarung, Pflichtzukäufe, Beglaubigung und mögliche Befreiungen prüfen. Die tatsächliche Abrechnung kann abweichen. <a href="https://www.oesterreich.gv.at/de/themen/bauen_und_wohnen/wohnen/8/Seite.210150" target="_blank" rel="noopener noreferrer">Grundlagen ↗</a></p>':''}
   ${q.options.length?'<h3>Separat angebotene Extras</h3>'+q.options.map(i=>line(i.name,i.value)).join('')+(q.withOptions?line('Mit allen Extras · ca.',q.withOptions,'Gleiche Prozentsätze auf den höheren Kaufpreis'):'')+'<p class="muted">Kaufpflicht prüfen. Diese Extras sind im All-in-Preis oben nicht enthalten.</p>':''}
   <h3>Zusätzlicher Bedarf</h3>
   ${line('Finanzierung',q.finance,'Pfandrecht und einmalige Bankkosten')}
   ${line('Sofortinvestitionen',number(o.renovation))}
-  ${total(o)!=null?line('Kauf inkl. Sofortinvestitionen',total(o),'Ohne Finanzierung · '+per(o,total(o))+' / m²'):''}
+  ${total(o)!=null?line('Kauf inkl. Sofortinvestitionen',total(o),'Ohne Finanzierung'):''}
   ${total(o)!=null&&q.finance!=null?line('Gesamtbedarf',cents(total(o)+q.finance)):''}
   <p class="muted buy-help">Diese Beträge kommen zum Kauf hinzu. Laufende Grundsteuer und Kreditraten zählen zu den laufenden Kosten.</p>
   ${o.extra?'<h3>Laufende Kosten</h3>'+line('Vorschreibung pro Monat',number(o.monthly),o.since?'Ab '+o.since:'')+buyingPower(o)+'<details class="raw-facts"><summary>Preisverlauf und Originalangaben</summary>'+costRows(o.extra.prices||[])+'</details>':''}`;
@@ -381,7 +364,7 @@ function detail(app){
   const active=app.querySelector?.('.sections .active');
   if(active)active.parentElement.scrollLeft=Math.max(0,active.offsetLeft-active.parentElement.clientWidth/2+active.clientWidth/2);
   let b=document.getElementById('detailbody');
-  if(tab==='Überblick')b.innerHTML=`${metrics(o)}${x.plans?.length?'<button class="jump-plans" onclick="dossier.jump(\'floor-plans\')">Zum Grundriss ↓</button>':''}${dossier.review(o)}${buyingPower(o)}
+  if(tab==='Überblick')b.innerHTML=`${scout.badge(o)}${metrics(o)}${x.plans?.length?'<button class="jump-plans" onclick="dossier.jump(\'floor-plans\')">Zum Grundriss ↓</button>':''}${dossier.review(o)}${buyingPower(o)}
     <p>${esc(o.source||'Stand offen')} · Terrasse ${size(o.terrace)} · ${per(o)} / m²</p>
     ${o.high>o.area?'<p class="notice">Die Quellen nennen unterschiedliche Wohnflächen. Die Spanne berücksichtigt beide Angaben.</p>':''}
     ${o.notes?'<p>'+esc(o.notes)+'</p>':''}
@@ -469,7 +452,7 @@ function comparison(app){
       ['VPI-Kaufkraft',o=>o.vpi?money(o.vpi.amount)+' · '+o.vpi.end+' · '+o.vpi.status:o.status==='Referenz'?'Offen':'–'],
       ['Preis je m²',o=>per(o)],['VPI je m²',o=>o.vpi?per(o,o.vpi.amount):'–'],
       ['Erwerbsnebenkosten',o=>eur(acquisition(o).fees)],['Sofortinvestition',o=>money(o.renovation)],
-      ['Inkl. Sofortinvestitionen',o=>money(total(o))],['Inkl. Sofortinvestitionen je m²',o=>per(o,total(o))],['Finanzierung einmalig',o=>eur(acquisition(o).finance)],['Monatliche Vorschreibung',o=>o.monthly==null?'Offen':eur(o.monthly)+(o.since?' ab '+o.since:'')]],
+      ['Inkl. Sofortinvestitionen',o=>money(total(o))],['Finanzierung einmalig',o=>eur(acquisition(o).finance)],['Monatliche Vorschreibung',o=>o.monthly==null?'Offen':eur(o.monthly)+(o.since?' ab '+o.since:'')]],
     Wohnen:[['Status',o=>o.status],['Wohnfläche',area],['Zimmer',o=>num(o.rooms)],['Garten',o=>size(o.garden)],['Terrasse',o=>size(o.terrace)]],
     Mobilität:[['KNAPP · Auto',o=>minutes(o.knapp)],['VTU · Auto',o=>minutes(o.vtu)],['Jakominiplatz · Öffis',o=>minutes(o.jako)]],
     Bewertung:[...profiles.map((p,j)=>[names[j],o=>formatScore(o,p)]),

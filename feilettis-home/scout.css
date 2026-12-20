@@ -1,0 +1,4 @@
+.scout-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px;align-items:start}
+.scout-card{display:grid;gap:8px;min-width:0}.scout-card h2,.scout-card p{margin:0}.scout-card details{padding:10px 0;border-top:1px solid #d5ded5}.scout-card summary,#scout-dialog legend{font-weight:650;cursor:pointer}
+.scout-kpi{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;border:1px solid #c6d9cd;background:#edf5ee;color:#214d3c;padding:10px 14px;border-radius:12px;margin:6px 0 12px}.scout-kpi strong{font-size:1.55rem;line-height:1}.scout-kpi small{color:#4b6759}.scout-kpi span{font-weight:600}
+#scout-dialog{max-width:min(480px,94vw);border:1px solid #cbd4c8;border-radius:16px;padding:20px;color:#26382f}#scout-dialog form{display:grid;gap:12px}#scout-dialog label:not(.check){display:grid;gap:4px}#scout-dialog fieldset{display:flex;flex-wrap:wrap;gap:10px;border:1px solid #d5ded5;border-radius:10px}#scout-dialog textarea{width:100%}
