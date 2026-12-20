@@ -38,6 +38,8 @@ const assert=require('node:assert/strict');
  await page.locator('#map [data-id="teichalm"]').click();assert.equal(await page.locator('#sheet').getAttribute('data-snap'),'compact');assert.equal(await page.locator('#sheetTitle').innerText(),'Teichalm');assert.equal(await page.locator('#sheetSummary .quick-weather').isVisible(),true);await page.locator('#sheetExpand').click();assert.equal(await page.locator('#sheet').getAttribute('data-snap'),'full');await page.locator('#sheetClose').click();assert.equal(await page.locator('#sheet').isVisible(),false);
  console.log('PASS: map-first start, four navigation tabs, actual fallback map click, preview and full sheet and close.');
  assert.equal(await page.locator('#rank .area').count(),29);
+ const sunValues=await page.evaluate(()=>[0,60,1800,3600,null,-1].map(x=>weatherAmount([[],[],[x]],'sunlight',0)));
+ assert.deepEqual(sunValues,[0,1,30,60,-1,-1]);
  const grid=await page.evaluate(()=>{
   const g=snowGeo,points=snowPoints(),values=points.map(pt=>pt.lat*2+pt.lon);
   const a=snowSample(values,0,0),b=snowSample(values,g.nx-1,g.ny-1);
@@ -48,7 +50,7 @@ const assert=require('node:assert/strict');
  });
  assert.equal(grid.count,405);assert.equal(grid.a,107.8);assert.ok(Math.abs(grid.b-108.5)<.001);
  assert.ok(Math.abs(grid.mid-107.675)<.001);assert.equal(grid.noData,null);assert.equal(grid.out,null);
- assert.equal(grid.checkbox,'checkbox');assert.ok(new URL(grid.url).searchParams.get('hourly')==='snowfall,snow_depth');
+ assert.equal(grid.checkbox,'checkbox');assert.ok(new URL(grid.url).searchParams.get('hourly')==='snowfall,snow_depth,sunshine_duration');
  console.log('PASS: country grid, margins, interpolation and missing values.');
  const regional = await page.evaluate(() => {
   const saved=state.reports,local=state.localReports;

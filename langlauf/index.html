@@ -196,13 +196,27 @@ header h1{display:flex;align-items:center;gap:7px;min-width:0}header .brand-icon
 #snowPanel #snowRetry{border:1px solid #c1d9e8;white-space:nowrap}
 #snowPanel:has(#snowRetry:not([hidden])) .snowFoot{flex-wrap:wrap}
 @media(max-height:460px){#snowPanel{padding:5px 10px;bottom:15px}#snowScale{margin:2px 0}.snowHead{font-size:11px}#snowTools{top:48px}}
-</style></head><body><header><h1><img class="brand-icon" src="./icons/berg-loipe-512.webp" width="30" height="30" alt="">Loipenradar</h1><small>29 Gebiete · v2.11 · Karten-App</small></header>
+#weatherModes{display:flex;padding:3px;gap:3px;background:#edf3f6;border-radius:10px;margin-bottom:8px}
+#snowPanel #weatherModes button{flex:1;white-space:nowrap;line-height:1.2;padding:5px 2px;color:#425b6a;border-radius:8px}
+#snowPanel #weatherModes button[aria-pressed=true]{color:#fff;background:#166888;box-shadow:0 1px 3px #19334d26}
+#snowPanel #weatherModes [data-mode=sunlight][aria-pressed=true]{background:#ffcf4d;color:#423100}
+#snowPanel.sunView #snowPlay{background:#ffcf4d;color:#423100}
+#snowPanel.sunView #snowTime{accent-color:#c47900}
+#snowPanel.sunView #snowScale{border:1px solid #e6e8e8}
+@media(max-height:460px){#weatherModes{margin-bottom:3px}#snowPanel #weatherModes button{min-height:28px}}
+@media(max-width:355px){#snowPanel #weatherModes button{font-size:11px}}
+</style></head><body><header><h1><img class="brand-icon" src="./icons/berg-loipe-512.webp" width="30" height="30" alt="">Loipenradar</h1><small>29 Gebiete · v2.12 · Karten-App</small></header>
 <main><aside><label for="address">Startadresse</label><div class="row"><input id="address" placeholder="Adresse oder Ort" autocomplete="off"><button id="search">Suchen</button></div><p class="muted" id="originNote" role="status">Adresse nur lokal gespeichert; Suche sendet Text an OpenStreetMap Nominatim.</p><div id="results"></div><div class="row"><button id="geo" type="button">Aktuellen Standort verwenden</button><button id="pick">Startpunkt auf Karte wählen</button></div><div class="row" style="margin-top:16px"><button id="skating" class="active">Skating</button><button id="classic">Klassisch</button></div><label for="sort">Sortierung</label><select id="sort"><option value="km">Offene Kilometer (Gesamt)</option><option value="longest">Längste offene Strecke</option><option value="sun">Meiste Sonnenstunden</option><option value="time">Fahrzeit</option><option value="snow">Schneehöhe</option><option value="name">Name</option></select><label for="limit">Maximale Anfahrt</label><select id="limit"><option value="0">Alle</option><option value="60">60 Minuten</option><option value="90">90 Minuten</option><option value="120">120 Minuten</option></select><div id="rank"></div><p class="muted">Fehlende Angaben sind unbekannt, nicht null. Automatische Betreiberberichte und alternative Originalberichte.</p><button id="refresh">Alles aktualisieren</button><p class="muted" id="reportFeed" role="status">Loipenbericht wird geladen …</p><details id="coverage" class="report-form" hidden><summary id="coverageTitle"></summary><div id="coverageList"></div></details><p class="muted">Berichte gelten bis zu 48 Stunden ab Meldung. Bei geeigneten Quellen ohne Meldedatum zählt der Abruf der letzten 24 Stunden. Gelb kennzeichnet eine offene Meldung, die älter als 48 Stunden und höchstens sieben Tage alt ist. Grau bedeutet, dass der Status unklar ist.</p><details id="bfPanel" class="report-form" open><summary>Bergfex · privater Import</summary><p class="muted">Der Server prüft die Erreichbarkeit je Gebiet. Bergfex-Werte bleiben bei dir im Browser. Für die Hebalm versucht dein Browser nach erfolgreicher Quellenprüfung einen automatischen Abruf. Die Daten bleiben auf diesem Gerät.</p><div class="row"><button id="bfDirect" type="button">Lokalen Direktabruf versuchen</button><button id="bfOpen" type="button">Originalbericht öffnen</button></div><p id="bfProgress" class="muted" role="status">Bereit.</p><details><summary>Bericht aus Browser übernehmen</summary><p class="muted">Originalbericht öffnen, Berichtstext kopieren und unten beim Gebiet einfügen. Alternativ gespeicherte HTML-Berichte auswählen.</p><label for="bfFiles">Bergfex HTML-Berichte (mehrere möglich)</label><input id="bfFiles" type="file" multiple accept=".html,.htm,text/html"><div id="bfPreview"></div></details><div id="bfSummary" class="muted"></div></details><label for="import">Lokale Loipendaten (JSON)</label><input id="import" type="file" accept=".json,application/json"><p id="importNote" class="muted"></p></aside>
-<section><div id="mapShell"><div class="row mapline"><h2>Langlaufgebiete</h2><select id="layer" aria-label="Kartenebene"><option value="status">Loipenstatus</option><option value="snowpack">Schneehöhe</option><option value="snowfront">Schneefall ▶</option><option value="depth">Schneehöhe · Tag</option><option value="snowfall_sum">Neuschnee</option><option value="sunshine_duration">Sonnenschein</option><option value="temperature_2m_max">Temperatur</option><option value="precipitation_sum">Niederschlag</option><option value="wind_speed_10m_max">Wind</option></select><select id="day" aria-label="Prognosetag"></select><button id="fullMap" type="button" aria-expanded="false">⛶ Vollbild</button></div><div id="map" aria-label="Karte der Langlaufgebiete"></div><p id="mapNote" class="muted">Kartenpositionen sind angenähert. Punktwerte und optional grober Wetterraster; keine flächendeckenden Messungen.</p><div id="legend" class="legend"></div><div class="row"><button id="gridBtn" type="button" disabled>Wetterfläche laden</button><small id="gridNote">Wetterwerte an Loipenorten; Flächenmodell optional.</small></div><div id="snowTools" hidden>
+<section><div id="mapShell"><div class="row mapline"><h2>Langlaufgebiete</h2><select id="layer" aria-label="Kartenebene"><option value="status">Loipenstatus</option><option value="snowpack">Schneehöhe</option><option value="snowfront">Schneefall ▶</option><option value="sunlight">Sonne ▶</option><option value="depth">Schneehöhe · Tag</option><option value="snowfall_sum">Neuschnee</option><option value="sunshine_duration">Sonne · Tag</option><option value="temperature_2m_max">Temperatur</option><option value="precipitation_sum">Niederschlag</option><option value="wind_speed_10m_max">Wind</option></select><select id="day" aria-label="Prognosetag"></select><button id="fullMap" type="button" aria-expanded="false">⛶ Vollbild</button></div><div id="map" aria-label="Karte der Langlaufgebiete"></div><p id="mapNote" class="muted">Kartenpositionen sind angenähert. Punktwerte und optional grober Wetterraster; keine flächendeckenden Messungen.</p><div id="legend" class="legend"></div><div class="row"><button id="gridBtn" type="button" disabled>Wetterfläche laden</button><small id="gridNote">Wetterwerte an Loipenorten; Flächenmodell optional.</small></div><div id="snowTools" hidden>
  <button type="button" id="snowFit">Österreich</button>
  <label><input id="snowPins" type="checkbox"> Loipen</label>
 </div>
-<section id="snowPanel" aria-label="Schneekarte" hidden>
+<section id="snowPanel" aria-label="Wettervorschau" hidden>
+ <div id="weatherModes" role="group" aria-label="Wetterebene">
+  <button type="button" data-mode="sunlight">☀ Sonne</button>
+  <button type="button" data-mode="snowfront">❄ Schneefall</button>
+  <button type="button" data-mode="snowpack">Schneehöhe</button>
+ </div>
  <div class="snowHead"><strong id="snowTitle"></strong><output id="snowStamp"></output></div>
  <div id="snowScale"></div>
  <div id="snowPlayer" hidden>
@@ -351,9 +365,11 @@ const statusColors = {open:'#247b58',stale:'#e9ae19',closed:'#ad4848',unknown:'#
 // Fixed national forecast grid with a southern margin. Locations do not depend on the user's origin.
 const snowGeo={west:9,east:18.1,north:49.4,south:45.2,nx:27,ny:15};
 const snowState={dataset:null,pending:null,error:'',layer:null,frame:-1,mode:'',hours:[],timer:0,day:'',point:null,tip:null};
-const snowMode=()=>['snowfront','snowpack'].includes($('layer').value);
+const snowMode=()=>['snowfront','snowpack','sunlight'].includes($('layer').value);
 const snowColors=['#edf1f3','#a1e5fb','#47b9e8','#1474cf','#4339b6','#8c239a'];
-const snowStops={snowpack:[0,1,10,30,60,100],snowfront:[0,.01,.2,.5,1,2]};
+const sunColors=['#d7e1e9','#fff6bd','#ffee82','#ffda39','#ffb627','#ff881e','#dc580b'];
+const weatherColors=mode=>mode==='sunlight'?sunColors:snowColors;
+const snowStops={sunlight:[0,1,10,20,30,45,60],snowpack:[0,1,10,30,60,100],snowfront:[0,.01,.2,.5,1,2]};
 const snowHour=new Intl.DateTimeFormat('de-AT',{timeZone:'Europe/Vienna',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const snowDate=new Intl.DateTimeFormat('de-AT',{timeZone:'Europe/Vienna',weekday:'short',day:'2-digit',month:'2-digit'});
 function snowPoints(){
@@ -363,7 +379,7 @@ function snowPoints(){
 }
 function snowUrl(points){
  const q=new URLSearchParams({latitude:points.map(p=>p.lat).join(','),longitude:points.map(p=>p.lon).join(','),
-  hourly:'snowfall,snow_depth',timeformat:'unixtime',timezone:'GMT',forecast_days:6});
+  hourly:'snowfall,snow_depth,sunshine_duration',timeformat:'unixtime',timezone:'GMT',forecast_days:6});
  return 'https://api.open-meteo.com/v1/forecast?'+q;
 }
 async function snowLoad(){
@@ -380,7 +396,8 @@ async function snowLoad(){
    if(!times)times=h.time;
    if(times.length!==h.time.length||times.some((t,j)=>t!==h.time[j]||!num(t)||(j&&t!==times[j-1]+3600)))throw Error('Forecast times');
    if(h.snowfall?.length!==times.length||h.snow_depth?.length!==times.length)throw Error('Incomplete forecast');
-   values.push([h.snow_depth,h.snowfall]);
+   const sunshine=row.hourly_units.sunshine_duration==='s'&&h.sunshine_duration?.length===times.length?h.sunshine_duration:null;
+   values.push([h.snow_depth,h.snowfall,sunshine]);
   }
  }
  return {at:Date.now(),times,values};
@@ -397,7 +414,7 @@ function snowImage(values,mode){
  const {nx,ny,north,south}=snowGeo,canvas=document.createElement('canvas');
  const width=canvas.width=(nx-1)*14+1,height=canvas.height=(ny-1)*14+1;
  const ctx=canvas.getContext('2d'),img=ctx.createImageData(width,height),pixels=img.data;
- const palette=snowColors.map(c=>parseInt(c.slice(1),16)),stops=snowStops[mode];
+ const palette=weatherColors(mode).map(c=>parseInt(c.slice(1),16)),stops=snowStops[mode];
  const project=lat=>Math.asinh(Math.tan(lat*Math.PI/180)),n=project(north),s=project(south);
  for(let y=0;y<height;y++){
   const lat=Math.atan(Math.sinh(n+(s-n)*y/(height-1)))*180/Math.PI;
@@ -405,7 +422,8 @@ function snowImage(values,mode){
   for(let x=0;x<width;x++){
    const v=snowSample(values,x*(nx-1)/(width-1),gy),idx=4*(y*width+x);
    if(v===null){if((x+y)%8<2)pixels[idx+3]=65;continue}
-   let j=0;while(j<stops.length-1&&v>=stops[j+1])j++;
+   const display=mode==='sunlight'?Math.round(v):v;
+   let j=0;while(j<stops.length-1&&display>=stops[j+1])j++;
    if(!j)continue;
    const rgb=palette[j];
    pixels[idx]=rgb>>16;pixels[idx+1]=(rgb>>8)&255;pixels[idx+2]=rgb&255;pixels[idx+3]=130+j*15;
@@ -428,26 +446,31 @@ function snowInspect(latlng){
  if(!map||!snowMode()||!f.layer||state.picking)return;
  f.point=latlng;
  const value=snowSample(f.values,(latlng.lng-west)*(nx-1)/(east-west),(north-latlng.lat)*(ny-1)/(north-south));
- const text=value===null?'Keine Modelldaten':(f.mode==='snowpack'?Math.round(value)+' cm Schnee':value.toLocaleString('de-AT',{maximumFractionDigits:2})+' cm in 1 h');
+ const text=value===null?'Keine Modelldaten':f.mode==='sunlight'?Math.round(value)+' Min. Sonne in dieser Stunde':(f.mode==='snowpack'?Math.round(value)+' cm Schnee':value.toLocaleString('de-AT',{maximumFractionDigits:2})+' cm in 1 h');
  if(!f.tip)f.tip=L.tooltip({direction:'top',permanent:true,opacity:.98,offset:[0,-6]});
  f.tip.setLatLng(latlng).setContent(text).addTo(map);
+}
+function weatherAmount(pair,mode,index){
+ const k=mode==='sunlight'?2:mode==='snowpack'?0:1;
+ const v=pair[k]?.[index];
+ if(!num(v)||v<0)return -1;
+ if(k===2)return Math.min(60,v/60);
+ return k===0?v*100:v;
 }
 function snowPaint(){
  const f=snowState,mode=$('layer').value,pack=mode==='snowpack',i=f.hours[+$('snowTime').value];
  if(!map||!snowMode()||!f.dataset||i==null||f.frame===i&&f.mode===mode)return;
  const t=f.dataset.times[i]*1000;
- f.values=f.dataset.values.map(pair=>{
-  const v=pair[pack?0:1][i];return num(v)&&v>=0?v*(pack?100:1):-1;
- });
- const stamp=snowDate.format(t)+' · '+(pack?'':snowHour.format(t-3600000)+'–')+snowHour.format(t);
+ f.values=f.dataset.values.map(pair=>weatherAmount(pair,mode,i));
+ const stamp=snowDate.format(pack?t:t-3600000)+' · '+(pack?'':snowHour.format(t-3600000)+'–')+snowHour.format(t);
  $('snowStamp').textContent=stamp;
  $('snowTime').setAttribute('aria-valuetext',stamp);
  const pic=snowImage(f.values,mode),g=snowGeo;
  if(f.layer)f.layer.setUrl(pic);
- else f.layer=L.imageOverlay(pic,[[g.south,g.west],[g.north,g.east]],{interactive:false,className:'snowRaster',alt:'Schneemodell Österreich'}).addTo(map);
+ else f.layer=L.imageOverlay(pic,[[g.south,g.west],[g.north,g.east]],{interactive:false,className:'snowRaster',alt:'Wettermodell Österreich'}).addTo(map);
  f.frame=i;f.mode=mode;
  const peak=Math.max(...f.values);
- $('snowNote').textContent=peak<0?'Keine Daten für diese Stunde':!pack&&peak<.01?'Kein Schneefall im Raster · Prognose':
+ $('snowNote').textContent=peak<0?'Keine Daten für diese Stunde':mode==='sunlight'&&peak<.5?'Keine Sonne im Raster · Modell':mode==='snowfront'&&peak<.01?'Kein Schneefall im Raster · Prognose':
   'Modell · ca. 30 km Raster'+(f.values.includes(-1)?' · schraffiert ohne Daten':'');
  if(f.point)snowInspect(f.point);
 }
@@ -457,22 +480,29 @@ function snowSync(){
  $('mapShell').classList.toggle('snowView',on);
  $('mapShell').classList.toggle('noPins',!$('snowPins').checked);
  $('snowPanel').hidden=!show;$('snowTools').hidden=!show||!map;
- if(!on||!map){clearSnow();if(on){$('snowNote').textContent='Schneekarte benötigt die Online-Karte.';$('snowPlayer').hidden=true;$('snowTitle').textContent='Schneekarte';$('snowStamp').textContent='';$('snowScale').replaceChildren()}return}
+ if(!on||!map){clearSnow();if(on){$('snowNote').textContent='Wettervorschau benötigt die Online-Karte.';$('snowPlayer').hidden=true;$('snowTitle').textContent='Wettervorschau';$('snowStamp').textContent='';$('snowScale').replaceChildren()}return}
  if(!show){pauseSnow();return}
- if(f.mode!==mode||f.day!==day){clearSnow();f.day=day}
- $('snowTitle').textContent=pack?'Schneehöhe · cm':'Schneefall · cm/h';
- $('snowScale').innerHTML=snowStops[mode].map((v,i)=>'<span style="background:'+snowColors[i]+';color:'+(i<3?'#0c3446':'white')+'">'+v.toLocaleString('de-AT')+(i===5?'+':'')+'</span>').join('');
+ if(f.dataset && Date.now()-f.dataset.at>=3600000){f.dataset=null;clearSnow()}
+ if(f.day!==day){clearSnow();f.day=day}
+ const changing=!!f.mode && f.mode!==mode;
+ const previousStart=changing&&f.dataset?f.dataset.times[f.frame]-(f.mode==='snowpack'?0:3600):null;
+ if(changing)pauseSnow();
+ const sun=mode==='sunlight';
+ $('snowPanel').classList.toggle('sunView',sun);
+ for(const b of $('weatherModes').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+ $('snowTitle').textContent=sun?'Sonne · min/h':pack?'Schneehöhe · cm':'Schneefall · cm/h';
+ $('snowScale').innerHTML=snowStops[mode].map((v,i)=>'<span style="background:'+weatherColors(mode)[i]+';color:'+((sun?i<6:i<3)?'#0c3446':'white')+'">'+v.toLocaleString('de-AT')+(!sun&&i===5?'+':'')+'</span>').join('');
  $('snowRetry').hidden=!f.error;
  if(!f.dataset){
   $('snowStamp').textContent='';$('snowPlayer').hidden=true;
   if(f.error){$('snowNote').textContent=f.error;return}
   if(!f.pending){
-   f.pending=snowLoad().then(data=>{f.dataset=data;put('snowGridV1',data)}).catch(()=>{f.error='Schneemodell nicht erreichbar.'})
+   f.pending=snowLoad().then(data=>{f.dataset=data;put('weatherGridV2',data)}).catch(()=>{f.error='Wettermodell nicht erreichbar.'})
     .finally(()=>{f.pending=null;snowSync()});
   }
   return;
  }
- if(f.frame===-1){
+ if(f.frame===-1||changing){
   const start=Math.floor(Date.now()/3600000)*3600000;
   const from=day===viennaDate()?start:null;
   f.hours=[];
@@ -481,7 +511,9 @@ function snowSync(){
    if(from!==null?hour<from:viennaDate(new Date(hour))<day)continue;
    if(f.hours.length<48)f.hours.push(i);
   }
-  $('snowTime').max=Math.max(0,f.hours.length-1);$('snowTime').value=0;
+  $('snowTime').max=Math.max(0,f.hours.length-1);
+  const position=previousStart===null?0:f.hours.findIndex(j=>f.dataset.times[j]-(pack?0:3600)===previousStart);
+  $('snowTime').value=Math.max(0,position);
  }
  $('snowPlayer').hidden=!f.hours.length;
  if(!f.hours.length){$('snowNote').textContent='Keine Stundenprognose verfügbar.';$('snowStamp').textContent='';return}
@@ -489,12 +521,20 @@ function snowSync(){
 }
 function zoomAustria(){
  if(!map)return;
- map.fitBounds($('layer').value==='snowfront'?[[45.3,9.3],[49.1,17.4]]:[[46.35,9.45],[49.05,17.2]],
-  {paddingTopLeft:[12,58],paddingBottomRight:[12,Math.min(152,map.getSize().y*.36)],animate:false});
+ map.fitBounds($('layer').value!=='snowpack'?[[45.3,9.3],[49.1,17.4]]:[[46.35,9.45],[49.05,17.2]],
+  {paddingTopLeft:[12,58],paddingBottomRight:[12,Math.min(194,map.getSize().y*.42)],animate:false});
 }
 function setupSnow(){
- const f=snowState,cache=get('snowGridV1');
+ const f=snowState,cache=get('weatherGridV2');
  if(cache&&Date.now()>=cache.at&&Date.now()-cache.at<3600000&&cache.values?.length===snowGeo.nx*snowGeo.ny&&cache.times?.length)f.dataset=cache;
+ try{localStorage.removeItem('loipenradar:snowGridV1')}catch{}
+ for(const button of $('weatherModes').querySelectorAll('button')){
+  button.onclick=()=>{
+   if($('layer').value===button.dataset.mode)return;
+   $('layer').value=button.dataset.mode;
+   $('layer').dispatchEvent(new Event('change'));
+  };
+ }
  $('snowFit').onclick=zoomAustria;
  $('snowPins').onchange=snowSync;
  $('snowRetry').onclick=()=>{f.error='';snowSync()};
