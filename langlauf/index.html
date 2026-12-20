@@ -171,7 +171,7 @@ header h1{display:flex;align-items:center;gap:7px;min-width:0}header .brand-icon
 @media(max-width:365px){#sheet .routeList td:last-child{width:39%}.trailState{font-size:.75rem;padding:4px 5px}}
 @media(max-width:389px){#topFilters select{font-size:11px}}
 @media(max-width:355px){#topFilters{grid-template-columns:1fr 1fr}}
-</style></head><body><header><h1><img class="brand-icon" src="./icons/berg-loipe-512.webp" width="30" height="30" alt="">Loipenradar</h1><small>29 Gebiete · v2.10 · Karten-App</small></header>
+</style></head><body><header><h1><img class="brand-icon" src="./icons/berg-loipe-512.webp" width="30" height="30" alt="">Loipenradar</h1><small>29 Gebiete · v2.10.1 · Karten-App</small></header>
 <main><aside><label for="address">Startadresse</label><div class="row"><input id="address" placeholder="Adresse oder Ort" autocomplete="off"><button id="search">Suchen</button></div><p class="muted" id="originNote" role="status">Adresse nur lokal gespeichert; Suche sendet Text an OpenStreetMap Nominatim.</p><div id="results"></div><div class="row"><button id="geo" type="button">Aktuellen Standort verwenden</button><button id="pick">Startpunkt auf Karte wählen</button></div><div class="row" style="margin-top:16px"><button id="skating" class="active">Skating</button><button id="classic">Klassisch</button></div><label for="sort">Sortierung</label><select id="sort"><option value="km">Offene Kilometer (Gesamt)</option><option value="longest">Längste offene Strecke</option><option value="sun">Meiste Sonnenstunden</option><option value="time">Fahrzeit</option><option value="snow">Schneehöhe</option><option value="name">Name</option></select><label for="limit">Maximale Anfahrt</label><select id="limit"><option value="0">Alle</option><option value="60">60 Minuten</option><option value="90">90 Minuten</option><option value="120">120 Minuten</option></select><div id="rank"></div><p class="muted">Fehlende Angaben sind unbekannt, nicht null. Automatische Betreiberberichte und alternative Originalberichte.</p><button id="refresh">Alles aktualisieren</button><p class="muted" id="reportFeed" role="status">Loipenbericht wird geladen …</p><details id="coverage" class="report-form" hidden><summary id="coverageTitle"></summary><div id="coverageList"></div></details><p class="muted">Berichte gelten bis zu 48 Stunden ab Meldung. Bei geeigneten Quellen ohne Meldedatum zählt der Abruf der letzten 24 Stunden. Gelb kennzeichnet eine offene Meldung, die älter als 48 Stunden und höchstens sieben Tage alt ist. Grau bedeutet, dass der Status unklar ist.</p><details id="bfPanel" class="report-form" open><summary>Bergfex · privater Import</summary><p class="muted">Der Server prüft die Erreichbarkeit je Gebiet. Bergfex-Werte bleiben bei dir im Browser. Für die Hebalm versucht dein Browser nach erfolgreicher Quellenprüfung einen automatischen Abruf. Die Daten bleiben auf diesem Gerät.</p><div class="row"><button id="bfDirect" type="button">Lokalen Direktabruf versuchen</button><button id="bfOpen" type="button">Originalbericht öffnen</button></div><p id="bfProgress" class="muted" role="status">Bereit.</p><details><summary>Bericht aus Browser übernehmen</summary><p class="muted">Originalbericht öffnen, Berichtstext kopieren und unten beim Gebiet einfügen. Alternativ gespeicherte HTML-Berichte auswählen.</p><label for="bfFiles">Bergfex HTML-Berichte (mehrere möglich)</label><input id="bfFiles" type="file" multiple accept=".html,.htm,text/html"><div id="bfPreview"></div></details><div id="bfSummary" class="muted"></div></details><label for="import">Lokale Loipendaten (JSON)</label><input id="import" type="file" accept=".json,application/json"><p id="importNote" class="muted"></p></aside>
 <section><div id="mapShell"><div class="row mapline"><h2>Langlaufgebiete</h2><select id="layer" aria-label="Kartenebene"><option value="status">Loipenstatus</option><option value="depth">Modell-Schneehöhe</option><option value="snowfall_sum">Neuschnee</option><option value="sunshine_duration">Sonnenschein</option><option value="temperature_2m_max">Temperatur</option><option value="precipitation_sum">Niederschlag</option><option value="wind_speed_10m_max">Wind</option></select><select id="day" aria-label="Prognosetag"></select><button id="fullMap" type="button" aria-expanded="false">⛶ Vollbild</button></div><div id="map" aria-label="Karte der Langlaufgebiete"></div><p id="mapNote" class="muted">Kartenpositionen sind angenähert. Punktwerte und optional grober Wetterraster; keine flächendeckenden Messungen.</p><div id="legend" class="legend"></div><div class="row"><button id="gridBtn" type="button" disabled>Wetterfläche laden</button><small id="gridNote">Wetterwerte an Loipenorten; Flächenmodell optional.</small></div></div><div id="localOffer"></div><article id="snowOnlinePanel" class="panel" hidden><h2 id="snowOnlineTitle">SnowOnline · Originalbericht</h2><p class="muted" id="snowOnlineNote"></p><div id="snowOnlineEmbed" style="max-width:100%;overflow:auto"></div></article><article id="detail" class="panel"></article></section></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
@@ -665,6 +665,25 @@ const routePlans = {
  tragoess: {url:'https://www.steiermark.com/de/Erzberg-Leoben/Aktivitaeten/Ausflugsziele/Loipe-Tragoess-Gruener-See_isd_283756',routes:[["Wiesenloipe",6.5],["Waldloipe",4.5],["Panoramaloipe",3.5]]},
  trofaiach: {url:'https://www.steiermark.com/de/Erzberg-Leoben/Urlaub-planen/Tourenportal/Krumpen-Loipe_tour_1580312',routes:[["Krumpenloipe",10.7],["Trainingsloipe · Teilstrecke",2.5]]}
 };
+// Show regional routes even when a bulletin supplies only a planned opening.
+const regionalPlans={
+ hinterwildalpen:[["Hausloipe Hinterwildalpen", 2.5], ["Sonnseitenloipe Hinterwildalpen", 2.1], ["Panoramaloipe Hinterwildalpen", 2.1]],
+ halladmont:[["2 km Runde", 2], ["5 km Runde", 5], ["8 km Runde", 8], ["Dorfloipe", null]],
+ pyhrn:[["Langlaufloipe Pyhrn/Liezen", null]],
+ kaiserau:[["Kaiserauloipe", 5]],
+ ardning:[["Moorloipe Ardning", 12]],
+ johnsbach:[["Loipe Johnsbach", null]],
+ lassing:[["Loipe Lassing", null]],
+ gaishorn:[["Loipe Gaishorn", null]],
+ kirchenlandl:[["Loipe Kirchenlandl", null]],
+ kleinlobming:[["Loipe 2 Kleinlobming", 4]],
+ grosslobming:[["Großlobming", 3]],
+ poels:[["Langlaufloipe Pöls", 2]],
+ pusterwald:[["Loipe Pusterwald", 1]],
+ gaal:[["Loipe Gaal-Hintertal", 14.7]],
+ obdach:[["Loipe Obdach, Schilift Obdach", 10]]
+};
+for(const a of areas.filter(a=>a.region))routePlans[a.id]={url:a.op,routes:regionalPlans[a.id]};
 function trailKind(status){
  if(['offen','geöffnet'].includes(status))return 'open';
  if(['teilgeöffnet','teilweise geöffnet','teilweise offen'].includes(status))return 'partial';
