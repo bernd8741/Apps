@@ -281,9 +281,18 @@ def parse_regional_totals(html, adapter):
     """Retain the provider's geographic scope and keep both techniques separate."""
     heading, region = REGIONAL_HEADINGS[adapter]
     page = text_of(html)
-    if page.count(heading) != 1:
+    # The introduction may repeat the section name (e.g. Lechtal).
+    # Prefer a single matching heading. Never mix figures from adjacent sections.
+    headings = list(re.finditer(r"<h([1-6])\b[^>]*>(.*?)</h\1\s*>", html, re.I | re.S))
+    matches = [i for i, h in enumerate(headings) if text_of(h[2]) == heading]
+    if len(matches) == 1:
+        i = matches[0]
+        end = headings[i+1].start() if i+1 < len(headings) else len(html)
+        section = text_of(html[headings[i].end():end])[:1200]
+    elif not matches and page.count(heading) == 1:
+        section = page.split(heading, 1)[1][:1200]
+    else:
         return {}, None
-    section = page.split(heading, 1)[1][:1200]
     distance = r"(\d+(?:[.,]\d+)?)\s*/\s*(\d+(?:[.,]\d+)?)\s*km\s+gespurt\s*[-–]\s*(\d+)/(\d+)\s+geöffnet"
     match = re.search(r"Klassisch:\s*" + distance + r"\s+Skating:\s*" + distance, section, re.I)
     if not match:
@@ -775,6 +784,11 @@ def selftest():
         data, date = parse_regional_totals(example.replace("Langlaufloipen in Seefeld", heading), "portal_"+key)
         assert data["regional_scope"] == scope and date is None and "status" not in data
     assert stamp is None and "status" not in regional and "combined_km" not in regional
+    lech = example.replace("Langlaufloipen in Seefeld", "Langlaufloipen im Lechtal")
+    repeated = "<p>Langlaufloipen im Lechtal</p>" + lech
+    assert parse_regional_totals(repeated, "portal_lechtal")[0]["regional_classic_km"] == 24
+    assert not parse_regional_totals(lech+lech, "portal_lechtal")[0]
+    assert not parse_regional_totals(lech.replace("Klassisch:", "<h2>Andere Region</h2>Klassisch:"), "portal_lechtal")[0]
     assert parse_regional_totals(example, "portal_schladming") == ({}, None)
     for invalid in ("0/39", "40/39"):
         assert not parse_regional_totals(example.replace("10/39", invalid), "portal_seefeld")[0]
