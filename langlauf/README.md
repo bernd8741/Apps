@@ -169,6 +169,11 @@ The scheduled importer shares one request for the official Gesäuse winter bulle
 ### v2.10 – Regional coverage and Hebalm
 The map, ranking, weather and routing share 29 entries including the retired Modriach area. The nine Gesäuse and six Murtal entries use the existing regional bulletins. Coordinates are approximate area points. They do not designate trailhead parking. A start date alone cannot establish an opening.
 
-“Alle” includes every area. “Nicht geschlossen” hides only confirmed closures and retired areas. “Nur offen” requires current evidence of an opening. A positive distance threshold still requires confirmed kilometres. A local closure does not close an entire area.
+“Alle” includes every area. The “Geschlossene ausblenden” checkbox hides only confirmed closures and retired areas. “Nur offen” requires current evidence of an opening. A positive distance threshold still requires confirmed kilometres. A local closure does not close an entire area.
 
 The scheduled Hebalm check uses the specific trail report URL and retains the host cooldown. The browser only tries the private report after a successful, recent access check for that URL. It uses no credentials and stores no report in the public feed. CORS failures and refusals pause the attempt for seven days. Successful reads are throttled to six hours. Six uniquely named rows and a recent report date are required. A dash alone never implies a closure. The independent BR hint never sets kilometres or trail status. The unmodified SnowOnline widget is also visible in the Hebalm trail tab.
+
+### v2.11 – Schneekarte
+The top right checkbox controls closures. “Nur offen” remains in the Loipen menu. Select Schneehöhe or Schneefall in the map menu to view Austria and neighbouring regions. Both layers share one on-demand Open-Meteo grid. Hourly snow_depth is converted from metres to centimetres. Hourly snowfall is labelled with the preceding interval in Vienna local time. Each animation frame uses its own model hour. Map colours and tap values use bilinear interpolation on a coarse grid of 405 points. Local elevation, snowmaking and grooming can differ. This is a regional model forecast. It cannot confirm safe conditions or trail openings.
+
+Source and units https://open-meteo.com/en/docs . The fixed grid is independent of the user's location. Responses are cached for an hour. Outside the bounds the map has no snow overlay. Missing values are hatched. See the app legend for thresholds.

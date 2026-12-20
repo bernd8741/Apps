@@ -38,6 +38,18 @@ const assert=require('node:assert/strict');
  await page.locator('#map [data-id="teichalm"]').click();assert.equal(await page.locator('#sheet').getAttribute('data-snap'),'compact');assert.equal(await page.locator('#sheetTitle').innerText(),'Teichalm');assert.equal(await page.locator('#sheetSummary .quick-weather').isVisible(),true);await page.locator('#sheetExpand').click();assert.equal(await page.locator('#sheet').getAttribute('data-snap'),'full');await page.locator('#sheetClose').click();assert.equal(await page.locator('#sheet').isVisible(),false);
  console.log('PASS: map-first start, four navigation tabs, actual fallback map click, preview and full sheet and close.');
  assert.equal(await page.locator('#rank .area').count(),29);
+ const grid=await page.evaluate(()=>{
+  const g=snowGeo,points=snowPoints(),values=points.map(pt=>pt.lat*2+pt.lon);
+  const a=snowSample(values,0,0),b=snowSample(values,g.nx-1,g.ny-1);
+  const mid=snowSample(values,.5,.5);
+  values[0]=-1;
+  return {count:points.length,a,b,mid,noData:snowSample(values,.5,.5),out:snowSample(values,-1,0),
+    url:snowUrl(points.slice(0,45)),checkbox:$('hideClosed').type};
+ });
+ assert.equal(grid.count,405);assert.equal(grid.a,107.8);assert.ok(Math.abs(grid.b-108.5)<.001);
+ assert.ok(Math.abs(grid.mid-107.675)<.001);assert.equal(grid.noData,null);assert.equal(grid.out,null);
+ assert.equal(grid.checkbox,'checkbox');assert.ok(new URL(grid.url).searchParams.get('hourly')==='snowfall,snow_depth');
+ console.log('PASS: country grid, margins, interpolation and missing values.');
  const regional = await page.evaluate(() => {
   const saved=state.reports,local=state.localReports;
   const source=(status,age=0)=>({source:'operator',fields:{status},fetch_status:'ok',retrieved_at:new Date(Date.now()-age*3600000).toISOString()});
@@ -45,7 +57,7 @@ const assert=require('node:assert/strict');
    state.localReports={};
    state.reports={gaal:{sources:[source('closed')]},obdach:{sources:[source('closed',48)]},
     hinterwildalpen:{sources:[source('partial')]},hebalm:{sources:[{...source('closed'),fields:{local_status:'closed',local_scope:'Kluglifte'}}]}};
-   $('areaStatus').value='notClosed';render();
+   $('hideClosed').click();
    const ids=selector=>Array.from(document.querySelectorAll(selector),el=>el.dataset.id).sort();
    const rank=ids('#rank .area'),markers=ids('#map [data-id]');
    const html='<h1>Loipenbericht Hebalm</h1><p>Loipenbericht</p><p>Heute, 00:00</p><p>Loipen klassisch</p><p>1,6 km gespurt</p><p>Loipen Skating</p><p>1,6 km gespurt</p><table>'+
@@ -177,14 +189,14 @@ const assert=require('node:assert/strict');
   try {
    state.reports[area.id]={sources:[{...stale,report_at:new Date(Date.now()-72*hour).toISOString()}]};
    const marker = color(area);
-   document.getElementById('areaStatus').value='open';
+   document.getElementById('minKm').value='open';
    const passes = visibleArea(area,0);
    return {marker,passes,label:mapStatusFor('joglland',[stale],false,now).label,
     kinds:[kind(reported(48,'open')),kind(stale),kind(reported(168,'open')),kind(reported(169,'open')),
      kind(stale,reported(49,'closed')),kind(stale,reported(1,'closed')),kind(stale,reported(72,'closed')),
      kind({source:'operator',fetch_status:'ok',fields:{status:'open'},retrieved_at:stale.report_at})]};
   } finally {
-   document.getElementById('areaStatus').value='all';
+   document.getElementById('minKm').value='0';
    state.reports[area.id]=saved;
   }
  });
@@ -230,7 +242,7 @@ const assert=require('node:assert/strict');
    change('minKm','10');
    const ten = rows().sort();
    change('limit','60');
-   change('areaStatus','open');
+   change('hideClosed',true);
    change('sort','sun');
    const combined=rows();
    change('day',tomorrow);
@@ -245,7 +257,7 @@ const assert=require('node:assert/strict');
    change('day',today);
    change('minKm','0');
    change('limit','0');
-   change('areaStatus','all');
+   change('hideClosed',false);
    change('sort','km');
   }
  });
@@ -258,7 +270,7 @@ const assert=require('node:assert/strict');
  assert.deepEqual(filterResults.tomorrowRows,['seefeld','teichalm']);
  assert.match(filterResults.tomorrowPreview,/Morgen.*Sonnig/);
  assert.deepEqual(filterResults.markers,['seefeld','teichalm']);
- assert.match(filterResults.summary,/60 min.*10 km.*Nur offen.*2 von 29/);
+ assert.match(filterResults.summary,/60 min.*10 km.*Geschlossene ausblenden.*2 von 29/);
  assert.ok(filterResults.fits);
  assert.equal(await page.locator('#rank .area').count(),29);
  await nav('map');
