@@ -69,7 +69,7 @@ const assert=require('node:assert/strict');
    state.localReports.hebalm={sources:[{source:'bergfex',fields:parsed.fields,report_at:parsed.stamp}]};
    return {rank,markers,ready,blocked,km:report(a).km,counts:trailCounts(routeRows(a,report(a))),
     invalid:readHebalm(html.replace('Grenzloipe','See Runde'),now),n:areas.filter(a=>a.region).length};
-  }finally{state.reports=saved;state.localReports=local;$('areaStatus').value='all';render()}
+  }finally{state.reports=saved;state.localReports=local;$('hideClosed').checked=false;render()}
  });
  assert.equal(regional.n,15);assert.equal(regional.rank.length,27);
  assert.deepEqual(regional.rank,regional.markers);
