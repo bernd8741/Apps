@@ -79,3 +79,22 @@ Die vier zusätzlichen Blätter werden über die Objekt_ID zugeordnet. Beim Einp
 - „Kontakte“ enthält die Kontakt_ID, Objekt_ID, Kontaktname, Firma, Rolle, Telefon und E-Mail. Mehrere Kontakte pro Objekt sind möglich. Die optionale Kontaktkarte ist nur für die Tabellenansicht.
 - „Kontaktverlauf“ enthält je Vorgang eine Verlauf_ID, Objekt_ID, Datum (JJJJ-MM-TT), Uhrzeit (HH:MM), Kanal, Richtung, Kurztext, Kontaktstatus, Nächster Schritt, Quelle_Link und Kontakt_ID. Bei weitergeleiteten E-Mails den Zeitpunkt der ursprünglichen Nachricht nehmen. Keine vollständigen Mailtexte übernehmen. Die App fügt Besichtigungen aus dem Terminblatt hinzu.
 - „+ Eintrag“ benötigt einmalig pro Speichervorgang die Google-Schreibfreigabe. Die App prüft die Spalten und hängt nur einen Datensatz im gewählten Kontaktverlauf an. Die Freigabe umfasst alle zugänglichen Tabellen. Sie wird für diesen Vorgang getrennt vom Rating eingeholt. Keine Nachricht wird versendet. Der Kontaktstatus ändert weder Kaufentscheidung noch Besichtigungstermine.
+
+
+## Kaufkosten · Version 11
+
+Bei jedem Objekt mit Preisangaben in Kurzbewertung, Broschüre, Vergleich und Kostenmodul zuerst den Inseratspreis und direkt darunter „All-in beim Kauf“ in Euro zeigen. Die Summe als Schätzung, Teilrechnung oder abgerechneten Betrag kennzeichnen. Bei einem Abschluss den Vertragspreis als Basis angeben und das Inserat zum Vergleich erhalten.
+
+Pflichtzukäufe genau einmal berücksichtigen. Grunderwerbsteuer, Grundbuch für Eigentum, Eingabe, Käuferprovision inkl. USt., Vertrag mit Notar oder Anwalt, Treuhand, Beglaubigung und sonstige Auslagen einzeln prüfen. Aktuelle amtliche Regeln, Bemessungsgrundlage, Befreiungen und Datum belegen. Vorrang haben konkrete Bruttobeträge und belegte Nullkosten. Keine Pauschalen auf bereits enthaltene Leistungen aufschlagen.
+
+Bei einem üblichen österreichischen Kauf als vorläufige Annahme mit der App abgleichen. Stand 20.12.2026 gelten im Modell 3,5 % Grunderwerbsteuer, 1,1 % Eigentumseintragung, 85 € je Eingabe und bei unklarer Vermittlung der zulässige Provisionshöchstsatz inkl. USt. Für Vertrag, Treuhand und Beglaubigung zusammen 2 % brutto als Planwert ansetzen, kein Fixhonorar. Quelle und Aktualitätsprüfung unter https://www.oesterreich.gv.at/de/themen/bauen_und_wohnen/wohnen/8/Seite.210150
+
+Extras ohne belegte Kaufpflicht separat mit Preisfolge zeigen. Finanzierung einschließlich Pfandrecht und Bankkosten, Sofortinvestitionen und laufende Kosten wie Grundsteuer getrennt ausweisen. Den erweiterten Gesamtbedarf und die Werte pro m² ergänzen, sobald die Basis vorliegt. Offene Posten benennen. Historische Käufe nach den damaligen Unterlagen als Teilrechnung behandeln, wenn die Abrechnung fehlt.
+
+### Datenpflege
+
+Im Blatt „Preise & Kosten“ je Objekt in EUR mit ISO-Datum, Quelle und Datenstatus ergänzen. Die App verwendet den jüngsten passenden Eintrag. Neue Preisstände als neue Zeile mit eigener Eintrag_ID führen. Mit jeder Preisänderung die Gültigkeit aller Beträge prüfen.
+
+- Basis sind „Inseratspreis“ oder „Kaufpreis“, vorrangig „Vertraglicher Kaufpreis“, plus „Pflichtzukäufe gesamt“, soweit noch nicht enthalten. Separate Extras heißen „Option · Bezeichnung“. Bei einer Pflicht die entsprechende Option entfernen oder historisieren. Das Extraszenario wird nur bei unveränderten Standardsätzen berechnet.
+- „Erwerbsnebenkosten gesamt“ hat Vorrang vor „Erwerbskosten – Teilrechnung“. Beide enthalten ausschließlich Kaufnebenkosten. Einzelposten werden nie zusätzlich auf eine Gesamtsumme addiert. Ist kein Gesamtbetrag hinterlegt, setzen bei Angeboten folgende Zeilen die Annahmen außer Kraft: „Grunderwerbsteuer“, „Grundbuch Eigentum“, „Eingabengebühr“, „Maklerprovision“, „Vertrag & Treuhand“, „Beglaubigung“ und „Sonstige Erwerbskosten gesamt“. Bei separat vereinbarten Auslagen nur überschneidungsfreie Beträge eintragen. 0 bedeutet bestätigt kostenfrei. „Maklerprovision – Rechenwert“ ist eine Schätzung zum Datum des Angebots.
+- „Einmalige Finanzierungskosten gesamt“, „Sofortige Investitionen“ und „Monatliche Vorschreibung gesamt“ bleiben separat. Die Vergleichsrechnung mit dem VPI bezieht sich weiterhin auf den historischen Kaufpreis.

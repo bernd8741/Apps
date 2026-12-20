@@ -494,3 +494,30 @@ aside{min-width:0;position:sticky;top:85px}
 }
 
 .jump-plans{padding:9px 13px;background:var(--sage);border-color:transparent;font-size:14px}
+
+/* Kaufkosten */
+.buy-strip,.buy-sum,.buy-caption{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.buy-strip{border:0;width:100%;margin:5px 0 12px;background:var(--ink);color:var(--white);text-align:left;padding:12px 14px;border-radius:7px;font-size:14px}
+.buy-strip:hover,.buy-strip:focus-visible{background:#2c574b;color:#fff}
+.buy-strip b,.buy-sum strong{margin-left:auto;text-align:right}
+.buy-strip small,.buy-sum small{display:block;color:#e3efdf;font-size:12px;font-weight:400;line-height:1.55}
+.panel .metrics:has(+.buy-strip){margin-bottom:0}
+.purchase{background:var(--sage);border-radius:12px;padding:6px 18px 16px;margin:12px 0 20px}
+.purchase .cost{border:none;padding:9px 0}
+.buy-sum{border-radius:9px;background:var(--ink);color:var(--white);padding:15px;margin-top:6px}
+.buy-sum span{font-weight:600}
+.buy-sum strong{font-size:clamp(19px,4vw,27px);letter-spacing:-.02em}
+.buy-meter{height:6px;border-radius:8px;overflow:hidden;background:#51816a;margin:15px 0 7px;display:flex;justify-content:flex-end}
+.buy-meter span{background:#ab6e41}
+.buy-caption,.buy-help{font-size:13px;line-height:1.55;color:var(--grey)}
+.buy-caption span+span{color:#804723}
+#detailbody .cost strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+#detailbody .cost div{overflow-wrap:anywhere;min-width:0}
+#detailbody .buy-help{margin:12px 0 20px}
+#detailbody .cost+h3{margin-top:24px}
+@media(max-width:500px){
+  .buy-strip{padding:10px;font-size:13px}
+  .purchase{padding:5px 11px 12px}
+  .buy-sum{padding:12px}
+  .buy-caption{font-size:12px}
+}
