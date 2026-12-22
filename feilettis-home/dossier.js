@@ -17,22 +17,28 @@ const dossier=(()=>{
     source=config?{sheet:config.sheet,client:config.client}:null;
     book=tables||[];cache=saveView;
   }
-  function review(o){
-    const modules=new Map();
-    for(const r of o.extra?.reviews||[]){
-      const k=String(r.Modul||r.Prüfung_ID).split(' · ')[0];
-      if(!modules.has(k)||String(r.Prüfdatum)>=String(modules.get(k).Prüfdatum))modules.set(k,r);
+  function report(o){
+    if(!liveMode)return '';
+    let latest;
+    for(const row of o.extra?.reviews||[]){
+      const title=String(row.Modul||'').trim();
+      const summary=title ? /^(?:10(?![\p{L}\d])|Gesamt(?:bericht|bewertung)\b)/iu.test(title)
+                          : /-10$/.test(row.Prüfung_ID);
+      if(!summary||!url(row.Prüfbericht_Link))continue;
+      if(!latest||String(row.Prüfdatum||'')>=String(latest.Prüfdatum||''))latest=row;
     }
-    const rows=[...modules.values()].sort((a,b)=>String(a.Modul).localeCompare(String(b.Modul),'de',{numeric:true}));
+    if(!latest)return '';
+    const meta=[esc(latest.Einordnung||''),date(latest.Prüfdatum)].filter(Boolean).join(' · ');
+    return `<a class="visit-report overview-report" href="${esc(url(latest.Prüfbericht_Link))}" target="_blank" rel="noopener noreferrer">
+      <strong>Gesamtbericht öffnen ↗</strong>${meta?'<small>'+meta+'</small>':''}</a>`;
+  }
+  function review(o){
     if(!liveMode)return '';
     const votes=profiles.map((p,i)=>{
       const s=score(o,p);
       return `<button onclick="person='${p}';chooseTab('Bewertungen')"><small>${esc(names[i])}</small><b>${s?num(Math.round(s.value*10)/10)+' / 10':'Bewerten →'}</b>${s?'<small>'+Math.round(s.coverage*100)+' % erfasst</small>':''}</button>`;
     }).join('');
-    return `<section class="review-box"><div class="case-title"><h2>Kaufprüfung</h2>${rows.length?'<small>'+rows.length+' '+(rows.length===1?'Auswertung':'Auswertungen')+'</small>':''}</div>
-      ${rows.length?rows.map(r=>`<article><div><b>${esc(r.Modul)}</b>${r.Einordnung?'<span>'+esc(r.Einordnung)+'</span>':''}</div>
-        <p>${esc(r.Kurzfazit)}</p><small>${date(r.Prüfdatum)} ${link(url(r.Prüfbericht_Link),String(r.Prüfbericht_Link).startsWith('https://chatgpt.com/library')?'Bericht in ChatGPT':'Bericht öffnen')}</small></article>`).join(''):'<p class="muted">Noch keine Auswertung hinterlegt.</p>'}
-      <h3>Eure Bewertungen</h3><div class="case-votes">${votes}</div></section>`;
+    return `<section class="review-box"><h3>Eure Bewertungen</h3><div class="case-votes">${votes}</div></section>`;
   }
   function images(o){
     return [...(o.extra?.plans||[])].sort((a,b)=>Number(a.Reihenfolge)-Number(b.Reihenfolge)).map(p=>{
@@ -200,5 +206,5 @@ const dossier=(()=>{
     };
     dialog.showModal();
   }
-  return {bind,review,plans,view,contact,add,jump};
+  return {bind,report,review,plans,view,contact,add,jump};
 })();

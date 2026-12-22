@@ -331,6 +331,7 @@ function detailHeader(o){
     ${jump(1,'Nächstes Objekt','next')}</div>
     <div class="tabs sections">${sections.map(t=>`<button class="${tab===t?'active':''}" aria-pressed="${tab===t}" onclick="chooseTab('${t}')">${t}</button>`).join('')}</div></div>
     <div class="detailHeading"><div class="eyebrow">${esc(o.type)} · ${esc(o.status)}</div><h1>${esc(o.name)}</h1></div>
+    ${tab==='Überblick'?dossier.report(o):''}
     <div class="${tab==='Überblick'?'detailGrid':''}">
     ${tab==='Überblick'?`<aside>${imageBlock(o,true)}<div class="strip">${(o.photos||[]).map((p,j)=>`<button aria-label="Bild ${j+1} öffnen" onclick="openGallery('${id}',${j})">${picture(o,j)}</button>`).join('')}</div><div class="row">${comparisonCheck(o)}<button onclick="go('Vergleich')">Zum Vergleich →</button></div></aside>`:''}
     <div class="panel" id="detailbody"></div></div>${tab==='Überblick'?dossier.plans(o):''}`;
