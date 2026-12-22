@@ -558,3 +558,10 @@ aside{min-width:0;position:sticky;top:85px}
 .val-edit .check{white-space:normal}
 #val-preview{margin:12px 0}
 @media(max-width:480px){.val-strip{font-size:13px;padding:10px}.val-head strong{font-size:1.12rem}.adjustment{scroll-margin-top:135px}.val-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.price-sharing{padding:12px 14px;background:#e4eee2;color:#1c4337;font-size:.92rem;margin:4px 0 16px;border-radius:9px}
+.price-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.price-actions:not(:empty){margin-top:9px}
+.price-actions button{background:var(--ink);color:white;min-height:44px;padding:8px 12px}
+.price-actions small{display:block;flex-basis:100%}
+#price-notice{margin:8px auto 16px;color:#614720;background:#fff2d6;padding:10px 14px;font-size:.9rem;border-radius:8px;max-width:1120px}
+.adjustment :disabled{cursor:default;opacity:.76}

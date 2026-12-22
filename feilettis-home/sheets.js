@@ -62,6 +62,7 @@
   const dateText=t=>new Date(t).toLocaleString('de-AT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
   // Only keep the fields used by the views. Never serialize OAuth responses or local edits.
   const allowed=new Set([
+    'Vergleich_ID','Bereich','Feld','Zeitpunkt_UTC','Vorgänger_ID',
     'Bild_ID','Motiv','Bildtitel','Reihenfolge','WebP_1','WebP_2',
     'Objekt_ID','Anzeigename','Rolle','Status','Objektart','Ort/Gemeinde','Stand','Objektordner','Inseratslink',
     'Angabe_ID','Merkmal','Wert','Einheit','Datenstatus','Eintrag_ID','Datum','Art','Betrag','Währung',
@@ -163,7 +164,13 @@
   function show(mapped,mode,preserve=false){
     if(!preserve)resetNavigation(mode==='snapshot'?mapped.favorites:[]);
     liveMode=mode;welcome(false);draftChanges=false;
-    valuation.bind(isDatabase()?config.sheet:null,mode);data=mapped.result.map(stages.apply);prefs=mapped.newPrefs;names=mapped.names;
+    data=mapped.result.map(stages.apply);prefs=mapped.newPrefs;names=mapped.names;
+    const shared=priceSync.bind(isDatabase()?config:null,latest?.tables||[],mode,saveView,async()=>{
+      const res=token?await homeSheets.prices(config.sheet,token):await homeSheets.request(session,'prices');
+      if(res.status!==200)throw Error('offline');
+      return res.rows;
+    });
+    valuation.bind(isDatabase()?config.sheet:null,mode,shared);
     ratings.bind(config,latest?.tables||[],mode);
     scout.bind(isDatabase()?config:null,token,mode);
     visits.bind(isDatabase()?config.sheet:'');
@@ -341,8 +348,8 @@
     }
   };
   $('forget-config').onclick=()=>{
-    if(!confirm('Diese Verbindung und alle dafür im Browser gespeicherten Wertungen, Gewichte, Preisannahmen und Häkchen löschen? Auch nicht synchronisierte Werte gehen verloren.'))return;
-    if(!valuation.forget(config.sheet)||!visits.forget(config.sheet)||!ratings.forget(config.sheet)){alert('Lokale Werte konnten nicht gelöscht werden. Bitte Websitedaten prüfen.');return}
+    if(!confirm('Diese Verbindung und alle dafür im Browser gespeicherten Wertungen, Gewichte, lokalen Entwürfe und Häkchen löschen? Geteilte Preisangaben in Google Sheets bleiben erhalten. Auch nicht synchronisierte Werte gehen verloren.'))return;
+    if(!priceSync.forget(config.sheet)||!valuation.forget(config.sheet)||!visits.forget(config.sheet)||!ratings.forget(config.sheet)){alert('Lokale Werte konnten nicht gelöscht werden. Bitte Websitedaten prüfen.');return}
     stop();config.client=defaultClient;config.sheet='';
     try{localStorage.removeItem(configKey)}catch{}
     $('welcome-table').removeAttribute('href');

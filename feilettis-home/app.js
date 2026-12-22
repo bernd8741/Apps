@@ -211,6 +211,7 @@ function render(){
   nav();
   const app=$id('app');
   if(page==='Suchagent')scout.renderPage(app);else if(page==='Rating')ratingSettings(app);else if(page==='Vergleich')comparison(app);else if(page==='Detail')detail(app);else overview(app);
+  priceSync.paint();
 }
 document.addEventListener('click',e=>{
   const menu=$id('settings');
@@ -295,7 +296,7 @@ function overview(app){
     ${liveMode?'':'<button onclick="edit()">+ Immobilie</button>'}</div>
     <div class="grid" id="cards"></div>
     <div class="foot">${data.length} Objekte &nbsp; / &nbsp; ${data.filter(o=>stages.rank(o)===1).length} aktiv · ${data.filter(o=>stages.rank(o)===2).length} zurückgestellt · ${data.filter(archived).length} draußen</div>
-    ${liveMode?'<p class="muted">'+(liveMode==='file'?'Excel-Vorschau · Änderungen gelten nur für diese Sitzung.':'Wertungen, Gewichte und Häkchen bleiben in diesem Browser.')+'</p>':'<div class="filters"><button onclick="exportData()">Lokale Daten exportieren</button><button onclick="document.getElementById(\'import\').click()">JSON importieren</button><input id="import" type="file" accept=".json" hidden onchange="importData(this.files[0])"></div>'}`;
+    ${liveMode?'<p class="muted">'+(liveMode==='file'?'Excel-Vorschau · Änderungen gelten nur für diese Sitzung.':'Der Preisvergleich ist für euch beide gleich. Persönliche Bewertungen haben einen eigenen Google-Abgleich unter Rating.')+'</p>':'<div class="filters"><button onclick="exportData()">Lokale Daten exportieren</button><button onclick="document.getElementById(\'import\').click()">JSON importieren</button><input id="import" type="file" accept=".json" hidden onchange="importData(this.files[0])"></div>'}`;
   cards();
 }
 function sortedList(){

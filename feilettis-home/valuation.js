@@ -1,4 +1,4 @@
-// Scenario assumptions are scoped to this browser and workbook. No personal data in app assets.
+// Connected mode uses shared price assumptions. Only the demo stores an independent scenario.
 const valuation=(()=>{
   const defaults={open:35,roof:50,balcony:30,first:10,middle:5,last:2};
   const labels={open:'Offene Terrasse',roof:'Überdachte Terrasse',balcony:'Balkon',first:'Garten · erste 100 m²',middle:'Garten · nächste 200 m²',last:'Garten · über 300 m²'};
@@ -6,7 +6,8 @@ const valuation=(()=>{
   const areas={living:'Wohnfläche',terrace:'Terrasse gesamt',covered:'Davon überdacht',balcony:'Balkon',garden:'Eigengarten'};
   const keyFor=s=>'fh-valuation-v1:'+(s||'demo');
   let key,state,failed;
-  function bind(sheet,mode){
+  function bind(sheet,mode,shared){
+    if(sheet){key=null;failed=false;state=shared||{f:{},objects:{}};return}
     key=mode==='file'?null:keyFor(sheet);failed=false;
     try{state=key&&JSON.parse(localStorage.getItem(key))}catch{state=null;failed=true}
     if(!state?.f||!state?.objects)state={f:{},objects:{}};
@@ -14,7 +15,7 @@ const valuation=(()=>{
   bind(null,false);
   function forget(sheet){try{localStorage.removeItem(keyFor(sheet));return true}catch{return false}}
   function persist(){
-    if(!key)return;
+    if(priceSync.change(state)||!key)return;
     try{localStorage.setItem(key,JSON.stringify(state));failed=false}catch{failed=true}
   }
   const note=()=>failed?'Speicherung fehlgeschlagen. Änderungen gelten nur bis zum Neuladen.':!key?'Nur für diese Excel-Vorschau.':'Automatisch in diesem Browser gespeichert · für beide Profile.';
@@ -79,7 +80,7 @@ const valuation=(()=>{
       (v.status==='Vorläufig'||v.diff||v.status==='Teilrechnung'?'<p>Leere Zusatzfelder zählen mit 0. Ohne Angabe zur Überdachung zählt die Terrasse als offen. Flächen und enthaltene Extras prüfen.</p>':'')+
       (v.added?'<p>Für Optionen gilt der volle Kaufpreis als Zeitwert. Nur die geschätzten anteiligen Nebenkosten bleiben im Vergleich. Keinen weiteren Abzug für dieselbe Option eintragen.</p>':'')+
       (v.ref?'<p>Gesamter Vergleichsbetrag in Kaufkraft zum Indexstand. Bitte Zeitwerte und Ergänzungen zum damaligen Kaufzeitpunkt eintragen.</p>':'')+
-      '<small>'+note()+'</small>';
+      (liveMode==='google'||liveMode==='snapshot'?'':'<small>'+note()+'</small>');
   }
   function field(k,label,val,unit='€',max=''){
     return '<label>'+esc(label)+' ('+unit+')<input data-val="'+esc(k)+'" type="number" inputmode="decimal" min="0" '+(max?'max="'+max+'" ':'')+'step="'+(unit==='Stk.'?'1':'0.01')+'" placeholder="Offen" value="'+esc(val??'')+'" oninput="valuation.update(this)" onchange="valuation.finish(this)"></label>';
@@ -87,7 +88,7 @@ const valuation=(()=>{
   function panel(o){
     const v=calc(o),a=v.a;
     const group=(labels,unit)=>'<div class="val-fields">'+Object.entries(labels).map(([k,l])=>field(k,l,a[k],unit)).join('')+'</div>';
-    return '<section id="adjustment" class="adjustment"><div id="val-result" aria-live="polite">'+result(o,v)+'</div>'+
+    return '<section id="adjustment" class="adjustment">'+priceSync.bar()+'<div id="val-result" aria-live="polite">'+result(o,v)+'</div>'+
       '<details class="val-edit"><summary>Flächen und Ausstattung bearbeiten</summary>'+
       '<h4>Flächen</h4><p>Terrasse inklusive überdachtem Anteil. Nur den privat nutzbaren Garten eintragen. Wohnfläche nur bei geklärter Abweichung ändern.</p>'+group(areas,'m²')+
       '<h4>Im Kaufpreis enthalten · abziehen</h4><p>Zeitwert zum Kaufzeitpunkt. Beim Bad zählt nur die Mehrausstattung. Unter Parken den Gesamtwert aller enthaltenen Stellplätze, Garagen und Carports eintragen.</p>'+group(extras,'€')+
@@ -97,7 +98,7 @@ const valuation=(()=>{
       field('market','Vergleichspreis',a.market,'€/m²')+
       '<p><a target="_blank" rel="noopener noreferrer" href="https://www.statistik.at/fileadmin/pages/222/ImmobiliendurchschnittspreiseAnwenderhinweise2025.pdf#page=4">Statistik Austria · Vergleichswerte 2025 ↗</a></p>'+
       '<label class="check"><input type="checkbox" data-val="checked" '+(a.checked?'checked':'')+' onchange="valuation.update(this)"> Flächen und Ausstattung geprüft</label>'+
-      '<div class="row"><button onclick="valuation.reset()">Eigene Eingaben löschen</button><button onclick="valuation.jump(obj().id)">Zum Ergebnis ↑</button></div></details>'+
+      '<div class="row"><button data-price-edit onclick="valuation.reset()">Auf Ausgangswerte zurücksetzen</button><button onclick="valuation.jump(obj().id)">Zum Ergebnis ↑</button></div></details>'+
       '<button class="rating-link" onclick="valuation.settings()">Gewichtung für alle Objekte →</button></section>';
   }
   function brief(o,q){
@@ -110,12 +111,12 @@ const valuation=(()=>{
   }
   function settings(){openRating();$id('val-settings')?.scrollIntoView({block:'start'})}
   function preview(){
-    return data.slice().sort((a,b)=>stages.rank(a)-stages.rank(b)).map(o=>line(o.name,units(calc(o)))).join('')+'<p>'+note()+'</p>';
+    return data.slice().sort((a,b)=>stages.rank(a)-stages.rank(b)).map(o=>line(o.name,units(calc(o)))) .join('')+(liveMode==='google'||liveMode==='snapshot'?'':'<p>'+note()+'</p>');
   }
   function controls(){
     const f=params();
-    return '<div class="panel adjustment" id="val-settings"><h2>Preisvergleich</h2><p>Für alle Objekte und beide Profile in diesem Browser. Die Wohnfläche zählt zu 100 %. Jeder Gartenabschnitt erhält sein eigenes Gewicht. Das Grundstück wird nicht zusätzlich angesetzt.</p>'+
-      '<div class="row"><button onclick="valuation.preset(false)">Gartenstaffel</button><button onclick="valuation.preset(true)">Excel 2020</button></div>'+
+    return '<div class="panel adjustment" id="val-settings"><h2>Preisvergleich</h2>'+priceSync.bar()+'<p>Für alle Objekte und beide Profile. Die Wohnfläche zählt zu 100 %. Jeder Gartenabschnitt erhält sein eigenes Gewicht. Das Grundstück wird nicht zusätzlich angesetzt.</p>'+
+      '<div class="row"><button data-price-edit onclick="valuation.preset(false)">Gartenstaffel</button><button data-price-edit onclick="valuation.preset(true)">Excel 2020</button></div>'+
       '<p>Excel 2020 setzt Balkon und Terrasse mit 50 % und den gesamten Garten mit 25 % an.</p>'+
       Object.entries(labels).map(([k,l])=>'<label class="val-factor">'+l+'<output>'+num(f[k])+' %</output><input type="range" min="0" max="100" step="1" value="'+f[k]+'" data-val="'+k+'" oninput="valuation.update(this)"></label>').join('')+
       field('target','Optionaler Zielpreis bereinigt',f.target,'€/m²')+
@@ -127,6 +128,7 @@ const valuation=(()=>{
     if($id('val-preview'))$id('val-preview').innerHTML=preview();
   }
   function update(input){
+    if(!priceSync.editable())return;
     if(!input.validity.valid){input.reportValidity();return;}
     const k=input.dataset.val,global=!!input.closest('#val-settings');
     const box=global?state.f:(state.objects[obj().id]??={});
@@ -146,11 +148,12 @@ const valuation=(()=>{
     if(!el.validity.valid||el.value==='')el.value=(k==='target'?state.f.target:calc(obj()).a[k])??'';
   }
   function preset(old){
+    if(!priceSync.editable())return;
     Object.assign(state.f,old?{open:50,roof:50,balcony:50,first:25,middle:25,last:25}:defaults);
-    persist();$id('val-settings').outerHTML=controls();
+    persist();$id('val-settings').outerHTML=controls();priceSync.paint();
   }
   function reset(){
-    if(!confirm('Nur die eigenen Preisannahmen für dieses Objekt löschen?'))return;
+    if(!priceSync.editable()||!confirm(liveMode==='google'||liveMode==='snapshot'?'Preisannahmen für dieses Objekt für euch beide zurücksetzen?':'Preisannahmen für dieses Objekt zurücksetzen?'))return;
     delete state.objects[obj().id];persist();render();jump(obj().id);
   }
   function suggestion(o){

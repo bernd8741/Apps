@@ -2,28 +2,38 @@
 const homeSheets = (()=>{
   const tabs=['Objekte','Angaben','Preise & Kosten','Indexdaten','Quellen','Plus & Minuspunkte','Risiken & Fragen','Mobilität','Bewertungen','Bewertungseinstellungen','Besichtigungen'];
   const family='fh-read-v1';
-  async function read(sheet,token,signal,images=true,extended=true){
+  async function read(sheet,token,signal,images=true,extended=true,prices=true){
     const q=new URLSearchParams({valueRenderOption:'UNFORMATTED_VALUE',dateTimeRenderOption:'FORMATTED_STRING'});
     for(const title of tabs)q.append('ranges',"'"+title+"'!A:L");
     if(images)q.append('ranges',"'Objektbilder'!A:H");
     const extra=["'Kontakte'!A:G","'Kontaktverlauf'!A:K","'Kaufprüfung'!A:G","'Grundrisse'!A:J"];
+    if(prices)q.append('ranges',"'Preisvergleich'!A:G");
     if(extended)for(const range of extra)q.append('ranges',range);
     const api='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(sheet);
     const res=await fetch(api+'/values:batchGet?'+q,{
       headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',signal
     });
     // Older databases may not yet have the optional image sheet.
-    if(res.status===400&&extended)return read(sheet,token,signal,images,false);
-    if(images&&res.status===400)return read(sheet,token,signal,false,false);
+    if(res.status===400&&prices)return read(sheet,token,signal,images,extended,false);
+    if(res.status===400&&extended)return read(sheet,token,signal,images,false,false);
+    if(images&&res.status===400)return read(sheet,token,signal,false,false,false);
     if(!res.ok){
       const disabled=res.status===403&&(await res.json().catch(()=>({}))).error?.details?.some(d=>d.reason==='SERVICE_DISABLED');
       return {status:res.status,disabled:!!disabled};
     }
     const values=await res.json();
-    if(values.valueRanges?.length!==tabs.length+Number(images)+(extended?extra.length:0))throw Error('Unvollständige Antwort');
+    if(values.valueRanges?.length!==tabs.length+Number(prices)+Number(images)+(extended?extra.length:0))throw Error('Unvollständige Antwort');
     return {status:200,tables:values.valueRanges.map(x=>x.values||[])};
   }
 
+  async function prices(sheet,token){
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+    try{
+      const response=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(sheet)+'/values/'+encodeURIComponent("'Preisvergleich'!A:G")+'?valueRenderOption=UNFORMATTED_VALUE',
+        {headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});
+      return {status:response.status,rows:response.ok?(await response.json()).values:[]};
+    }finally{clearTimeout(timer)}
+  }
   // A warm worker can repeat this one read after navigation. Never return credentials.
   if(typeof document==='undefined'){
     let session=null;
@@ -46,9 +56,9 @@ const homeSheets = (()=>{
         }
         port.postMessage({status:204});return;
       }
-      if(m.action!=='read'||!matches()){port.postMessage({status:0});return}
+      if(!['read','prices'].includes(m.action)||!matches()){port.postMessage({status:0});return}
       const original=session;
-      e.waitUntil(read(original.sheet,original.token).then(result=>{
+      e.waitUntil((m.action==='prices'?prices:read)(original.sheet,original.token).then(result=>{
         if(original!==session||original.until<=Date.now()){port.postMessage({status:0});return}
         if([401,403,404].includes(result.status))session=null;
         port.postMessage({...result,until:original.until});
@@ -60,7 +70,7 @@ const homeSheets = (()=>{
   async function request(target,action,auth={}){
     if(!target?.key||!window.isSecureContext||!navigator.serviceWorker)return {status:0};
     try{
-      registration??=navigator.serviceWorker.register('./session.js?v=10',{scope:'./',updateViaCache:'none'});
+      registration??=navigator.serviceWorker.register('./session.js?v=16',{scope:'./',updateViaCache:'none'});
       const reg=await registration;
       if(!reg.active&&action==='hold'){
         await Promise.race([navigator.serviceWorker.ready,new Promise(resolve=>setTimeout(resolve,3000))]);
@@ -79,8 +89,8 @@ const homeSheets = (()=>{
   // Prepare the worker before a user connects. Never load a third-party worker or cache HTTP responses.
   function prepare(){
     if(!window.isSecureContext||!navigator.serviceWorker)return;
-    registration??=navigator.serviceWorker.register('./session.js?v=10',{scope:'./',updateViaCache:'none'});
+    registration??=navigator.serviceWorker.register('./session.js?v=16',{scope:'./',updateViaCache:'none'});
     registration.catch(()=>{registration=null});
   }
-  return {read,request,prepare};
+  return {read,prices,request,prepare};
 })();
