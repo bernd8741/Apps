@@ -273,12 +273,12 @@ const eur=(n)=>n==null?'Offen':num(n)+' €';
 const per=(o,p=o.price)=>p==null||!(o.area>0)?'Offen':(o.high>o.area?num(Math.round(p/o.high))+'–':'')+money(p/o.area);
 const minutes=n=>n==null?'Offen':num(n)+' min';
 const link=(url,title)=>/^https:\/\//i.test(url)?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)} ↗</a>`:'';
-const archived=o=>['Abgesagt','Ausgeschieden','Archiviert'].includes(o.status);
+const archived=o=>stages.outside(o.status);
 const profiles=['Person A','Person B'];
 function metrics(o){
   const q=acquisition(o);
   return `<div class="metrics">${[[q.listing!=null?'Inserat':'Kaufpreis',money(q.listing??o.price)],['Wohnen',area(o)],['Garten',size(o.garden)]].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
-    <button class="buy-strip" onclick="openObj('${o.id}','Kosten')"><span>All-in beim Kauf${q.price!==q.listing&&q.listing!=null?'<small>auf '+money(q.price)+' Kaufpreis</small>':''}</span><b>${allValue(q)} ›</b></button>`;
+    <button class="buy-strip" onclick="openObj('${o.id}','Kosten')"><span>All-in beim Kauf${q.price!==q.listing&&q.listing!=null?'<small>auf '+money(q.price)+' Kaufpreis</small>':''}</span><b>${allValue(q)} ›</b></button>${valuation.brief(o,q)}`;
 }
 
 function options(items,chosen){
@@ -290,30 +290,31 @@ function overview(app){
     ${selected.size>1?`<button class="primary compareNow" onclick="go('Vergleich')">${icon('Vergleich')} Vergleichen (${selected.size})</button>`:''}</div>
     ${saved?'<p class="muted">Mit dem Herz vormerken. Bei aktivem Schnellstart bleibt die Auswahl in diesem Browser.</p>':''}
     <div class="filters"><label class="search">${icon('search')}<input type="search" aria-label="Suche" placeholder="Ort, Name oder ID" value="${esc(filter)}" oninput="filter=this.value;cards()"></label>
-    <select aria-label="Status" onchange="phase=this.value;cards()">${options([...new Set(['Alle',...data.map(o=>o.status)])],phase)}</select>
-    <select aria-label="Sortierung" onchange="sortBy=this.value;cards()">${options(['Standard','Preis aufsteigend','All-in aufsteigend','Wohnfläche absteigend','Ort A–Z'],sortBy)}</select>
+    <select aria-label="Status" onchange="phase=this.value;cards()">${options([...new Set(['Alle','Draußen',...data.map(o=>o.status)])],phase)}</select>
+    <select aria-label="Sortierung" onchange="sortBy=this.value;cards()">${options(['Standard','Preis aufsteigend','All-in aufsteigend','Bereinigt €/m²','Wohnfläche absteigend','Ort A–Z'],sortBy)}</select>
     ${liveMode?'':'<button onclick="edit()">+ Immobilie</button>'}</div>
     <div class="grid" id="cards"></div>
-    <div class="foot">${data.length} Objekte &nbsp; / &nbsp; ${data.filter(o=>!archived(o)&&o.status!=='Referenz').length} aktiv &nbsp; / &nbsp; ${data.filter(archived).length} archiviert</div>
+    <div class="foot">${data.length} Objekte &nbsp; / &nbsp; ${data.filter(o=>stages.rank(o)===1).length} aktiv · ${data.filter(o=>stages.rank(o)===2).length} zurückgestellt · ${data.filter(archived).length} draußen</div>
     ${liveMode?'<p class="muted">'+(liveMode==='file'?'Excel-Vorschau · Änderungen gelten nur für diese Sitzung.':'Wertungen, Gewichte und Häkchen bleiben in diesem Browser.')+'</p>':'<div class="filters"><button onclick="exportData()">Lokale Daten exportieren</button><button onclick="document.getElementById(\'import\').click()">JSON importieren</button><input id="import" type="file" accept=".json" hidden onchange="importData(this.files[0])"></div>'}`;
   cards();
 }
 function sortedList(){
-  const list=data.filter(o=>(page!=='Merkliste'||favorites.has(o.id))&&[o.name,o.id,o.place,o.type].join(' ').toLowerCase().includes(filter.trim().toLowerCase())&&(phase==='Alle'||o.status===phase));
+  const list=data.filter(o=>(page!=='Merkliste'||favorites.has(o.id))&&[o.name,o.id,o.place,o.type].join(' ').toLowerCase().includes(filter.trim().toLowerCase())&&stages.fits(o,phase));
   if(sortBy==='All-in aufsteigend')list.sort((a,b)=>(acquisition(a).all??Infinity)-(acquisition(b).all??Infinity));
   if(sortBy==='Preis aufsteigend')list.sort((a,b)=>(a.price??Infinity)-(b.price??Infinity));
   if(sortBy==='Wohnfläche absteigend')list.sort((a,b)=>(b.area??-1)-(a.area??-1));
   if(sortBy==='Ort A–Z')list.sort((a,b)=>abbreviated(a).localeCompare(abbreviated(b),'de'));
-  if(sortBy==='Standard')list.sort((a,b)=>Number(archived(a))-Number(archived(b)));
+  if(sortBy==='Bereinigt €/m²')list.sort((a,b)=>(valuation.calc(a).rate??Infinity)-(valuation.calc(b).rate??Infinity));
+  list.sort((a,b)=>stages.rank(a)-stages.rank(b));
   return list;
 }
 const comparisonCheck=o=>`<label class="check"><input type="checkbox" ${selected.has(o.id)?'checked':''} onchange="toggle('${o.id}')">Vergleich</label>`;
 function cards(){
   const noSaved=page==='Merkliste'&&!favorites.size;
-  $id('cards').innerHTML=sortedList().map(o=>`<article class="card">
+  $id('cards').innerHTML=sortedList().map((o,i,items)=>`${archived(o)&&!archived(items[i-1]||{})?'<h2 class="archive-heading">Draußen · '+items.filter(archived).length+'</h2>':''}<article class="card ${archived(o)?'outside-card':''}">
     ${imageBlock(o)}
     <div class="cardbody"><div class="eyebrow">${esc(o.id)} &nbsp; / &nbsp; ${esc(o.type)}${o.rooms?' · '+num(o.rooms)+' Zimmer':''}</div>
-    <h3><button onclick="openObj('${o.id}')">${esc(o.name)}</button></h3>${scout.badge(o)}${metrics(o)}
+    <h3><button onclick="openObj('${o.id}')">${esc(o.name)}</button></h3>${stages.menu(o)}${scout.badge(o)}${metrics(o)}
     <div class="secondary">${o.vpi?'VPI '+esc(o.vpi.end)+' · '+money(o.vpi.amount)+' · '+esc(o.vpi.status):(o.area>0&&o.price!=null?per(o)+' / m²':'Preis je m² offen')+(o.high>o.area?' · abweichende Flächen':'')}</div>
     <div class="row">${comparisonCheck(o)}<button onclick="openObj('${o.id}')">Details &nbsp; →</button></div></div></article>`).join('')||
     `<div class="panel empty"><p>${noSaved?'Noch nichts vorgemerkt. Tippe auf das Herz am Bild.':'Keine passenden Objekte.'}</p><button onclick="phase='Alle';filter='';${noSaved?"go('Übersicht')":"render()"}">${noSaved?'Zur Übersicht':'Filter löschen'}</button></div>`;
@@ -330,7 +331,7 @@ function detailHeader(o){
     <select aria-label="Objekt wechseln" onchange="openObj(this.value)">${data.map(a=>`<option value="${a.id}" ${a.id===id?'selected':''}>${esc(label(a))}</option>`).join('')}</select>
     ${jump(1,'Nächstes Objekt','next')}</div>
     <div class="tabs sections">${sections.map(t=>`<button class="${tab===t?'active':''}" aria-pressed="${tab===t}" onclick="chooseTab('${t}')">${t}</button>`).join('')}</div></div>
-    <div class="detailHeading"><div class="eyebrow">${esc(o.type)} · ${esc(o.status)}</div><h1>${esc(o.name)}</h1></div>
+    <div class="detailHeading"><div class="eyebrow">${esc(o.type)} · ${esc(o.status)}</div><h1>${esc(o.name)}</h1>${stages.menu(o)}</div>
     ${tab==='Überblick'?dossier.report(o):''}
     <div class="${tab==='Überblick'?'detailGrid':''}">
     ${tab==='Überblick'?`<aside>${imageBlock(o,true)}<div class="strip">${(o.photos||[]).map((p,j)=>`<button aria-label="Bild ${j+1} öffnen" onclick="openGallery('${id}',${j})">${picture(o,j)}</button>`).join('')}</div><div class="row">${comparisonCheck(o)}<button onclick="go('Vergleich')">Zum Vergleich →</button></div></aside>`:''}
@@ -360,6 +361,7 @@ function acquisitionPanel(o){
   ${pending?'<p class="notice">Historische Teilrechnung. Eine vollständige Schlussabrechnung fehlt. Offene Gebühren sind nicht enthalten.</p>':''}
   ${q.all==null?'<p class="notice">Für die Berechnung fehlen der Preis oder historische Erwerbskosten.</p>':''}
   ${q.outdated?.length?'<p class="notice">Für den aktuellen Preis neu kalkuliert. Ältere Schätzungen wurden nicht übernommen · '+esc(q.outdated.join(', '))+'.</p>':''}
+  ${valuation.panel(o)}
   ${detail?'<h3>Erwerbsnebenkosten</h3>'+detail:''}
   ${q.withoutBroker!=null&&q.withoutBroker!==q.all?line('Falls provisionsfrei · ca.',q.withoutBroker,'Alternative nur bei bestätigter Provisionsfreiheit'):''}
   ${q.status==='Schätzung'?'<p class="muted buy-help">Planung für einen üblichen Kauf in Österreich. Maklervereinbarung, Pflichtzukäufe, Beglaubigung und mögliche Befreiungen prüfen. Die tatsächliche Abrechnung kann abweichen. <a href="https://www.oesterreich.gv.at/de/themen/bauen_und_wohnen/wohnen/8/Seite.210150" target="_blank" rel="noopener noreferrer">Grundlagen ↗</a></p>':''}
@@ -395,7 +397,7 @@ function detail(app){
   if(tab==='Kosten'&&!liveMode)b.innerHTML=`${acquisitionPanel(o)}<h3>Eigene Werte im Beispiel</h3><div class="fields">${[['fees','Erwerbsnebenkosten'],['renovation','Sofortige Investitionen']].map(([k,l])=>`<label class="field">${l} (€)<input type="number" min="0" value="${esc(o[k])}" onchange="setNum('${k}',this.value);render()"></label>`).join('')}</div><p class="muted">Nur bestätigte Nullkosten mit 0 angeben. Ohne eigene Nebenkosten gilt die Schätzung.</p>`;
 if(tab==='Risiken'&&!liveMode)b.innerHTML=`<h2>Offene Risiken</h2>${(o.risks||[]).map(r=>`<div class="risk">${esc(r)}</div>`).join('')||'<p class="muted">Keine erfasst. Prüfung offen.</p>'}<form onsubmit="addRisk(event)"><input name="risk" required placeholder="Risiko oder Prüffrage"><button>Hinzufügen</button></form>`;
 if(tab==='Kontakt & Termine')b.innerHTML=dossier.contact(o);
-if(tab==='Bewertungen')b.innerHTML=`<h2>Persönliche Bewertung</h2>${ratings.panel(true)}${profileTabs()}<div class="scoreSummary" id="scoreSummary">${scoreLabel()}</div>${cats.map((c,i)=>{let v=o.scores?.[person]?.[i];return `<div class="scoreline"><span>${c}</span><input aria-label="${esc(c)}" type="range" min="1" max="10" value="${esc(v??5)}" onclick="setScore(${i},this.value);this.nextElementSibling.textContent=this.value" oninput="setScore(${i},this.value);this.nextElementSibling.textContent=this.value"><span>${esc(v??'–')}</span><button aria-label="${esc(c)} zurücksetzen" onclick="clearScore(${i})">×</button></div>`}).join('')}<p class="muted">Tippen oder schieben zum Bewerten. Mit × entfernst du eine Wertung.</p><button class="rating-link" onclick="openRating()">Gewichtung für alle Immobilien →</button>`;
+if(tab==='Bewertungen')b.innerHTML=`<h2>Persönliche Bewertung</h2>${ratings.panel(true)}${profileTabs()}${valuation.suggestion(o)}<div class="scoreSummary" id="scoreSummary">${scoreLabel()}</div>${cats.map((c,i)=>{let v=o.scores?.[person]?.[i];return `<div class="scoreline"><span>${c}</span><input aria-label="${esc(c)}" type="range" min="1" max="10" value="${esc(v??5)}" onclick="setScore(${i},this.value);this.nextElementSibling.textContent=this.value" oninput="setScore(${i},this.value);this.nextElementSibling.textContent=this.value"><span>${esc(v??'–')}</span><button aria-label="${esc(c)} zurücksetzen" onclick="clearScore(${i})">×</button></div>`}).join('')}<p class="muted">Tippen oder schieben zum Bewerten. Mit × entfernst du eine Wertung.</p><button class="rating-link" onclick="openRating()">Gewichtung für alle Immobilien →</button>`;
 if(tab==='Bewertungen')ratings.paint();
 }
 function obj(){return data.find(o=>o.id===id)}
@@ -438,6 +440,7 @@ function ratingSettings(app){
       </div>`).join('')}
       <p id="weight-warning" role="status" hidden>Alle Gewichte stehen auf 0. Für ein Gesamtrating braucht mindestens eine Kategorie ein Gewicht.</p>
     </div>
+    ${valuation.controls()}
   </section>`;
   paintWeights();ratings.paint();
 }
@@ -460,10 +463,11 @@ function setWeight(i,v){
 function addRisk(e){e.preventDefault();obj().risks??=[];obj().risks.push(new FormData(e.target).get('risk'));save();render()}
 
 function comparison(app){
-  const list=data.filter(o=>selected.has(o.id));
+  const list=data.filter(o=>selected.has(o.id)).sort((a,b)=>stages.rank(a)-stages.rank(b));
   const groups={
     Kosten:[['Inseratspreis',o=>money(acquisition(o).listing)],
       ['All-in beim Kauf',o=>allValue(acquisition(o))],
+      ...valuation.rows(),
       ['Kaufpreis als Basis',o=>money(acquisition(o).base)],
       ['All-in je m²',o=>per(o,acquisition(o).all)],
       ['Preisstand',o=>o.priceDate||'Offen'],
@@ -491,7 +495,7 @@ function comparison(app){
     for(const [k,fn] of rows){
       const values=list.map(fn);
       if(onlyDiff&&new Set(values).size<2)continue;
-      group+=`<tr><th scope="row">${esc(k)}</th>${values.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`;
+      group+=`<tr><th scope="row">${esc(k)}</th>${values.map((v,i)=>`<td class="${archived(list[i])?'outside-col':''}">${esc(v)}</td>`).join('')}</tr>`;
     }
     if(group)content+=`<tr class="category"><th colspan="${list.length+1}">${key}</th></tr>`+group;
   }
@@ -501,14 +505,15 @@ function comparison(app){
     <label class="check"><input type="checkbox" ${onlyDiff?'checked':''} onchange="onlyDiff=this.checked;comparison($id('app'))">Nur Unterschiede</label></div>
     ${list.length===2&&delta!=null&&['Kosten','Alles'].includes(section)?`<p class="delta"><b>${esc(candidate.id)} · ${delta>0?'+':''}${money(delta)}</b> gegenüber ${esc(ref.id)} zum VPI-Stand ${esc(ref.vpi.end)} (${esc(ref.vpi.status)}). Kaufpreise ohne Nebenkosten.</p>`:''}
     ${list.length>2?'<p class="muted swipeHint">Für weitere Objekte seitlich wischen.</p>':''}
-    <div class="matrix" id="matrix" tabindex="0" role="region" aria-label="Vergleichstabelle"><table style="--n:${list.length}"><thead><tr><th>Kriterium</th>${list.map(o=>`<th scope="col"><button onclick="openObj('${o.id}')"><span>${picture(o)}</span>${esc(label(o))} ↗</button></th>`).join('')}</tr></thead>
+    <div class="matrix" id="matrix" tabindex="0" role="region" aria-label="Vergleichstabelle"><table style="--n:${list.length}"><thead><tr><th>Kriterium</th>${list.map(o=>`<th scope="col" class="${archived(o)?'outside-col':''}"><button onclick="openObj('${o.id}')"><span>${picture(o)}</span>${esc(label(o))} ↗</button></th>`).join('')}</tr></thead>
     <tbody>${content}</tbody></table>${content?'':'<p class="empty">Keine Unterschiede in diesem Bereich.</p>'}</div>
     <p class="muted">Tippe auf ein Objekt, um die Details zu öffnen. Der VPI zeigt die Kaufkraft des damaligen Kaufpreises. Fahrtzeiten gelten von Tür zu Tür. Offene Angaben bleiben unbewertet.</p>`;
 }
 
 function formatScore(o,p){let s=score(o,p);return s?s.value.toFixed(1).replace('.',',')+' / 10 · '+Math.round(s.coverage*100)+' % gewichtet erfasst':'Noch offen'}
-function edit(k){if(liveMode)return;let o=data.find(x=>x.id===k)||{},d=document.getElementById('editor');d.innerHTML=`<div class="row"><h2>${k?'Objekt bearbeiten':'Neue Immobilie'}</h2><button onclick="document.getElementById('editor').close()">×</button></div><form id="editform"><div class="fields">${[['name','Name'],['type','Objektart'],['price','Kaufpreis (€)'],['area','Wohnfläche (m²)'],['garden','Garten (m²)'],['terrace','Terrasse (m²)'],['knapp','KNAPP Auto (min)'],['jako','Jakominiplatz Öffis (min)'],['source','Quelle']].map(([n,l])=>`<label class="field">${l}<input name="${n}" ${['price','area','garden','terrace','knapp','jako'].includes(n)?'type="number" min="0" step="any"':''} ${n==='name'?'required':''} value="${esc(o[n])}"></label>`).join('')}<label class="field">Status<select name="status">${['Neu','In Prüfung','Besichtigt','Favorit','Ausgeschieden','Referenz'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></label></div><label class="field">Notizen<textarea name="notes">${esc(o.notes)}</textarea></label><p><button class="primary">Speichern</button></p></form>`;d.showModal();document.getElementById('editform').onsubmit=e=>{e.preventDefault();let v=Object.fromEntries(new FormData(e.target));for(let n of ['price','area','garden','terrace','knapp','jako'])v[n]=v[n]===''?null:Number(v[n]);if(k)Object.assign(o,v);else{let max=Math.max(0,...data.map(x=>/^H\d+$/.test(x.id)?Number(x.id.slice(1)):0));data.push({...v,id:'H'+String(max+1).padStart(3,'0'),scores:{},risks:[],checks:{}})}save();d.close();render()}}
+function edit(k){if(liveMode)return;let o=data.find(x=>x.id===k)||{},d=document.getElementById('editor');d.innerHTML=`<div class="row"><h2>${k?'Objekt bearbeiten':'Neue Immobilie'}</h2><button onclick="document.getElementById('editor').close()">×</button></div><form id="editform"><div class="fields">${[['name','Name'],['type','Objektart'],['price','Kaufpreis (€)'],['area','Wohnfläche (m²)'],['garden','Garten (m²)'],['terrace','Terrasse (m²)'],['knapp','KNAPP Auto (min)'],['jako','Jakominiplatz Öffis (min)'],['source','Quelle']].map(([n,l])=>`<label class="field">${l}<input name="${n}" ${['price','area','garden','terrace','knapp','jako'].includes(n)?'type="number" min="0" step="any"':''} ${n==='name'?'required':''} value="${esc(o[n])}"></label>`).join('')}<label class="field">Status<select name="status">${[...new Set([...stages.choices,'In Prüfung','Favorit','Referenz',o.status].filter(Boolean))].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></label></div><label class="field">Notizen<textarea name="notes">${esc(o.notes)}</textarea></label><p><button class="primary">Speichern</button></p></form>`;d.showModal();document.getElementById('editform').onsubmit=e=>{e.preventDefault();let v=Object.fromEntries(new FormData(e.target));for(let n of ['price','area','garden','terrace','knapp','jako'])v[n]=v[n]===''?null:Number(v[n]);if(k)Object.assign(o,v);else{let max=Math.max(0,...data.map(x=>/^H\d+$/.test(x.id)?Number(x.id.slice(1)):0));data.push({...v,id:'H'+String(max+1).padStart(3,'0'),scores:{},risks:[],checks:{}})}save();d.close();render()}}
 function exportData(){if(liveMode)return;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({data,prefs},null,2)],{type:'application/json'}));a.download='feilettis-home-daten.json';a.click();URL.revokeObjectURL(a.href)}
 async function importData(f){if(!f)return;try{let s=JSON.parse(await f.text());if(!Array.isArray(s.data)||!s.data.every(o=>/^([RH]\d+)$/.test(o.id)&&typeof o.name==='string')||new Set(s.data.map(o=>o.id)).size!==s.data.length)throw Error();if(liveMode)return;if(confirm('Lokalen Bestand durch Import ersetzen?')){data=s.data.map(({photos,...o})=>o);favorites.clear();if(s.prefs?.['Person A']?.length===6&&s.prefs?.['Person B']?.length===6)prefs=s.prefs;selected=new Set();save();render()}}catch(e){alert('Ungültige Datendatei.')}}
 route(true);
 render();
+

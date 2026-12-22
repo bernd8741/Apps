@@ -83,9 +83,9 @@ const dossier=(()=>{
     const x=o.extra||{},contacts=x.contacts||[],appointments=x.visits||[];
     const entries=[...(x.events||[])].reverse().concat(appointments.map(t=>({...t,Kanal:'Besichtigung',Kurztext:t.Terminstatus||'Termin',Quelle_Link:t.Bericht_Link,Kontaktstatus:/abgesagt|storniert/i.test(t.Terminstatus)?'Termin abgesagt':t.Bericht_Link||/durchgeführt/i.test(t.Terminstatus)?'Besichtigt':/nicht bestätigt|angefragt/i.test(t.Terminstatus)?'Termin angefragt':'Termin vereinbart'})));
     entries.sort((a,b)=>[b.Datum,b.Uhrzeit].join(' ').localeCompare([a.Datum,a.Uhrzeit].join(' ')));
-    const ref=o.status==='Referenz',last=entries.find(e=>e.Kontaktstatus);
-    const status=archived(o)&&(!last||last.Termin_ID)?o.status:last?.Kontaktstatus||(ref?'Referenz':entries.length?'Kontakt aufgenommen':'Noch kein Kontakt erfasst');
-    const next=/abgesagt|abgeschlossen/i.test(status)?'':entries.find(e=>e['Nächster Schritt']||e.Kontaktstatus)?.['Nächster Schritt'];
+    const ref=o.status==='Referenz',last=entries.find(e=>e.Kanal!=='Objektstatus'&&e.Kontaktstatus);
+    const status=archived(o)&&(!last||last.Termin_ID)?o.status:last?.Kontaktstatus||(ref?'Referenz':entries.some(e=>e.Kanal!=='Objektstatus')?'Kontakt aufgenommen':'Noch kein Kontakt erfasst');
+    const next=/abgesagt|abgeschlossen/i.test(status)?'':entries.find(e=>e.Kanal!=='Objektstatus'&&(e['Nächster Schritt']||e.Kontaktstatus))?.['Nächster Schritt'];
     const canAdd=source&&book.some(t=>t[0]?.includes('Verlauf_ID'));
     const timeline=entries.map(e=>{
       const c=contacts.find(p=>p.Kontakt_ID===e.Kontakt_ID);
@@ -112,8 +112,9 @@ const dossier=(()=>{
     const normalized=value=>String(value??'').replace(/\r\n?/g,'\n');
     return !!stored&&fields.every((_,i)=>normalized(stored[i])===normalized(row[i]));
   }
-  function add(){
-    const o=obj(),s=source,dialog=$id('event-form');
+  function add(change){
+    if(change&&(!source||!book.some(t=>t[0]?.includes('Verlauf_ID')))){alert('Bitte Google verbinden und den Kontaktverlauf laden.');return}
+    const o=change?.o||obj(),s=source,dialog=$id('event-form');
     if(!s||!o||dialog.open)return;
     const contacts=o.extra.contacts,now=new Date(),dateNow=new Date(+now-now.getTimezoneOffset()*60000).toISOString();
     const select=(title,key,list)=>`<label>${title}<select name="${key}">${list.map(v=>'<option>'+esc(v)+'</option>').join('')}</select></label>`;
@@ -129,6 +130,11 @@ const dossier=(()=>{
       <label>Link zur Quelle (optional)<input type="url" name="url" placeholder="https://" maxlength="2000"></label>
       <small>Google fragt nach Bearbeitungszugriff auf alle Tabellen. Die App fügt nur diesen Eintrag im Kontaktverlauf der ausgewählten Tabelle hinzu. Es wird keine Nachricht versendet.</small>
       <p id="entry-info" role="status" aria-live="polite"></p><button class="primary" type="submit">In Google Sheets speichern</button></form>`;
+    if(change)dialog.innerHTML=`<form><div class="case-title"><h2>Objektstatus ändern</h2><button class="round" type="button" aria-label="Schließen">${icon('close')}</button></div>
+      <p>${esc(o.name)}</p><p><b>${esc(o.status)} → ${esc(change.next)}</b></p>
+      <label>Grund (optional)<textarea name="note" rows="2" maxlength="500"></textarea></label>
+      <small>Der Status gilt für euch beide. Google fragt nach Tabellenzugriff. Die App ergänzt eine Zeile im Kontaktverlauf. Niemand wird benachrichtigt.</small>
+      <p id="entry-info" role="status"></p><button class="primary" type="submit">In Google Sheets speichern</button></form>`;
     const form=dialog.querySelector('form'),info=$id('entry-info');
     const uid='V-'+crypto.randomUUID();
     let sending=false,attempt=0,waiting;
@@ -142,8 +148,8 @@ const dossier=(()=>{
       const auth=window.google?.accounts?.oauth2;
       if(!auth){ready('Bitte Google verbinden und erneut versuchen.');return}
       const fd=new FormData(form),v=k=>String(fd.get(k)||'').trim();
-      if(!v('note')||v('url')&&!url(v('url'))){ready('Bitte eine Notiz und bei Bedarf einen gültigen HTTPS-Link eingeben.');return}
-      const row=[uid,o.id,v('date'),v('time'),v('channel'),v('direction'),v('note'),v('status')==='Unverändert'?'':v('status'),v('next'),v('url'),contacts[Number(v('who'))]?.Kontakt_ID||''];
+      if(!change&&(!v('note')||v('url')&&!url(v('url')))){ready('Bitte eine Notiz und bei Bedarf einen gültigen HTTPS-Link eingeben.');return}
+      const row=change?[uid,o.id,dateNow.slice(0,10),dateNow.slice(11,16),'Objektstatus','Intern',o.status+' → '+change.next+(v('note')?' · '+v('note'):''),change.next,'','','']:[uid,o.id,v('date'),v('time'),v('channel'),v('direction'),v('note'),v('status')==='Unverändert'?'':v('status'),v('next'),v('url'),contacts[Number(v('who'))]?.Kontakt_ID||''];
       const scope='https://www.googleapis.com/auth/spreadsheets';
       const ticket=++attempt;
       const active=()=>ticket===attempt&&s===source&&dialog.open;
@@ -170,6 +176,9 @@ const dossier=(()=>{
             if(!fields.every((k,i)=>rows?.[0]?.[i]===k)){ready('Spalten im Kontaktverlauf prüfen. Nichts geschrieben.');return}
             if(!active())return;
             let stored=rows.find(r=>r[0]===uid);
+            if(!stored&&change&&stages.last(records(rows),o.id)?.Verlauf_ID!==stages.last(o.extra.events,o.id)?.Verlauf_ID){
+              ready('Der Status wurde inzwischen geändert. Bitte schließen und aktualisieren.');return;
+            }
             if(!stored){
               const sent=await fetch(base+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS&includeValuesInResponse=true',{...opts,method:'POST',
                 headers:{...opts.headers,'Content-Type':'application/json'},body:JSON.stringify({values:[row]})});
@@ -188,7 +197,9 @@ const dossier=(()=>{
             const record=records([fields,stored])[0];
             if(!tabRows.some(r=>r[0]===uid))tabRows.push(tabRows[0].map(k=>record[k]??''));
             if(!o.extra.events.some(ev=>ev.Verlauf_ID===uid))o.extra.events.push(record);
-            const cached=cache();sending=false;editing=null;dialog.close();render();
+            if(change)stages.apply(o);
+            const cached=cache();sending=false;editing=null;dialog.close();
+            if(change)stages.changed(o);else render();
             const log=document.querySelector('.chronicle');
             if(log){
               log.open=true;
@@ -208,3 +219,4 @@ const dossier=(()=>{
   }
   return {bind,report,review,plans,view,contact,add,jump};
 })();
+

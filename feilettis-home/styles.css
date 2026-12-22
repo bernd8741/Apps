@@ -521,3 +521,40 @@ aside{min-width:0;position:sticky;top:85px}
   .buy-sum{padding:12px}
   .buy-caption{font-size:12px}
 }
+
+/* Object lifecycle and comparable costs */
+.stage-select,.val-strip,.val-head,.val-line{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+.stage-select{margin:0 0 12px;font-size:.84rem;color:#486155;font-weight:600;max-width:380px}
+.stage-select select{flex:1;max-width:100%;padding:8px;min-height:42px}
+.detailHeading .stage-select{margin:12px 0 0}
+.grid .archive-heading{grid-column:1/-1;border-top:1px solid #b9bdb8;padding:22px 0 0;margin:12px 0 0;font-size:1.45rem;color:#545c55}
+.grid .outside-card,.matrix .outside-col{filter:grayscale(1);background:#efeFEB;color:#505750}
+.outside-card .cover .pic{opacity:.6}
+.outside-card .tag.archive{background:#414740;color:white}
+.outside-card .cardbody{background:#efefeb}
+.outside-card .stage-select select{border:1px solid #888}
+.val-strip{background:#e5eee3;color:var(--ink);border:0;width:100%;text-align:left;border-radius:7px;padding:10px 14px;font-size:14px;margin:-5px 0 12px}
+.val-strip:hover,.val-strip:focus-visible{background:#d7e5d4}
+.val-strip small{display:block;color:#465c50;font-weight:400}
+.val-strip b,.val-line b,.val-head strong{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}
+.adjustment{scroll-margin-top:155px;border:1px solid #c8d5c6;background:#f5f8f2;padding:clamp(12px,2vw,22px);border-radius:12px;margin:22px 0;overflow-wrap:anywhere}
+.adjustment p,.adjustment small{color:#485e52;font-size:.89rem;line-height:1.55}
+.adjustment h4{margin:20px 0 6px}
+.val-head{font-weight:600}
+.val-head strong{font-size:clamp(1.15rem,2vw,1.5rem);letter-spacing:-.03em}
+.adjustment details{margin:14px 0;padding:0;background:transparent;border:0}
+.adjustment summary{cursor:pointer;padding:9px 0;font-size:.96rem;font-weight:600}
+.val-line{padding:7px 0;font-size:.9rem;border-bottom:1px solid #dfe5dc}
+.val-line span{flex:1 1 124px}
+.val-line:last-child{border-bottom:0}
+.val-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+.adjustment label:not(.check){display:flex;flex-direction:column;justify-content:flex-end;gap:4px;min-width:0;font-size:.86rem}
+.adjustment input[type=number]{width:100%;max-width:280px;font-size:16px}
+.adjustment .row{flex-wrap:wrap;gap:8px;margin:15px 0}
+.adjustment .row button{font-size:.9rem;padding:10px}
+.adjustment label.val-factor{display:grid;grid-template-columns:1fr auto;align-items:center;margin:15px 0}
+.val-factor input{grid-column:1/-1;width:100%;accent-color:var(--ink)}
+.val-factor output{font-weight:600}
+.val-edit .check{white-space:normal}
+#val-preview{margin:12px 0}
+@media(max-width:480px){.val-strip{font-size:13px;padding:10px}.val-head strong{font-size:1.12rem}.adjustment{scroll-margin-top:135px}.val-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}

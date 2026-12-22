@@ -163,7 +163,7 @@
   function show(mapped,mode,preserve=false){
     if(!preserve)resetNavigation(mode==='snapshot'?mapped.favorites:[]);
     liveMode=mode;welcome(false);draftChanges=false;
-    data=mapped.result;prefs=mapped.newPrefs;names=mapped.names;
+    valuation.bind(isDatabase()?config.sheet:null,mode);data=mapped.result.map(stages.apply);prefs=mapped.newPrefs;names=mapped.names;
     ratings.bind(config,latest?.tables||[],mode);
     scout.bind(isDatabase()?config:null,token,mode);
     visits.bind(isDatabase()?config.sheet:'');
@@ -177,7 +177,7 @@
     if(preserve){
       favorites=new Set([...favorites].filter(k=>data.some(o=>o.id===k)));
       selected=new Set([...selected].filter(k=>data.some(o=>o.id===k)));
-      if(phase!=='Alle'&&!data.some(o=>o.status===phase))phase='Alle';
+      if(phase!=='Alle'&&!data.some(o=>stages.fits(o,phase)))phase='Alle';
       rememberPosition();render();restorePosition();
     }else{
       $('editor').close();$('editor').replaceChildren();$('sheets-config').close();
@@ -341,8 +341,8 @@
     }
   };
   $('forget-config').onclick=()=>{
-    if(!confirm('Diese Verbindung und alle dafür im Browser gespeicherten Wertungen, Gewichte und Häkchen löschen? Auch nicht synchronisierte Werte gehen verloren.'))return;
-    if(!visits.forget(config.sheet)||!ratings.forget(config.sheet)){alert('Lokale Werte konnten nicht gelöscht werden. Bitte Websitedaten prüfen.');return}
+    if(!confirm('Diese Verbindung und alle dafür im Browser gespeicherten Wertungen, Gewichte, Preisannahmen und Häkchen löschen? Auch nicht synchronisierte Werte gehen verloren.'))return;
+    if(!valuation.forget(config.sheet)||!visits.forget(config.sheet)||!ratings.forget(config.sheet)){alert('Lokale Werte konnten nicht gelöscht werden. Bitte Websitedaten prüfen.');return}
     stop();config.client=defaultClient;config.sheet='';
     try{localStorage.removeItem(configKey)}catch{}
     $('welcome-table').removeAttribute('href');
@@ -421,3 +421,4 @@
     loadGIS().catch(()=>{});
   }
 })();
+
