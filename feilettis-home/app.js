@@ -217,7 +217,7 @@ const picture=(o,i=0)=>o.photos?.[i]?.src?.startsWith('data:image/webp;base64,')
 function imageBlock(o,detail=false){
   const n=o.photos?.length||0;
   return `<div class="cover">
-    <button class="pic" aria-label="${esc(label(o))} · ${n?'Galerie öffnen':'Details öffnen'}" onclick="${n?'openGallery':'openObj'}('${o.id}')" ${detail&&!n?'disabled':''}>${n?picture(o):`<span data-scout-cover="${esc(o.id)}">${scout.cover(o)}</span>`}
+    <button class="pic" aria-label="${esc(label(o))} · ${n?'Galerie öffnen':'Vorschau öffnen'}" onclick="${n?`openGallery('${o.id}')`:`if(!scout.galleryForObject('${o.id}'))openObj('${o.id}')`}">${n?picture(o):`<span data-scout-cover="${esc(o.id)}">${scout.cover(o)}</span>`}
     <span class="caption">${n?icon('photo')+' '+n+(String(o.photos[0].caption).includes('Visualisierung')?' · Visualisierung':''):'Vorschau'}</span></button>
     <span class="tag ${archived(o)?'archive':''}">${esc(o.status)}</span>${favoriteBtn(o)}</div>`;
 }
@@ -379,8 +379,8 @@ function detail(app){
     ${o.high>o.area?'<p class="notice">Die Quellen nennen unterschiedliche Wohnflächen. Die Spanne berücksichtigt beide Angaben.</p>':''}
     ${o.notes?'<p>'+esc(o.notes)+'</p>':''}
     ${liveMode?'<h3>Plus- und Minuspunkte</h3>'+observations(x.points):''}
-    <h3>Mobilität</h3><p>Tür zu Tür · KNAPP (Auto) ${minutes(o.knapp)} · VTU (Auto) ${minutes(o.vtu)} · Jakominiplatz (Öffis) ${minutes(o.jako)}</p>
-    ${liveMode?table(['Ziel','Dauer','Strecke'],x.routes.map(r=>[r.Ziel,minutes(number(r.Minuten)),r['Abschnitt/Umfang']]))+'<details class="raw-facts"><summary>Angaben aus der Datenbank</summary>'+table(['Merkmal','Wert','Datenstatus'],x.facts.map(r=>[r.Merkmal,(typeof r.Wert==='number'?num(r.Wert):r.Wert)+' '+r.Einheit,r.Datenstatus]))+'</details>':''}`;
+    <h3>Mobilität</h3><p>${x.routes?.some(r=>/^Richtwert/.test(r['Abschnitt/Umfang']))?'Richtwerte':'Tür zu Tür'} · KNAPP (Auto) ${minutes(o.knapp)} · VTU (Auto) ${minutes(o.vtu)} · Jakominiplatz (Öffis) ${minutes(o.jako)}</p>
+    ${liveMode?table(['Ziel','Dauer','Strecke'],x.routes.map(r=>[r.Ziel+' · '+r.Verkehrsmittel,minutes(number(r.Minuten)),r['Abschnitt/Umfang']]))+'<details class="raw-facts"><summary>Angaben aus der Datenbank</summary>'+table(['Merkmal','Wert','Datenstatus'],x.facts.map(r=>[r.Merkmal,(typeof r.Wert==='number'?num(r.Wert):r.Wert)+' '+r.Einheit,r.Datenstatus]))+'</details>':''}`;
   if(tab==='Quellen')b.innerHTML='<h2>Unterlagen</h2>'+visits.reports(o)+link(o.listing,'Inserat')+(o.photos?.length?'<p><button onclick="openGallery(obj().id)">Bilder ansehen ('+o.photos.length+')</button></p>':'')+x.docs.map(r=>'<p>'+(link(r.Drive_Link,r.Titel)||link(r.Original_Link,r.Titel)||esc(r.Titel))+'</p>').join('');
   if(tab==='Kosten'&&liveMode)b.innerHTML=acquisitionPanel(o);
   if(tab==='Risiken'&&liveMode)b.innerHTML='<h2>Risiken und Prüffragen</h2>'+ (x.risks.map(r=>`<div class="risk"><b>${esc(r.Thema)}</b> · ${esc(r.Ampel)} · ${esc(r.Status)}<p>${esc(r['Befund/Unsicherheit'])}</p>${esc(r['Nötige Prüfung'])}</div>`).join('')||'Keine erfasst. Prüfung offen.');

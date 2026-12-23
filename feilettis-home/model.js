@@ -78,10 +78,11 @@ function convert(tables){
       if(p&&i>=0&&n>=1&&n<=10){sc[p]??={};sc[p][i]=n}
     }
     function drive(target,mode){
-      const row=routes.find(x=>target.test(x.Ziel)&&mode.test(x.Verkehrsmittel)&&/^Tür.zu.Tür\b/i.test(x['Abschnitt/Umfang']));
+      const matching=routes.filter(x=>target.test(x.Ziel)&&mode.test(x.Verkehrsmittel)&&number(x.Minuten)!=null).reverse().sort((a,b)=>String(b.Stand).localeCompare(String(a.Stand)));
+      const row=matching.find(x=>/^Tür.zu.Tür\b/i.test(x['Abschnitt/Umfang']))||matching.find(x=>/^Richtwert\b/i.test(x['Abschnitt/Umfang']));
       return number(row?.Minuten);
     }
-    return {id,photos:galleryFor(byId('Bild_ID')),name:r.Anzeigename,type:r.Objektart,status:reference?'Referenz':r.Status||'Offen',place:r['Ort/Gemeinde'],
+    return {id,photos:galleryFor(byId('Bild_ID')),name:r.Anzeigename,type:r.Objektart,status:reference?'Referenz':r.Status||'Offen',place:r['Ort/Gemeinde'],address:r.Adresse,
       price:number(offer?.Betrag),priceType:offer?.Art,priceDate:offer?.Datum,vpi:reference?inflation(indices,contract):null,
       monthly:number(monthly?.Betrag),since:monthly?.Datum,area:areas.length?Math.min(...areas):null,high:areas.length?Math.max(...areas):null,
       garden:val('Gartenanteil','Gartenfläche','Garten'),terrace:val('Terrasse'),rooms:val('Zimmer'),

@@ -149,6 +149,7 @@ const scout=(()=>{
     if(!mode||o.status==='Referenz')return '';
     const s=fit(fromObject(o)),j=currentJob(o.id);
     return `<section class="sf-check" data-scout-object="${e(o.id)}"><div class="scout-kpi"><span>Passung</span><strong>${pct(s)}</strong><small>${s.coverage} % belegt</small></div>
+      ${page!=='Suchagent'&&rows.some(r=>r.Objekt_ID===o.id)?travel(fromObject(o)):''}
       ${j?`<p><b>${e(j.Status)}</b> · ${e(j.Fortschritt||j.Module)} ${linkOut(j.Bericht,'Bericht')}</p>${j.Hinweis?`<small>${e(j.Hinweis)}</small>`:''}`:''}
       ${pending(j)?'<small>Prüfauftrag ist vorgemerkt oder in Bearbeitung.</small>':btn('review',o.id,'▷ '+(j?'Kaufprüfung erneut starten':'Kaufprüfung starten'),'sf-run')}${error?`<small role="alert">${e(error)}</small>`:''}</section>`;
   }
@@ -182,10 +183,35 @@ const scout=(()=>{
     d.id='scout-dialog';d.dataset.saving='0';d.className=wide?'sf-wide':'';d.innerHTML=html+'<div role="status" aria-live="polite"></div>';
     if(!d.open)d.showModal();return d
   }
-  const modules=['Alle','Überblick','Umgebung','Mobilität','Lageentwicklung','Widmung','Sonne','Grundriss','Technik','Kosten','Verhandlung','Gesamtbericht'];
+  const modules=['Alle','Überblick','Umgebung','Mobilität','Wohnruhe','Naturgefahren','Lageentwicklung','Widmung','Sonne','Grundriss','Technik','Kosten','Verhandlung','Gesamtbericht'];
+
+  function preflight(o){
+    const x=o.extra||{},r=rows.find(p=>p.Objekt_ID===o.id);
+    const routes=x.routes||[],reviews=x.reviews||[];
+    const required=[['01','Umgebung'],['02','Mobilität'],['03','Wohnruhe'],['04','Naturgefahren'],['05','Widmung'],['06','Sonne'],['07','Grundriss'],['08','Technik'],['09','Kosten'],['09B','Verhandlung'],['10','Gesamtbericht']];
+    const latest=required.map(([id,label])=>{
+      const result=reviews.filter(a=>String(a.Modul).split(/[\s·]/)[0].toUpperCase()===id).sort((a,b)=>String(a.Prüfdatum).localeCompare(String(b.Prüfdatum))).at(-1);
+      return [id,label,result];
+    });
+    const risks=(x.risks||[]).filter(p=>!/^erledigt|^geschlossen|^geklärt/i.test(p.Status||''));
+    const missing=[];
+    if(!o.listing&&!r?.Inseratslink)missing.push('Inserat oder Exposé zuordnen');
+    if(!o.address||!/\d/.test(o.address))missing.push('Adresse und genaue Einheit bestätigen');
+    if(!x.plans?.length)missing.push('Grundriss und Raummaße beschaffen');
+    if(!x.contacts?.length)missing.push('Kontaktperson ermitteln');
+    if([o.knapp,o.vtu,o.jako].some(v=>v==null)||routes.some(t=>/^Richtwert/.test(t['Abschnitt/Umfang'])))missing.push('Pendelzeiten ab Haustür prüfen');
+    if(o.monthly==null)missing.push('Monatliche Vorschreibung anfordern');
+    if(!x.visits?.some(v=>v.Prüfpunkte))missing.push('Besichtigungsfragen vorbereiten');
+    const count=latest.filter(([, ,v])=>v).length;
+    return `<div class="sf-preflight"><details open><summary>Vor der Besichtigung · ${missing.length} Prüfpunkte</summary>
+      ${missing.length?`<ul>${missing.map(m=>`<li>${m}</li>`).join('')}</ul>`:'<p>Basisangaben vorhanden.</p>'}
+      ${risks.length?`<p><b>${risks.length} offene Risiken und Fragen</b></p><ul>${risks.slice().sort((a,b)=>Number(b.Ampel==='Rot')-Number(a.Ampel==='Rot')).slice(0,4).map(v=>`<li>${e(v.Thema)}${v['Nötige Prüfung']?' · '+e(v['Nötige Prüfung']):''}</li>`).join('')}</ul>`:''}
+      ${r?.Datenluecken?`<p><b>Aus dem Suchlauf</b> · ${e(r.Datenluecken)}</p>`:''}</details>
+      <details><summary>${count} von ${required.length} Modulen mit Eintrag</summary>${latest.map(([id,label,v])=>`<div class="sf-factor"><span>${id} · ${label}</span><b>${e(v?.Einordnung||'Offen')}</b></div>`).join('')}</details></div>`;
+  }
   function review(k){
     const o=dataObject(k);if(!o||o.status==='Referenz')return;
-    dialog(`<form id="sf-job" data-id="${e(k)}"><div class="row"><h2>Kaufprüfung</h2>${btn('close','','×')}</div><b>${e(o.name)}</b><label>Umfang<select name="module">${modules.map((x,i)=>`<option value="${x}">${i?x:'Alle Module · vollständige Prüfung'}</option>`).join('')}</select></label><p>Beim nächsten Suchlauf werden die gewählten Module bearbeitet. Die vollständige Prüfung umfasst auch Risiken, Besichtigungsfragen und fehlende Unterlagen.</p><p class="muted">Nächster Lauf · ${e(control['Nächster Lauf']||'siehe Zeitplan')} · ${e(control.Zeitplan||'')}</p><button class="primary">Prüfung anfordern</button></form>`)
+    dialog(`<form id="sf-job" data-id="${e(k)}"><div class="row"><h2>Kaufprüfung</h2>${btn('close','','×')}</div><b>${e(o.name)}</b>${preflight(o)}<label>Umfang<select name="module">${modules.map((x,i)=>`<option value="${x}">${i?x:'Alle Module · vollständige Prüfung'}</option>`).join('')}</select></label><p>Beim nächsten Suchlauf werden die gewählten Module bearbeitet. Die vollständige Prüfung umfasst auch Risiken, Besichtigungsfragen und fehlende Unterlagen.</p><p class="muted">Nächster Lauf · ${e(control['Nächster Lauf']||'siehe Zeitplan')} · ${e(control.Zeitplan||'')}</p><button class="primary">Prüfung anfordern</button></form>`)
   }
   function queue(form){
     const k=form.dataset.id,mod=form.elements.module.value;
@@ -268,7 +294,11 @@ const scout=(()=>{
       if(mandatory>0)addCost('Pflichtzukäufe gesamt',mandatory,'Inseratsangabe');
       if(all!=null&&listing!=null&&all>=listing+mandatory)addCost(/Teilrechnung/i.test(r.All_in_Status)?'Erwerbskosten – Teilrechnung':'Erwerbsnebenkosten gesamt',Math.round((all-listing-mandatory)*100)/100,r.All_in_Status||'Schätzung');
       for(const [Ziel,Verkehrsmittel,t] of [['KNAPP','Auto',r.Auto_Arbeitsweg_min],['VTU','Auto',d.Auto_VTU_min],['Jakominiplatz','Öffis',r.OEffi_Stadtziel_min]]){
-        if(n(t)!=null)requests.push(append(ids['Mobilität'],header(v[6]),{Route_ID:uuid('RT'),Objekt_ID:object,Ziel,Verkehrsmittel,Minuten:n(t),'Abschnitt/Umfang':'Tür zu Tür',Stand:date,Datenstatus:'Suchlauf · Richtwert',Quelle_ID:src,Kommentar:r.Quellenstand}));
+        if(n(t)==null)continue;
+        const routeUrl=safeURL(arr(d.Routen_JSON)[['KNAPP','VTU','Jakominiplatz'].indexOf(Ziel)]);
+        const sourceId=routeUrl?uuid('SRC'):'';
+        if(routeUrl)requests.push(append(ids.Quellen,header(v[4]),{Quelle_ID:sourceId,Objekt_ID:object,Quellentyp:'Routenplaner',Titel:'Verbindung · '+Ziel,Original_Link:routeUrl,Abfragedatum:r.Zuletzt_gesehen||date,Dateistatus:'Richtwert',Notiz:d.Fahrzeit_Hinweis}));
+        requests.push(append(ids['Mobilität'],header(v[6]),{Route_ID:uuid('RT'),Objekt_ID:object,Ziel,Verkehrsmittel,Minuten:n(t),'Abschnitt/Umfang':'Richtwert · '+(d.Ortshinweis||r.Ort),Stand:r.Zuletzt_gesehen||date,Datenstatus:'Suchlauf · Richtwert',Quelle_ID:sourceId,Kommentar:d.Fahrzeit_Hinweis||r.Quellenstand}));
       }
       set('Objekt_ID',object);set('Status','Übernommen');await write(requests);
       window.dispatchEvent(new Event('fh-scout-promoted'));
@@ -366,6 +396,28 @@ const scout=(()=>{
     const r=rows.find(x=>x.Objekt_ID===o.id),src=r&&urls(r)[0];
     return src?`<img loading="lazy" referrerpolicy="no-referrer" src="${e(src)}" alt="${e(o.name)}" data-sf-img>`:art(o);
   }
+
+  function previews(r){
+    const pics=urls(r).slice(0,4);
+    if(pics.length<2)return photo(r);
+    return `<div class="sf-mosaic sf-mosaic-${pics.length}" data-tid="${e(r.Treffer_ID)}">
+      ${pics.map((src,i)=>`<button type="button" class="sf-tile-photo" data-scout="zoom" data-key="${e(r.Treffer_ID)}" data-index="${i}" aria-label="Foto ${i+1} vergrößern · ${e(r.Titel)}"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" data-preview src="${e(src)}" alt="${e(r.Titel)} · Foto ${i+1}"></button>`).join('')}
+      <span class="sf-pill sf-${stagesSearch.indexOf(status(r))}">${e(status(r))}</span>
+      <span class="sf-count">${urls(r).length} Fotos</span></div>`;
+  }
+  function travel(r){
+    const d=detailsOf(r),routes=arr(d.Routen_JSON);
+    const times=[r.Auto_Arbeitsweg_min,d.Auto_VTU_min,r.OEffi_Stadtziel_min];
+    const labels=['Auto · KNAPP','Auto · VTU','Öffis · Jakomini'];
+    return `<details class="sf-trip"><summary><span class="sf-routes">${times.map((t,i)=>`<span><small>${labels[i]}</small><b>${n(t)==null?'Offen':'≈ '+val(t,' min')}</b></span>`).join('')}</span><span class="sf-trip-note">Bezugspunkt und Verbindungen</span></summary>
+      <p>${e(d.Fahrzeit_Hinweis||'Richtwerte aus den vorhandenen Mobilitätsangaben. Genaue Verbindung vor der Besichtigung prüfen.')}</p>
+      <div class="sf-links">${routes.slice(0,3).map((u,i)=>linkOut(u,labels[i])).join(' ')}</div></details>`;
+  }
+  function galleryForObject(k){
+    const r=rows.find(x=>x.Objekt_ID===k);
+    if(r&&urls(r).length){dialog(photo(r,0,true),true);return true}
+    return false;
+  }
   function photo(r,j=0,big=false){
     const list=urls(r),key=r.Treffer_ID,z=list.length,i=((j%z)+z)%z;
     return `<div class="sf-photo ${big?'sf-big':''}" data-index="${i||0}" data-tid="${e(key)}">
@@ -384,11 +436,11 @@ const scout=(()=>{
     const metric=(k,v)=>`<div><small>${k}</small><b>${e(v)}</b></div>`;
     const person=names.map(p=>`${e(p)} · ${pct(fit(o?fromObject(o):r,p))}`).join(' &nbsp; / &nbsp; ');
     const facts=arr(r.Merkmale_JSON);
-    return `<article class="sf-card">${photo(r)}<div class="sf-inside">
+    return `<article class="sf-card">${previews(r)}<div class="sf-inside">
       <div class="sf-heading"><div><div class="eyebrow">${e(r.Ort)} · ${e(r.Objektart)}</div><h2>${e(r.Titel)}</h2></div><div class="sf-fit"><strong>${pct(s)}</strong><small>Passung</small></div></div>
       <div class="sf-price"><span>Inseratspreis</span><b>${cash(listing)}</b><span>All-in beim Kauf <small>${e(q?.status||r.All_in_Status||'offen')}</small></span><b>${cash(all)}</b></div>
       <div class="sf-numbers">${metric('Wohnen',val(r.Wohnflaeche_m2,' m²'))}${metric('Garten',val(r.Garten_m2,' m²'))}${metric('Zimmer',val(r.Zimmer))}${metric('Inserat / m²',n(r.Wohnflaeche_m2)>0&&n(listing)!=null?cash(n(listing)/n(r.Wohnflaeche_m2)):'–')}</div>
-      <div class="sf-routes">${metric('Auto · KNAPP',val(r.Auto_Arbeitsweg_min,' min'))}${metric('Auto · VTU',val(d.Auto_VTU_min,' min'))}${metric('Öffis · Jakomini',val(r.OEffi_Stadtziel_min,' min'))}</div>
+      ${travel(r)}
       <p class="sf-line">${e([d.Baujahr&&'BJ '+d.Baujahr,d.Heizung,d.Terrasse_m2&&d.Terrasse_m2+' m² Terrasse',...facts.slice(0,2)].filter(Boolean).join(' · '))}</p>
       <p>${e(r.Kurzfazit)}</p>${r.Datenluecken?`<p class="sf-open"><b>Offen</b> · ${e(r.Datenluecken)}</p>`:''}
       <details><summary>${s.coverage} % belegt · So entsteht die Passung</summary>
@@ -505,7 +557,7 @@ const scout=(()=>{
     else if(a==='removeZone'){if(active()&&b.closest('dialog').dataset.saving!=='1')storeZones(zoneList().filter((_,i)=>i!==+k))}
     else if(a==='review')review(k);
     else if(a==='open')openObj(k);
-    else if(a==='zoom'){const r=rows.find(x=>x.Treffer_ID===k);if(r)dialog(photo(r,+b.closest('.sf-photo').dataset.index,true),true)}
+    else if(a==='zoom'){const r=rows.find(x=>x.Treffer_ID===k);if(r)dialog(photo(r,Number(b.dataset.index??b.closest('.sf-photo')?.dataset.index??0),true),true)}
     else if(a==='next'||a==='prev')slidePhoto(b,a==='next'?1:-1);
     else if(['star','reject','promote','feedback'].includes(a))choose(k,a);
   });
@@ -520,11 +572,18 @@ const scout=(()=>{
   document.addEventListener('touchstart',ev=>{touch=ev.target.closest('.sf-photo')?ev.touches[0].clientX:null},{passive:true});
   document.addEventListener('touchend',ev=>{if(touch!=null){const dx=ev.changedTouches[0].clientX-touch;if(Math.abs(dx)>55)slidePhoto(ev.target,dx<0?1:-1);touch=null}},{passive:true});
   document.addEventListener('error',ev=>{
-    const el=ev.target;if(!el.matches?.('[data-sf-img]'))return;
+    const el=ev.target;
+    if(el.matches?.('[data-preview]')){
+      const b=el.closest('button'),box=b?.closest('.sf-mosaic');
+      if(!box)return;
+      const r=rows.find(x=>x.Treffer_ID===box.dataset.tid);
+      b.outerHTML='<span class="sf-missing">'+(linkOut(r?.Inseratslink,'Zum Foto')||'Foto fehlt')+'</span>';return;
+    }
+    if(!el.matches?.('[data-sf-img]'))return;
     const p=el.closest('.sf-photo'),r=rows.find(x=>x.Treffer_ID===p?.dataset.tid);
     if(p&&r)p.querySelector('.sf-image').outerHTML=`<div class="sf-fallback">${linkOut(r.Inseratslink,'Fotos im Inserat')||'Foto nicht verfügbar'}</div>`;
     else if(el.parentElement)el.parentElement.textContent='Foto nicht verfügbar';
   },true);
-  return {bind,renderPage,badge,fit,cover};
+  return {bind,renderPage,badge,fit,cover,galleryForObject};
 
 })();
