@@ -198,7 +198,7 @@ function toggle(k){
 function nav(){
   $id('nav').innerHTML=['Übersicht','Suchagent','Merkliste','Vergleich'].map(p=>{
     const active=(page==='Detail'?origin:page)===p;
-    const count=p==='Vergleich'?selected.size:p==='Merkliste'?favorites.size:0;
+    const count=p==='Vergleich'?selected.size:p==='Merkliste'?favorites.size+(scout.savedCount?.()||0):0;
     return `<button class="${active?'active':''}" ${active?'aria-current="page"':''} onclick="go('${p}')">${icon(p==='Suchagent'?'search':p)}<span>${p}${count?' · '+count:''}</span></button>`;
   }).join('');
 }
@@ -284,14 +284,15 @@ function overview(app){
   const saved=page==='Merkliste';
   app.innerHTML=`<div class="top"><div><div class="eyebrow">${liveMode?'Kaufprüfung':'Beispieldaten'}</div><h1>${saved?'Merkliste':'Unsere Immobiliensuche'}</h1></div>
     ${selected.size>1?`<button class="primary compareNow" onclick="go('Vergleich')">${icon('Vergleich')} Vergleichen (${selected.size})</button>`:''}</div>
-    ${saved?'<p class="muted">Mit dem Herz vormerken. Bei aktivem Schnellstart bleibt die Auswahl in diesem Browser.</p>':''}
+    ${saved?`<section class="sf-page" id="sf-saved" aria-label="Gemeinsam vorgemerkt">${scout.savedHtml?.()||''}</section>
+    <div class="sf-personal"><div class="eyebrow">Persönlich</div><h2>Herzen aus der Übersicht · ${favorites.size}</h2><p class="muted">Die Herzen gelten für diesen Browser. Mit Schnellstart bleiben sie hier gespeichert.</p></div>`:''}
     <div class="filters"><label class="search">${icon('search')}<input type="search" aria-label="Suche" placeholder="Ort, Name oder ID" value="${esc(filter)}" oninput="filter=this.value;cards()"></label>
     <select aria-label="Status" onchange="phase=this.value;cards()">${options(['Alle',...stages.choices],phase)}</select>
     <select aria-label="Sortierung" onchange="sortBy=this.value;cards()">${options(['Standard','Preis aufsteigend','All-in aufsteigend','Bereinigt €/m²','Wohnfläche absteigend','Ort A–Z'],sortBy)}</select>
     ${liveMode?'':'<button onclick="edit()">+ Immobilie</button>'}</div>
     <div class="grid" id="cards"></div>
-    <div class="foot">${data.length} Objekte &nbsp; / &nbsp; ${data.filter(o=>stages.rank(o)===1).length} aktiv · ${data.filter(o=>o.status==='Engere Auswahl').length} in engerer Auswahl · ${data.filter(archived).length} draußen</div>
-    ${liveMode?'<p class="muted">'+(liveMode==='file'?'Excel-Vorschau · Änderungen gelten nur für diese Sitzung.':'Der Preisvergleich ist für euch beide gleich. Persönliche Bewertungen haben einen eigenen Google-Abgleich unter Rating.')+'</p>':'<div class="filters"><button onclick="exportData()">Lokale Daten exportieren</button><button onclick="document.getElementById(\'import\').click()">JSON importieren</button><input id="import" type="file" accept=".json" hidden onchange="importData(this.files[0])"></div>'}`;
+    <div class="foot" ${saved?'hidden':''}>${data.length} Objekte &nbsp; / &nbsp; ${data.filter(o=>stages.rank(o)===1).length} aktiv · ${data.filter(o=>o.status==='Engere Auswahl').length} in engerer Auswahl · ${data.filter(archived).length} draußen</div>
+    ${saved?'':liveMode?'<p class="muted">'+(liveMode==='file'?'Excel-Vorschau · Änderungen gelten nur für diese Sitzung.':'Der Preisvergleich ist für euch beide gleich. Persönliche Bewertungen haben einen eigenen Google-Abgleich unter Rating.')+'</p>':'<div class="filters"><button onclick="exportData()">Lokale Daten exportieren</button><button onclick="document.getElementById(\'import\').click()">JSON importieren</button><input id="import" type="file" accept=".json" hidden onchange="importData(this.files[0])"></div>'}`;
   cards();
 }
 function sortedList(){
@@ -313,7 +314,7 @@ function cards(){
     <h3><button onclick="openObj('${o.id}')">${esc(o.name)}</button></h3>${stages.menu(o)}${scout.badge(o)}${metrics(o)}
     <div class="secondary">${o.vpi?'VPI '+esc(o.vpi.end)+' · '+money(o.vpi.amount)+' · '+esc(o.vpi.status):(o.area>0&&o.price!=null?per(o)+' / m²':'Preis je m² offen')+(o.high>o.area?' · abweichende Flächen':'')}</div>
     <div class="row">${comparisonCheck(o)}<button onclick="openObj('${o.id}')">Details &nbsp; →</button></div></div></article>`).join('')||
-    `<div class="panel empty"><p>${noSaved?'Noch nichts vorgemerkt. Tippe auf das Herz am Bild.':'Keine passenden Objekte.'}</p><button onclick="phase='Alle';filter='';${noSaved?"go('Übersicht')":"render()"}">${noSaved?'Zur Übersicht':'Filter löschen'}</button></div>`;
+    `<div class="panel empty"><p>${noSaved?'Noch keine Herzen in der Übersicht. Tippe dort auf das Herz am Bild.':'Keine passenden Objekte.'}</p><button onclick="phase='Alle';filter='';${noSaved?"go('Übersicht')":"render()"}">${noSaved?'Zur Übersicht':'Filter löschen'}</button></div>`;
 }
 function observations(items=[]){
   if(!items.length)return '<p class="muted">Noch keine Beobachtungen eingetragen.</p>';

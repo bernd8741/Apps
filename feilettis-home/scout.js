@@ -64,6 +64,9 @@ const scout=(()=>{
   function paint(){
     if(page==='Suchagent')render();
     else {
+      nav();
+      const saved=document.getElementById('sf-saved');
+      if(page==='Merkliste'&&saved)saved.innerHTML=savedHtml();
       document.querySelectorAll('[data-scout-object]').forEach(el=>{const o=dataObject(el.dataset.scoutObject);if(o)el.outerHTML=badge(o)});
       document.querySelectorAll('[data-scout-cover]').forEach(el=>{const o=dataObject(el.dataset.scoutCover);if(o&&!o.photos?.length)el.innerHTML=cover(o)});
     }
@@ -249,7 +252,7 @@ const scout=(()=>{
     const form=d.querySelector('form');
     const prior=()=>{
       const p=names[Number(form.elements.person.value)],f=latest().find(x=>x.Treffer_ID===key&&x.Person===p);
-      form.elements.verdict.value=({reject:'Gefällt nicht',star:'Vielleicht',promote:'Gefällt'})[action]||f?.Urteil||'Vielleicht';form.elements.note.value=f?.Notiz||'';
+      form.elements.verdict.value=({reject:'Gefällt nicht',star:f?.Urteil||'Vielleicht',promote:'Gefällt'})[action]||f?.Urteil||'Vielleicht';form.elements.note.value=f?.Notiz||'';
       const why=f?.Urteil===form.elements.verdict.value?arr(f?.Gruende_JSON):[];form.querySelectorAll('[name=reason]').forEach(x=>x.checked=why.includes(x.value));
     };
     form.dataset.action=action;form.dataset.key=key;form.elements.person.onchange=prior;prior();
@@ -441,6 +444,7 @@ const scout=(()=>{
       <div class="sf-price"><span>Inseratspreis</span><b>${cash(listing)}</b><span>All-in beim Kauf <small>${e(q?.status||r.All_in_Status||'offen')}</small></span><b>${cash(all)}</b></div>
       <div class="sf-numbers">${metric('Wohnen',val(r.Wohnflaeche_m2,' m²'))}${metric('Garten',val(r.Garten_m2,' m²'))}${metric('Zimmer',val(r.Zimmer))}${metric('Inserat / m²',n(r.Wohnflaeche_m2)>0&&n(listing)!=null?cash(n(listing)/n(r.Wohnflaeche_m2)):'–')}</div>
       ${travel(r)}
+      ${st==='Vorgemerkt'?savedNotes(r):''}
       <p class="sf-line">${e([d.Baujahr&&'BJ '+d.Baujahr,d.Heizung,d.Terrasse_m2&&d.Terrasse_m2+' m² Terrasse',...facts.slice(0,2)].filter(Boolean).join(' · '))}</p>
       <p>${e(r.Kurzfazit)}</p>${r.Datenluecken?`<p class="sf-open"><b>Offen</b> · ${e(r.Datenluecken)}</p>`:''}
       <details><summary>${s.coverage} % belegt · So entsteht die Passung</summary>
@@ -448,10 +452,47 @@ const scout=(()=>{
       <p>Unbekannte Werte bleiben offen. ${s.count} ähnliche Bewertungen · ${s.delta.toFixed(1)} Prozentpunkte. Maximal ±15 Punkte.</p>
       <p>${e(facts.join(' · '))}</p><small>${e(r.Quellenstand)} · ${e(d.Ortshinweis)} ${linkOut(d.Lagequelle,'Lagequelle')}</small></details>
       <div class="sf-links">${linkOut(r.Inseratslink,e(r.Quelle||'Inserat'))} ${linkOut(r.Pruefbericht,'Bericht')} ${btn('feedback',key,'Bewerten')}</div>
-      <div class="sf-actions">${r.Objekt_ID?btn('open',r.Objekt_ID,'Zur Übersicht · '+e(r.Objekt_ID),'primary'):btn('promote',key,'Übernehmen','primary')+(st==='Vorgemerkt'?'':btn('star',key,'☆ Vormerken'))+(st==='Aussortiert'?'':btn('reject',key,'Aussortieren'))}</div>
+      <div class="sf-actions">${r.Objekt_ID?btn('open',r.Objekt_ID,'Zur Übersicht · '+e(r.Objekt_ID),'primary'):btn('promote',key,'Übernehmen','primary')+(st==='Vorgemerkt'?btn('unstar',key,'Von Merkliste nehmen'):btn('star',key,'☆ Vormerken'))+(st==='Aussortiert'?'':btn('reject',key,'Aussortieren'))}</div>
     </div></article>`;
   }
   const rank=r=>{const o=dataObject(r.Objekt_ID),s=fit(o?fromObject(o):r);return (s.value??0)*(.7+.003*s.coverage)};
+  // Search bookmarks live in the shared sheet. Hearts belong to the overview.
+  function savedRows(){
+    return mode&&loaded?rows.filter(r=>status(r)==='Vorgemerkt'):[];
+  }
+  function savedCount(){return savedRows().length}
+  function savedNotes(r){
+    const votes=latest().filter(f=>f.Treffer_ID===r.Treffer_ID&&f.Urteil!=='Ohne Bewertung');
+    if(!votes.length)return '';
+    return '<div class="sf-saved-notes">'+votes.map(f=>{
+      const reasons=arr(f.Gruende_JSON).map(e).join(' · ');
+      return '<div><b>'+e(f.Person)+' · '+e(f.Urteil)+'</b>'+(reasons?'<span>'+reasons+'</span>':'')+(f.Notiz?'<p>'+e(f.Notiz)+'</p>':'')+'</div>';
+    }).join('')+'</div>';
+  }
+  function savedHtml(){
+    if(!mode)return '';
+    const bookmarks=savedRows().sort((a,b)=>rank(b)-rank(a));
+    const head='<div class="sf-toolbar"><div><div class="eyebrow">Gemeinsam</div><h2>Aus dem Suchagenten'+(loaded?' · '+bookmarks.length:'')+'</h2></div><div class="sf-links">'+btn('scoutHome','','Zum Suchagenten')+btn('refresh','','↻ Aktualisieren')+'</div></div>';
+    const warning=error?'<p class="notice" role="alert">'+e(error)+'</p>':'';
+    if(!loaded)return head+warning+(error?btn('connect','','Mit Google verbinden'):'<p class="muted">Vormerkungen werden geladen …</p>');
+    return head+warning+(bookmarks.length?
+      '<p class="muted">Entfernte Vormerkungen findet ihr wieder unter „Zu prüfen“. Eure Bewertungen bleiben erhalten.</p><div class="sf-grid">'+bookmarks.map(card).join('')+'</div>':
+      '<p class="sf-save-hint">Mit „Vormerken“ legt ihr hier gemeinsame Suchtreffer ab. Erst mit „Übernehmen“ kommen sie in die Übersicht.</p>');
+  }
+  function unstar(key){
+    const current=savedRows().find(r=>r.Treffer_ID===key);
+    if(!current)return;
+    const sheet=config?.sheet;
+    change(async()=>{
+      if(!mode||!sheet||config?.sheet!==sheet)throw Error('Bitte die aktuelle Tabelle neu laden.');
+      const ids=await state(),[t]=await read(['Suchtreffer'],writeToken);
+      const matches=recordsAt(t).filter(r=>r.Treffer_ID===key);
+      const row=matches[0],col=header(t).indexOf('Status');
+      if(matches.length!==1||col<0||status(row)!=='Vorgemerkt'||row.Objekt_ID||config?.sheet!==sheet)
+        throw Error('Vormerkung hat sich geändert. Bitte aktualisieren.');
+      await write([patch(ids.Suchtreffer,row._row,col,'Zu prüfen')]);
+    });
+  }
   function renderPage(app){
     const show=rows.filter(r=>filter==='Alle'||status(r)===filter).map(r=>{const o=dataObject(r.Objekt_ID);return o?{...r,...fromObject(o)}:r}).sort((a,b)=>rank(b)-rank(a));
     const tabs=(list,cur,action,count)=>list.map(x=>btn(action,x,e(x)+(count?' · '+(x==='Alle'?rows.length:rows.filter(r=>status(r)===x).length):''),x===cur?'sf-current':'')).join('');
@@ -550,6 +591,8 @@ const scout=(()=>{
     const a=b.dataset.scout,k=b.dataset.key;
     if(a==='connect')connect();else if(a==='unlock')connect(settings);else if(a==='refresh')load();
     else if(a==='close'){const d=b.closest('dialog');if(d?.dataset.saving==='1')pendingSave.then(()=>{if(!error)d?.close()});else d?.close()}
+    else if(a==='unstar')unstar(k);
+    else if(a==='scoutHome'){filter='Zu prüfen';go('Suchagent')}
     else if(a==='view'){view=k;render()}
     else if(a==='filter'){filter=k;render()}
     else if(a==='price'){displayPrice=!displayPrice;render()}
@@ -584,6 +627,6 @@ const scout=(()=>{
     if(p&&r)p.querySelector('.sf-image').outerHTML=`<div class="sf-fallback">${linkOut(r.Inseratslink,'Fotos im Inserat')||'Foto nicht verfügbar'}</div>`;
     else if(el.parentElement)el.parentElement.textContent='Foto nicht verfügbar';
   },true);
-  return {bind,renderPage,badge,fit,cover,galleryForObject};
+  return {bind,renderPage,badge,fit,cover,galleryForObject,savedHtml,savedCount};
 
 })();
