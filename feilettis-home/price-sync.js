@@ -94,7 +94,8 @@ const priceSync=(()=>{
     if(!s)return '';
     if(s.auth)return 'Google-Zugriff bestätigen …';
     if(s.manual)return 'Preisvergleich wird geladen …';
-    if(s.pending.size&&!s.busy&&(s.problem||!tokenOk(s)))return (s.storageFailed?'Entwurf nur im Arbeitsspeicher.':'Entwurf auf diesem Gerät.')+' Noch nicht für beide gespeichert. '+(s.problem||'Zum Teilen Google freigeben.');
+    const time=s.refreshed?'Aktualisiert um '+new Date(s.refreshed).toLocaleTimeString('de-AT')+' · ':'';
+    if(s.pending.size&&!s.busy&&(s.problem||!tokenOk(s)||!s.ready))return (s.storageFailed?'Entwurf nur im Arbeitsspeicher.':'Entwurf auf diesem Gerät.')+' Noch nicht für beide gespeichert. '+(s.readError||time+(s.problem||'Zum Teilen Google freigeben.'));
     if(s.readError&&!s.problem)return s.readError;
     if(!s.ready&&!s.problem&&!s.busy)return 'Gemeinsame Vergleichswerte fehlen in dieser Ansicht. Bitte neu laden oder Google zum Bearbeiten verbinden.';
     if(s.problem)return s.problem;
@@ -102,7 +103,7 @@ const priceSync=(()=>{
     if(s.pending.size||s.busy)return tokenOk(s)?'Wird für beide gespeichert …':'Noch nicht geteilt. Bearbeitung aktivieren, um den Entwurf abzugleichen.';
 
     if(s.stale)return 'Letzter gemeinsamer Stand · zum Aktualisieren Google verbinden.';
-    return (s.refreshed?'Aktualisiert um '+new Date(s.refreshed).toLocaleTimeString('de-AT')+' · ':'')+(tokenOk(s)?'Änderungen werden für beide gespeichert.':'Eingaben bleiben bis zur Google-Freigabe als Entwurf auf diesem Gerät.');
+    return time+(tokenOk(s)?'Änderungen werden für beide gespeichert.':'Eingaben bleiben bis zur Google-Freigabe als Entwurf auf diesem Gerät.');
   }
   function bar(){
     if(!db)return '';
@@ -118,7 +119,7 @@ const priceSync=(()=>{
       const button=(fn,label)=>'<button type="button" onclick="priceSync.'+fn+'()">'+label+'</button>';
       const waiting=s.auth||s.busy||s.manual;
       el.innerHTML=(!waiting&&!editable()?button('connect',tokenOk(s)?'Erneut abgleichen':s.pending.size?'Für beide speichern':'Gemeinsam bearbeiten'):'')+
-        (!waiting&&!s.pending.size?button('reload',s.stale||!s.ready||s.readError?'Erneut laden':'Vergleichswerte neu laden'):'')+
+        (!waiting&&(!s.pending.size||!editable())?button('reload',s.stale||!s.ready||s.readError?'Erneut laden':'Vergleichswerte neu laden'):'')+
         (s.pending.size&&!waiting&&(!tokenOk(s)||s.problem)?button('discard','Gemeinsamen Stand verwenden'):'')+
         (s.legacy&&flatten(s.legacy).size&&editable()?button('migrate','Frühere lokale Angaben übernehmen'):'')+
         (!tokenOk(s)?'<small>Google fragt zur Bearbeitung nach Tabellenzugriff. Hier schreibt die App nur ins Blatt „Preisvergleich“.</small>':'');
@@ -135,7 +136,8 @@ const priceSync=(()=>{
     s.remote=remote;s.ready=true;s.stale=false;s.readError='';
     const next=view(s);
     for(const [path,item] of s.pending)put(next,path,item.v);
-    const changed=JSON.stringify(next)!==JSON.stringify(s.state);
+    const before=flatten(s.state),after=flatten(next);
+    const changed=before.size!==after.size||[...after].some(([k,v])=>before.get(k)!==v);
     Object.assign(s.state,next);
     const i=s.tables.findIndex(t=>t[0]?.[0]===columns[0]);
     if(i===-1)s.tables.push(rows);else s.tables[i]=rows;
@@ -151,8 +153,8 @@ const priceSync=(()=>{
     for(const path of new Set([...s.remote.keys(),...s.pending.keys(),...next.keys()])){
       const v=next.get(path)??reset,old=s.pending.get(path),remote=s.remote.get(path);
       if(v===(old?.v??remote?.v??reset))continue;
-      if(!s.busy&&v===(remote?.v??reset)){s.pending.delete(path);continue}
-      s.pending.set(path,{id:crypto.randomUUID(),base:old?.base||remote?.id||blank,v});
+      if(!s.busy&&!old?.sent&&v===(remote?.v??reset)){s.pending.delete(path);continue}
+      s.pending.set(path,{id:crypto.randomUUID(),base:old?.base||remote?.id||blank,sent:old?.sent,v});
     }
     remember(s);schedule(s);paint();return true;
   }
@@ -183,12 +185,20 @@ const priceSync=(()=>{
       const writes=[];
       for(const [path,item] of pairs){
         const prev=remote.get(path);
+        // The previous POST may have succeeded before we lost its response.
+        // Advance only over this device's own confirmed revision, never a partner's.
+        if(item.sent&&prev?.id===item.sent)item.base=prev.id;
         if((prev?.v??reset)===item.v)continue;
         if((prev?.id||blank)!==item.base)continue;
         const [g,k]=JSON.parse(path);
         writes.push([item.id,g,k,item.v,unit(g,k),new Date().toISOString(),item.base]);
       }
       if(writes.length){
+        for(const [id,g,k] of writes){
+          const current=s.pending.get(address(g,k));
+          if(current)current.sent=id;
+        }
+        remember(s);
         await send(s,writes);
         rows=await send(s);remote=decode(rows);
       }
@@ -198,7 +208,7 @@ const priceSync=(()=>{
         const current=s.pending.get(path),stored=remote.get(path);
         if((stored?.v??reset)===item.v){
           if(current===item)s.pending.delete(path);
-          else if(current)current.base=stored?.id||blank;
+          else if(current){current.base=stored?.id||blank;delete current.sent}
         }else if((stored?.id||blank)!==item.base){
           conflict=true;s.pending.delete(path);
         }else unconfirmed=true;
@@ -265,19 +275,20 @@ const priceSync=(()=>{
   }
   async function reload(){
     const s=db;if(!s||s.manual||s.busy||s.auth)return;
-    if(s.pending.size)return connect();
+    // A read must never trigger consent or publish outstanding edits.
     const seq=++s.seq;
     s.manual=true;s.readError='';paint();
     try{
       const rows=tokenOk(s)?await send(s):await s.read();
-      if(db!==s||seq!==s.seq||s.pending.size)return;
+      if(db!==s||seq!==s.seq)return;
       const remote=decode(rows);
-      s.problem='';s.refreshed=Date.now();
+      if(!s.pending.size)s.problem='';
+      s.refreshed=Date.now();
       update(s,rows,remote);
     }catch(e){
       if(db!==s||seq!==s.seq)return;
       if(['401','403'].includes(e.message))s.token='';
-      s.stale=true;s.problem='';
+      s.stale=true;if(!s.pending.size)s.problem='';
       s.readError=['401','0','403'].includes(e.message)?'Google-Sitzung abgelaufen oder kein Zugriff. Bitte „Gemeinsam bearbeiten“ oder oben „Google verbinden“ wählen.':
         ['400','schema'].includes(e.message)?'Blatt „Preisvergleich“ oder Spalten A bis G prüfen. Die letzte Ansicht bleibt erhalten.':
         'Preisvergleich konnte nicht geladen werden. Verbindung prüfen und erneut versuchen.';

@@ -172,8 +172,18 @@ const valuation=(()=>{
       (v.market?line('Abstand zum eigenen Vergleichspreis',marketText(v)):'') )+
       '</details>';
   }
+  // Local money input accepts Austrian thousands groups and decimal commas.
+  function amount(raw){
+    const t=raw.trim().replace(/^€\s*|\s*€$/g,'');
+    if(!/^(?:\d+|\d{1,3}(?:[.\s]\d{3})+)(?:,\d{1,2})?$/.test(t)&&!/^\d+\.\d{1,2}$/.test(t))return null;
+    const value=number(t);
+    return value!=null&&value>=0&&Number.isSafeInteger(Math.round(value*100))?value:null;
+  }
   function field(k,label,val,unit='€',max=''){
-    return '<label>'+esc(label)+' ('+unit+')<input data-val="'+esc(k)+'" type="number" inputmode="decimal" min="0" '+(max?'max="'+max+'" ':'')+'step="'+(unit==='Stk.'?'1':'0.01')+'" placeholder="Offen" value="'+esc(val??'')+'" oninput="valuation.update(this)" onchange="valuation.finish(this)"></label>';
+    const euro=unit==='€',display=val==null?'':euro?num(val):val;
+    const kind=euro?'type="text" inputmode="decimal" autocomplete="off" maxlength="24"':'type="number" inputmode="decimal" min="0" '+(max?'max="'+max+'" ':'')+'step="'+(unit==='Stk.'?'1':'0.01')+'"';
+    return '<label>'+esc(label)+' ('+unit+')<input data-val="'+esc(k)+'" '+kind+' placeholder="Offen" value="'+esc(display)+'" oninput="valuation.update(this)" onchange="valuation.finish(this)">'+
+      (euro?'<small class="amount-error" role="status"></small>':'')+'</label>';
   }
   function panel(o){
     const v=calc(o),a=v.a;
@@ -223,13 +233,21 @@ const valuation=(()=>{
   }
   function update(input){
     if(!priceSync.editable()&&input.closest('#val-settings'))return;
+    const currency=input.type==='text',blank=input.value==='';
+    const value=currency?amount(input.value):input.valueAsNumber;
+    if(currency){
+      const error=!blank&&value==null?'Bitte z. B. 10.000 oder 10.000,50 eingeben. Letzter gültiger Wert bleibt aktiv.':'';
+      input.setCustomValidity(error);
+      input.nextElementSibling.textContent=error;
+      if(error)return;
+    }
     if(!input.validity.valid){input.reportValidity();return;}
     const k=input.dataset.val,global=!!input.closest('#val-settings');
     const box=global?state.f:(state.objects[obj().id]??={});
     if(input.type==='range')input.previousElementSibling.textContent=input.value+' %';
     if(input.type==='checkbox')box[k]=input.checked;
     else if(input.value==='')delete box[k];
-    else box[k]=input.valueAsNumber;
+    else box[k]=value;
     if(!global&&k!=='checked'&&k!=='market'){
       delete box.checked;
       document.querySelector('[data-val="checked"]').checked=false;
@@ -238,6 +256,12 @@ const valuation=(()=>{
   }
   function finish(el){
     const k=el.dataset.val;
+    if(el.type==='text'){
+      if(!el.validity.valid){el.reportValidity();return}
+      const value=calc(obj()).a[k];
+      el.value=value==null?'':num(value);
+      return;
+    }
     if(!el.validity.valid)el.reportValidity();
     if(!el.validity.valid||el.value==='')el.value=(k==='target'?state.f.target:calc(obj()).a[k])??'';
   }

@@ -549,7 +549,7 @@ aside{min-width:0;position:sticky;top:85px}
 .val-line:last-child{border-bottom:0}
 .val-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
 .adjustment label:not(.check){display:flex;flex-direction:column;justify-content:flex-end;gap:4px;min-width:0;font-size:.86rem}
-.adjustment input[type=number]{width:100%;max-width:280px;font-size:16px}
+.adjustment input:is([type=number],[type=text]){width:100%;max-width:280px;font-size:16px}
 .adjustment .row{flex-wrap:wrap;gap:8px;margin:15px 0}
 .adjustment .row button{font-size:.9rem;padding:10px}
 .adjustment label.val-factor{display:grid;grid-template-columns:1fr auto;align-items:center;margin:15px 0}
@@ -659,3 +659,8 @@ aside{min-width:0;position:sticky;top:85px}
  .offer-marker{font-size:.86rem}
  .val-fields input{min-width:0}
 }
+
+.val-edit input[type=text]{font-variant-numeric:tabular-nums}
+.val-edit input[type=text]:invalid{border-color:#9c452c}
+.adjustment .amount-error{font-size:.8rem;color:#873621}
+.amount-error:empty{display:none}

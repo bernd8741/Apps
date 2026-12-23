@@ -114,7 +114,7 @@ Im Blatt „Preise & Kosten“ je Objekt in EUR mit ISO-Datum, Quelle und Datens
 - Vergleichsfläche = Wohnfläche plus gewichtete Außenflächen. Modellannahmen unter Einstellungen → Rating für die gesamte Datenbank ändern. Vorgabe für überdachte und offene Terrasse 50 und 35 %, Balkon 30 %, Garten abschnittsweise 10, 5 und 2 % bis 100, bis 300 und darüber. „Excel 2020“ überträgt den damaligen Balkonfaktor von 50 % auch auf Terrassen und setzt 25 % für den gesamten Garten an. Die Faktoren sind persönliche Annahmen. Bezirkswerte beziehen sich nur auf den Kaufpreis pro Wohnquadratmeter. Der Zielpreis beeinflusst persönliche Bewertungen erst nach ausdrücklicher Übernahme.
 - Google-Vorgaben für Außenflächen in „Angaben“ mit „Terrasse“ inklusive „Terrasse überdacht“, „Balkon“ und „Gartenanteil“. In „Preise & Kosten“ stehen positive Eurobeträge mit Art „Vergleich · Küche“, „Vergleich · Badezimmer“, „Vergleich · Parken“, „Vergleich · Sauna“, „Vergleich · Photovoltaik“, „Vergleich · Sonstiges“, oder „Vergleich · Bezirkspreis“ (€/m² Wohnfläche). Nur bestätigte oder ausdrücklich als Schätzung dokumentierte Werte verwenden.
 
-### Version 18 · Gemeinsamer Preisvergleich
+### Version 19 · Gemeinsamer Preisvergleich
 
 Beide Profile lesen dieselben Flächen, Faktoren, Zeitwerte, Optionen, Prüfvermerke, Bezirkswerte und Zielpreise. Die Freigabe der privaten Google-Tabelle bestimmt, wer diese Daten lesen und bearbeiten kann. Das öffentliche Repository enthält keine dieser persönlichen Eingaben.
 
@@ -129,7 +129,9 @@ Flächen sind schreibgeschützt. Die App zeigt Originalfläche und gewichtete Fl
 
 Fehlt ein Zeitwert, setzt die App bei ausdrücklich enthaltener Einbauküche und bei dokumentierter Anzahl von Badezimmern grobe Vergleichswerte an. Anschlüsse allein genügen nicht. Als Schätzung markierte Werte können beide Profile bei gemeinsamer Bearbeitung ändern. Sie mindern nur den Vergleichsbetrag. Der Kaufpreis und das All-in bleiben unverändert.
 
-„Vergleichswerte neu laden“ aktualisiert die gemeinsamen Annahmen auch bei einem unvollständigen Schnellstart. Bei abgelaufener Sitzung kann man die Google-Freigabe direkt unter „Ausstattung anpassen“ erneuern. Die Hauptaktion „Aktualisieren“ liest außerdem die Objekt- und Marktdaten neu.
+Eurobeträge der Ausstattung akzeptieren die Schreibweisen 10000, 10.000 und 10.000,50. Die Anzeige formatiert den Betrag beim Verlassen des Felds.
+
+„Vergleichswerte neu laden“ behält lokale Entwürfe bei und aktualisiert die gemeinsamen Annahmen auch bei einem unvollständigen Schnellstart. Bei abgelaufener Sitzung kann man die Google-Freigabe direkt unter „Ausstattung anpassen“ erneuern. Die Hauptaktion „Aktualisieren“ liest außerdem die Objekt- und Marktdaten neu.
 
 ### Regionale Angebotsspanne
 
