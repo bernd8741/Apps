@@ -620,3 +620,42 @@ aside{min-width:0;position:sticky;top:85px}
   .compare-head button{font-size:.78rem}
   .compareControls{flex-wrap:wrap}
 }
+
+/* Purchase, all-in and weighted cost use the same three columns at any width. */
+#detailbody .cost-math{width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0;border-radius:12px;overflow:hidden;font-variant-numeric:tabular-nums;background:var(--white)}
+#detailbody .cost-math :is(td,th){background:none;color:inherit;padding:12px 10px;text-align:right;font-size:clamp(.94rem,1.8vw,1.14rem);vertical-align:bottom;line-height:1.35;font-weight:550;letter-spacing:-.02em}
+#detailbody .cost-math th:first-child{text-align:left;width:34%}
+#detailbody .cost-math th:nth-child(2){width:29%}
+#detailbody .cost-math thead th{background:#e2ebdf;font-size:.86rem;font-weight:650}
+#detailbody .cost-math small{display:block;font-weight:500;line-height:1.32;margin-bottom:4px;letter-spacing:0;font-size:.8rem}
+#detailbody .cost-math .adjusted{background:var(--ink);color:#fff}
+#detailbody .cost-math .adjusted small{color:#d5e7cc}
+#detailbody .cost-math .adjusted th{font-weight:680}
+.math-note{display:block;margin:7px 0 16px}
+.offer-band{padding:14px 16px 8px;background:var(--white);border:1px solid var(--rule);border-radius:12px}
+.offer-band h4{margin:0 0 8px}
+.offer-marker{font-size:.92rem;line-height:1.5}
+.offer-track{position:relative;margin:22px 9px 12px;height:7px;background:linear-gradient(90deg,#6e9984,#c4d2a9,#dab16f);border-radius:8px}
+.offer-track i,.offer-track b{position:absolute;top:50%;border:2px solid white;box-shadow:0 0 0 1px #52695a80;background:#698376;border-radius:20px}
+.offer-track i{height:9px;width:9px;transform:translate(-50%,-50%)}
+.offer-track b{box-sizing:content-box;transform:translate(-9px,-50%);height:14px;padding:0 7px;background:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.offer-bounds{display:flex;justify-content:space-between;font-size:.9rem;font-variant-numeric:tabular-nums;margin:0 0 4px;gap:8px}
+.offer-band .offer-data{margin:5px 0 0}
+.offer-band .offer-data summary{font-size:.84rem;font-weight:500}
+.adjustment .calc-steps{border-block:1px solid #cad6c6;padding:6px 0}
+.calc-steps>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none}
+.calc-steps>summary::-webkit-details-marker{display:none}
+.calc-steps>summary:after{content:'';flex:none;width:9px;height:9px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin:0 6px 4px}
+.calc-steps[open]>summary:after{transform:rotate(225deg);margin-bottom:-5px}
+.calc-steps h4{font-weight:650}
+.val-edit .price-sharing{margin-top:12px}
+.price-actions button+button{background:white;color:var(--ink);border:1px solid var(--rule)}
+@media(max-width:550px){
+ #detailbody .cost-math :is(td,th){padding:10px 5px;font-size:clamp(.77rem,3.54vw,.98rem)}
+ #detailbody .cost-math small{font-size:.72rem}
+ #detailbody .cost-math thead th{font-size:.8rem}
+ .offer-band{padding:12px 10px 4px}
+ .offer-bounds{font-size:.82rem}
+ .offer-marker{font-size:.86rem}
+ .val-fields input{min-width:0}
+}

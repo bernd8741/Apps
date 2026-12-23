@@ -352,7 +352,7 @@ function acquisitionPanel(o){
     ${q.price!==q.listing||o.priceType==='Vertraglicher Kaufpreis'?line(o.priceType==='Vertraglicher Kaufpreis'?'Vertraglicher Kaufpreis':'Kaufpreis',q.price,'Rechenbasis statt Inserat'):''}
     ${q.required?line('Pflichtzukäufe',q.required):''}
     <div class="buy-sum"><span>All-in beim Kauf<small>${q.status} · inkl. Erwerbsnebenkosten</small></span><strong>${allValue(q)}</strong></div>
-    ${q.all!=null?'<div class="buy-meter"><span style="width:'+Math.min(100,q.fees/q.all*100).toFixed(2)+'%"></span></div><div class="buy-caption"><span>'+per(o,q.all)+' / m²</span><span>davon Nebenkosten '+eur(q.fees)+'</span></div>':''}
+    ${q.fees!=null?'<div class="buy-caption"><span>Davon Nebenkosten</span><span>'+eur(q.fees)+'</span></div>':''}
   </div>
   ${pending?'<p class="notice">Historische Teilrechnung. Eine vollständige Schlussabrechnung fehlt. Offene Gebühren sind nicht enthalten.</p>':''}
   ${q.all==null?'<p class="notice">Für die Berechnung fehlen der Preis oder historische Erwerbskosten.</p>':''}

@@ -2,27 +2,29 @@
 const homeSheets = (()=>{
   const tabs=['Objekte','Angaben','Preise & Kosten','Indexdaten','Quellen','Plus & Minuspunkte','Risiken & Fragen','Mobilität','Bewertungen','Bewertungseinstellungen','Besichtigungen'];
   const family='fh-read-v1';
-  async function read(sheet,token,signal,images=true,extended=true,prices=true){
+  async function read(sheet,token,signal,images=true,extended=true,prices=true,market=true){
     const q=new URLSearchParams({valueRenderOption:'UNFORMATTED_VALUE',dateTimeRenderOption:'FORMATTED_STRING'});
     for(const title of tabs)q.append('ranges',"'"+title+"'!A:L");
     if(images)q.append('ranges',"'Objektbilder'!A:H");
     const extra=["'Kontakte'!A:G","'Kontaktverlauf'!A:K","'Kaufprüfung'!A:G","'Grundrisse'!A:J"];
     if(prices)q.append('ranges',"'Preisvergleich'!A:G");
     if(extended)for(const range of extra)q.append('ranges',range);
+    if(market)q.append('ranges',"'Angebotsvergleich'!A:G");
     const api='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(sheet);
     const res=await fetch(api+'/values:batchGet?'+q,{
       headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',signal
     });
     // Older databases may not yet have the optional image sheet.
-    if(res.status===400&&prices)return read(sheet,token,signal,images,extended,false);
-    if(res.status===400&&extended)return read(sheet,token,signal,images,false,false);
-    if(images&&res.status===400)return read(sheet,token,signal,false,false,false);
+    if(res.status===400&&market)return read(sheet,token,signal,images,extended,prices,false);
+    if(res.status===400&&prices)return read(sheet,token,signal,images,extended,false,false);
+    if(res.status===400&&extended)return read(sheet,token,signal,images,false,false,false);
+    if(images&&res.status===400)return read(sheet,token,signal,false,false,false,false);
     if(!res.ok){
       const disabled=res.status===403&&(await res.json().catch(()=>({}))).error?.details?.some(d=>d.reason==='SERVICE_DISABLED');
       return {status:res.status,disabled:!!disabled};
     }
     const values=await res.json();
-    if(values.valueRanges?.length!==tabs.length+Number(prices)+Number(images)+(extended?extra.length:0))throw Error('Unvollständige Antwort');
+    if(values.valueRanges?.length!==tabs.length+Number(market)+Number(prices)+Number(images)+(extended?extra.length:0))throw Error('Unvollständige Antwort');
     return {status:200,tables:values.valueRanges.map(x=>x.values||[])};
   }
 
@@ -70,7 +72,7 @@ const homeSheets = (()=>{
   async function request(target,action,auth={}){
     if(!target?.key||!window.isSecureContext||!navigator.serviceWorker)return {status:0};
     try{
-      registration??=navigator.serviceWorker.register('./session.js?v=16',{scope:'./',updateViaCache:'none'});
+      registration??=navigator.serviceWorker.register('./session.js?v=18',{scope:'./',updateViaCache:'none'});
       const reg=await registration;
       if(!reg.active&&action==='hold'){
         await Promise.race([navigator.serviceWorker.ready,new Promise(resolve=>setTimeout(resolve,3000))]);
@@ -89,8 +91,9 @@ const homeSheets = (()=>{
   // Prepare the worker before a user connects. Never load a third-party worker or cache HTTP responses.
   function prepare(){
     if(!window.isSecureContext||!navigator.serviceWorker)return;
-    registration??=navigator.serviceWorker.register('./session.js?v=16',{scope:'./',updateViaCache:'none'});
+    registration??=navigator.serviceWorker.register('./session.js?v=18',{scope:'./',updateViaCache:'none'});
     registration.catch(()=>{registration=null});
   }
   return {read,prices,request,prepare};
 })();
+

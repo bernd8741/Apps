@@ -88,7 +88,9 @@ function convert(tables){
       knapp:drive(/KNAPP/i,/Auto/i),vtu:drive(/VTU/i,/Auto/i),jako:drive(/Jakominiplatz/i,/Öff/i),
       fees:number(euro(/^Erwerbsnebenkosten gesamt$/i)?.Betrag),renovation:number(euro(/^Sofortige Investitionen$/i)?.Betrag),
       scores:sc,checks:{},source:'Datenstand '+(r.Stand||'offen'),folder:r.Objektordner,listing:r.Inseratslink,
-      risks:risks.map(x=>x.Thema),extra:{facts,prices,risks,routes,points,docs:group('Quelle_ID','Titel').filter(x=>x.Objekt_ID===id&&x.Titel),
+      risks:risks.map(x=>x.Thema),extra:{offers:group('Markt_ID').filter(x=>x['Ort/Gemeinde']&&x['Ort/Gemeinde']===r['Ort/Gemeinde']&&
+        (x.Segment==='Wohnung'?/wohnung/i.test(r.Objektart):x.Segment==='Haus'&&/haus/i.test(r.Objektart))&&
+        (!r.Inseratslink||x.Original_Link!==r.Inseratslink)),facts,prices,risks,routes,points,docs:group('Quelle_ID','Titel').filter(x=>x.Objekt_ID===id&&x.Titel),
         visits:byId('Termin_ID'),contacts:group('Kontakt_ID','Kontaktname').filter(x=>x.Objekt_ID===id&&x.Kontaktname),
         events:byId('Verlauf_ID'),reviews:byId('Prüfung_ID'),plans:byId('Grundriss_ID')}};
   });
@@ -96,3 +98,4 @@ function convert(tables){
   result.sort((a,b)=>Number(b.status==='Referenz')-Number(a.status==='Referenz'));
   return {result,newPrefs,names:labels.map((p,i)=>persons[i]||p)};
 }
+

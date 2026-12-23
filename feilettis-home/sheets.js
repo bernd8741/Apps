@@ -62,6 +62,7 @@
   const dateText=t=>new Date(t).toLocaleString('de-AT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
   // Only keep the fields used by the views. Never serialize OAuth responses or local edits.
   const allowed=new Set([
+    'Markt_ID','Segment','Wohnfläche_m2','Angebot_EUR','Abruf',
     'Vergleich_ID','Bereich','Feld','Zeitpunkt_UTC','Vorgänger_ID',
     'Bild_ID','Motiv','Bildtitel','Reihenfolge','WebP_1','WebP_2',
     'Objekt_ID','Anzeigename','Rolle','Status','Objektart','Ort/Gemeinde','Stand','Objektordner','Inseratslink',
@@ -167,9 +168,9 @@
     data=mapped.result.map(stages.apply);prefs=mapped.newPrefs;names=mapped.names;
     const shared=priceSync.bind(isDatabase()?config:null,latest?.tables||[],mode,saveView,async()=>{
       const res=token?await homeSheets.prices(config.sheet,token):await homeSheets.request(session,'prices');
-      if(res.status!==200)throw Error('offline');
+      if(res.status!==200)throw Error(String(res.status));
       return res.rows;
-    });
+    },loadGIS);
     valuation.bind(isDatabase()?config.sheet:null,mode,shared);
     ratings.bind(config,latest?.tables||[],mode);
     scout.bind(isDatabase()?config:null,token,mode);
@@ -428,4 +429,5 @@
     loadGIS().catch(()=>{});
   }
 })();
+
 

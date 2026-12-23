@@ -8,7 +8,7 @@ const priceSync=(()=>{
   const empty=()=>({f:{},objects:{}});
   const address=(group,k)=>JSON.stringify([group,k]);
   const unit=(g,k)=>k==='target'||k==='market'?'€/m²':g===root?'%':k.startsWith('opt:')?'Stk.':k==='checked'?'Ja/Nein':['living','terrace','covered','balcony','garden'].includes(k)?'m²':'€';
-  const retired=k=>/^(living|terrace|covered|balcony|garden|works|missing)$/.test(k);
+  const retired=(g,k)=>g!==root&&/^(living|terrace|covered|balcony|garden|works|missing)$/.test(k);
   const allowed=(g,k)=>g===root?/^(open|roof|balcony|first|middle|last|target)$/.test(k):
     /^[HR]\d+$/.test(g)&&(/^(living|terrace|covered|balcony|garden|kitchen|bath|parking|sauna|pv|other|works|missing|market|checked)$/.test(k)||/^opt:.+:\d+(\.\d+)?$/.test(k));
   function valid(g,k,v){
@@ -24,7 +24,7 @@ const priceSync=(()=>{
     if(!columns.every((h,i)=>rows?.[0]?.[i]===h))throw Error('schema');
     const remote=new Map(),seen=new Set();
     for(const [id,g,k,v,,,base] of rows.slice(1)){
-      if(!id||seen.has(id)||retired(k))continue;
+      if(!id||seen.has(id)||retired(g,k))continue;
       if(!valid(g,k,v))throw Error('schema');
       const path=address(g,k);
       seen.add(id);
@@ -36,7 +36,7 @@ const priceSync=(()=>{
   function flatten(state){
     const map=new Map();
     for(const [g,fields] of [[root,state?.f],...Object.entries(state?.objects||{})]){
-      for(const [k,v] of Object.entries(fields||{}))if(!retired(k)&&valid(g,k,v))map.set(address(g,k),v);
+      for(const [k,v] of Object.entries(fields||{}))if(!retired(g,k)&&valid(g,k,v))map.set(address(g,k),v);
     }
     return map;
   }
@@ -60,26 +60,27 @@ const priceSync=(()=>{
     if(!db)return;
     clearTimeout(db.timer);clearTimeout(db.expiry);db.abort?.abort();db.token='';db=null;
   }
-  function bind(config,tables,mode,saveView,read){
+  function bind(config,tables,mode,saveView,read,loadGIS){
     if(!config){stop();paint();return null}
     if(db?.sheet!==config.sheet||db?.client!==config.client){
       stop();
       db={sheet:config.sheet,client:config.client,remote:new Map(),pending:new Map(),state:empty(),seq:0};
       try{
         const items=JSON.parse(localStorage.getItem(storage(db.sheet))||'[]');
-        for(const [path,item] of items)if(!retired(JSON.parse(path)[1])&&valid(...JSON.parse(path),item.v)&&item.id&&item.base)db.pending.set(path,item);
+        for(const [path,item] of items)if(!retired(...JSON.parse(path))&&valid(...JSON.parse(path),item.v)&&item.id&&item.base)db.pending.set(path,item);
       }catch{db.storageFailed=true}
       try{db.legacy=JSON.parse(localStorage.getItem('fh-valuation-v1:'+db.sheet))}catch{}
     }
     const s=db;
-    s.read=read;s.tables=tables;s.save=saveView;s.seq++;
+    s.read=read;s.loadGIS=loadGIS;s.tables=tables;s.save=saveView;s.seq++;
     const rows=tables.find(t=>t[0]?.[0]===columns[0]);
     if(!s.busy){
       try{
         s.remote=decode(rows);s.ready=true;s.stale=mode==='snapshot';
         s.state=view(s);
-        if(tokenOk(s)&&!s.problem)for(const [path,item] of s.pending)put(s.state,path,item.v);
-      }catch{s.ready=false;s.stale=true;s.state=empty()}
+        s.readError='';
+      }catch{s.ready=false;s.stale=true;s.state=view(s)}
+      for(const [path,item] of s.pending)put(s.state,path,item.v);
     }
     paint();return s.state;
   }
@@ -91,13 +92,17 @@ const priceSync=(()=>{
   function note(){
     const s=db;
     if(!s)return '';
-    if(!s.ready)return 'Gemeinsamer Preisvergleich fehlt oder ist unlesbar. Anzeige mit Ausgangswerten.';
+    if(s.auth)return 'Google-Zugriff bestätigen …';
+    if(s.manual)return 'Preisvergleich wird geladen …';
+    if(s.pending.size&&!s.busy&&(s.problem||!tokenOk(s)))return (s.storageFailed?'Entwurf nur im Arbeitsspeicher.':'Entwurf auf diesem Gerät.')+' Noch nicht für beide gespeichert. '+(s.problem||'Zum Teilen Google freigeben.');
+    if(s.readError&&!s.problem)return s.readError;
+    if(!s.ready&&!s.problem&&!s.busy)return 'Gemeinsame Vergleichswerte fehlen in dieser Ansicht. Bitte neu laden oder Google zum Bearbeiten verbinden.';
     if(s.problem)return s.problem;
     if(s.initializing)return 'Gemeinsamer Stand wird geladen …';
     if(s.pending.size||s.busy)return tokenOk(s)?'Wird für beide gespeichert …':'Noch nicht geteilt. Bearbeitung aktivieren, um den Entwurf abzugleichen.';
-    if(s.auth)return 'Auf Google-Freigabe warten …';
+
     if(s.stale)return 'Letzter gemeinsamer Stand · zum Aktualisieren Google verbinden.';
-    return tokenOk(s)?'Gemeinsamer Stand · Änderungen werden automatisch gespeichert.':'Gemeinsamer Stand aus Google Sheets · nur lesen';
+    return (s.refreshed?'Aktualisiert um '+new Date(s.refreshed).toLocaleTimeString('de-AT')+' · ':'')+(tokenOk(s)?'Änderungen werden für beide gespeichert.':'Eingaben bleiben bis zur Google-Freigabe als Entwurf auf diesem Gerät.');
   }
   function bar(){
     if(!db)return '';
@@ -105,32 +110,31 @@ const priceSync=(()=>{
   }
   function paint(){
     const s=db,banner=document.getElementById('price-notice');
-    const alert=!!s&&(!s.ready||s.pending.size||s.problem||s.stale||s.busy);
+    const alert=!!s&&(!s.ready||s.pending.size||s.problem||s.readError||s.stale||s.busy);
     if(banner){banner.hidden=!alert;banner.textContent=alert?'Preisvergleich · '+note()+(s.storageFailed?' Entwurf nur im Arbeitsspeicher.':''):''}
     if(!s)return;
     for(const el of document.querySelectorAll('[data-price-status]'))el.textContent=note();
     for(const el of document.querySelectorAll('.price-actions')){
       const button=(fn,label)=>'<button type="button" onclick="priceSync.'+fn+'()">'+label+'</button>';
-      el.innerHTML=(!s.ready?button('poll','Erneut laden'):!editable()&&!s.auth&&!s.busy?
-        button('connect',tokenOk(s)?'Erneut abgleichen':'Gemeinsam bearbeiten'):'')+
-        (s.pending.size&&!s.busy&&(!tokenOk(s)||s.problem)?button('discard','Gemeinsamen Stand verwenden'):'')+
+      const waiting=s.auth||s.busy||s.manual;
+      el.innerHTML=(!waiting&&!editable()?button('connect',tokenOk(s)?'Erneut abgleichen':s.pending.size?'Für beide speichern':'Gemeinsam bearbeiten'):'')+
+        (!waiting&&!s.pending.size?button('reload',s.stale||!s.ready||s.readError?'Erneut laden':'Vergleichswerte neu laden'):'')+
+        (s.pending.size&&!waiting&&(!tokenOk(s)||s.problem)?button('discard','Gemeinsamen Stand verwenden'):'')+
         (s.legacy&&flatten(s.legacy).size&&editable()?button('migrate','Frühere lokale Angaben übernehmen'):'')+
-        (s.ready&&!tokenOk(s)?'<small>Google fragt zur Bearbeitung nach Tabellenzugriff. Hier schreibt die App nur ins Blatt „Preisvergleich“.</small>':'');
+        (!tokenOk(s)?'<small>Google fragt zur Bearbeitung nach Tabellenzugriff. Hier schreibt die App nur ins Blatt „Preisvergleich“.</small>':'');
     }
-    for(const el of document.querySelectorAll('[data-val],[data-price-edit]'))el.disabled=!editable();
+    for(const el of document.querySelectorAll('[data-val],[data-price-edit]'))el.disabled=!editable()&&(!el.hasAttribute('data-val')||!!el.closest('#val-settings'));
   }
   function redraw(){
-    const edit=document.querySelector('.val-edit')?.open;
-    const steps=document.querySelector('#val-result details')?.open;
+    const expanded=['.calc-steps','.offer-data','.val-edit details'].filter(k=>document.querySelector(k)?.open);
     rememberPosition();render();
-    const d=document.querySelector('.val-edit');if(d)d.open=!!edit;
-    const r=document.querySelector('#val-result details');if(r&&steps!=null)r.open=steps;
+    for(const k of expanded){const d=document.querySelector(k);if(d)d.open=true}
     restorePosition();paint();
   }
   function update(s,rows,remote){
-    s.remote=remote;s.ready=true;s.stale=false;
+    s.remote=remote;s.ready=true;s.stale=false;s.readError='';
     const next=view(s);
-    for(const [path,item] of s.pending)if(!s.problem&&tokenOk(s))put(next,path,item.v);
+    for(const [path,item] of s.pending)put(next,path,item.v);
     const changed=JSON.stringify(next)!==JSON.stringify(s.state);
     Object.assign(s.state,next);
     const i=s.tables.findIndex(t=>t[0]?.[0]===columns[0]);
@@ -141,7 +145,7 @@ const priceSync=(()=>{
   function change(state){
     const s=db;
     if(!s)return false;
-    if(!editable()){Object.assign(state,view(s));paint();return true}
+    // Cost drafts are local until an explicit Google write grant. Keep original revision IDs.
     s.touched=Date.now();
     const next=flatten(state);
     for(const path of new Set([...s.remote.keys(),...s.pending.keys(),...next.keys()])){
@@ -171,7 +175,7 @@ const priceSync=(()=>{
   }
   async function flush(s){
     if(db!==s||s.busy||!tokenOk(s))return;
-    s.busy=true;s.seq++;s.problem='';paint();
+    s.busy=true;s.seq++;s.problem='';s.readError='';s.refreshed=0;paint();
     const pairs=[...s.pending];
     try{
       let rows=await send(s),remote=decode(rows);
@@ -216,11 +220,17 @@ const priceSync=(()=>{
       if(db===s){if(!s.problem)schedule(s);paint()}
     }
   }
-  function connect(){
-    const s=db;if(!s||s.busy||s.auth)return;
+  async function connect(){
+    const s=db;if(!s||s.busy||s.auth||s.manual)return;
     if(tokenOk(s)){flush(s);return}
+    if(!window.google?.accounts?.oauth2&&s.loadGIS){
+      s.auth=true;paint();
+      try{await s.loadGIS()}catch{if(db===s){s.auth=false;s.problem='Google-Anmeldung nicht geladen. Internetverbindung prüfen und erneut versuchen.';paint()}return}
+      if(db!==s)return;
+      s.auth=false;
+    }
     const auth=window.google?.accounts?.oauth2;
-    const denied=()=>{if(db===s){s.auth=false;s.problem='Keine Schreibfreigabe. Gemeinsame Werte bleiben lesbar.';paint()}};
+    const denied=e=>{if(db===s){s.auth=false;s.problem=e?.type==='popup_failed_to_open'?'Google-Fenster blockiert. Pop-ups für die App erlauben und erneut versuchen.':'Keine Schreibfreigabe. Gemeinsame Werte bleiben lesbar.';paint()}};
     if(!auth){denied();return}
     s.auth=true;s.problem='';paint();
     try{
@@ -253,9 +263,29 @@ const priceSync=(()=>{
     if(!s.storageFailed){try{localStorage.removeItem('fh-valuation-v1:'+s.sheet);s.legacy=null}catch{}}
     redraw();
   }
+  async function reload(){
+    const s=db;if(!s||s.manual||s.busy||s.auth)return;
+    if(s.pending.size)return connect();
+    const seq=++s.seq;
+    s.manual=true;s.readError='';paint();
+    try{
+      const rows=tokenOk(s)?await send(s):await s.read();
+      if(db!==s||seq!==s.seq||s.pending.size)return;
+      const remote=decode(rows);
+      s.problem='';s.refreshed=Date.now();
+      update(s,rows,remote);
+    }catch(e){
+      if(db!==s||seq!==s.seq)return;
+      if(['401','403'].includes(e.message))s.token='';
+      s.stale=true;s.problem='';
+      s.readError=['401','0','403'].includes(e.message)?'Google-Sitzung abgelaufen oder kein Zugriff. Bitte „Gemeinsam bearbeiten“ oder oben „Google verbinden“ wählen.':
+        ['400','schema'].includes(e.message)?'Blatt „Preisvergleich“ oder Spalten A bis G prüfen. Die letzte Ansicht bleibt erhalten.':
+        'Preisvergleich konnte nicht geladen werden. Verbindung prüfen und erneut versuchen.';
+    }finally{if(db===s){s.manual=false;paint()}}
+  }
   async function poll(){
     const s=db;
-    if(!s||s.busy||s.polling||s.auth||s.pending.size||document.hidden||document.querySelector('dialog[open]'))return;
+    if(!s||s.busy||s.manual||s.polling||s.auth||s.pending.size||document.hidden||document.querySelector('dialog[open]'))return;
     const seq=s.seq;
     s.polling=true;
     try{
@@ -265,7 +295,7 @@ const priceSync=(()=>{
       const focus=document.activeElement;
       if((focus?.matches('input,textarea,select')&&(!focus.matches('[data-val]')||Date.now()-(s.touched||0)<3000))||document.querySelector('dialog[open]'))return;
       const old=s.tables.find(t=>t[0]?.[0]===columns[0]);
-      if(old?.length!==rows.length||JSON.stringify([...remote])!==JSON.stringify([...s.remote]))update(s,rows,remote);
+      if(!s.ready||s.readError||old?.length!==rows.length||JSON.stringify([...remote])!==JSON.stringify([...s.remote]))update(s,rows,remote);
       else{s.stale=false;paint()}
     }catch(e){if(db===s&&seq===s.seq){s.stale=true;if(e.message==='401')s.token='';paint()}}
     finally{s.polling=false}
@@ -277,6 +307,6 @@ const priceSync=(()=>{
   function forget(sheet){
     try{localStorage.removeItem(storage(sheet));stop();return true}catch{return false}
   }
-  return {bind,paint,bar,change,connect,discard,migrate,poll,forget,editable};
+  return {bind,paint,bar,change,connect,discard,migrate,poll,reload,forget,editable};
 })();
 

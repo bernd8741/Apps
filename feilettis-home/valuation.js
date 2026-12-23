@@ -87,7 +87,13 @@ const valuation=(()=>{
       if(cover>0)rows.push(['Überdacht',size(cover),size(cover*f.roof/100),f.roof+' %']);
     }
     if(a.balcony!=null)rows.push(['Balkon',size(a.balcony),size(v.balcony),f.balcony+' %']);
-    if(a.garden!=null)rows.push(['Garten',size(a.garden),size(v.garden),a.garden<=100?f.first+' %':f.first+' / '+f.middle+(a.garden>300?' / '+f.last:'')+' %']);
+    if(a.garden!=null){
+      const g=a.garden;
+      const tier=(name,m,p)=>rows.push([name,size(m),size(m*p/100),p+' %']);
+      tier(g>100?'Garten bis 100 m²':'Garten',Math.min(g,100),f.first);
+      if(g>100)tier('Garten 100–300 m²',Math.min(g-100,200),f.middle);
+      if(g>300)tier('Garten über 300 m²',g-300,f.last);
+    }
     const raw=(a.terrace||0)+(a.balcony||0)+(a.garden||0);
     const total=a.living>0?span(a.living+raw,a.living+raw+v.diff,num)+' m²':'Offen';
     const warnings=(o.extra?.facts||[]).filter(r=>/^(Balkon|Terrasse|Gartenanteil|Garten)$/i.test(r.Merkmal)&&/Preisliste|abweich|unsicher|ungeklärt/i.test(r.Datenstatus));
@@ -98,28 +104,73 @@ const valuation=(()=>{
       (a.garden>100?'<p>Gartenanteile bis 100 m², von 100 bis 300 m² und darüber werden getrennt gewichtet.</p>':'')+
       warnings.map(r=>'<small>'+esc(r.Merkmal+' · '+r.Datenstatus)+'</small>').join('<br>');
   }
+  function costTable(o,v){
+    const priceFormat=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const row=(title,amount,low,high=low,style='')=>{
+      const valid=amount!=null&&low>0&&high>=low;
+      const rate=valid?span(amount/high,amount/low,n=>num(Math.round(n))):'Offen';
+      return '<tr class="'+style+'"><th scope="row"><small>'+esc(title)+'</small>'+rate+'</th><td>'+
+        (low>0?span(low,high,num):'Offen')+'</td><td>'+(amount==null?'Offen':Number.isInteger(amount)?eur(amount):priceFormat.format(amount)+' €')+'</td></tr>';
+    };
+    const {q}=v, high=o.high>o.area?o.high:o.area;
+    return '<table class="cost-math" aria-label="Preis je Quadratmeter, Fläche und Kosten"><thead><tr><th scope="col">€/m²</th><th scope="col">m²</th><th scope="col">Kosten</th></tr></thead><tbody>'+
+      row(v.ref?'Kaufpreis damals':'Kaufpreis',q.price,o.area,high)+
+      row(q.status==='Teilrechnung'?'All-in · Teilbetrag':q.status==='Schätzung'?'All-in · geschätzt':'All-in',q.all,o.area,high)+
+      row(v.ref?'Bereinigt · VPI':'Bereinigt',v.error?null:v.adjusted*v.factor,v.area,v.high,'adjusted')+
+      '</tbody></table><small class="math-note">'+esc(v.status)+' · €/m² gerundet'+(v.diff?' · Größere Fläche ergibt den niedrigeren Preis je m².':'')+'</small>';
+  }
+  function marketScale(o,v){
+    const demo=!liveMode&&o.source==='Demodaten'&&o.type==='Doppelhaushälfte';
+    const offers=demo?[[95,339000],[103,425000],[111,499000],[108,540000]].map(([m,p])=>({Segment:'Haus',Abruf:'Beispiel',Wohnfläche_m2:m,Angebot_EUR:p})):o.extra?.offers||[];
+    const stamp=demo?'Beispiel':offers.map(x=>x.Abruf).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort().pop();
+    const seen=new Set(),sample=[];
+    for(const x of offers){
+      const size=number(x.Wohnfläche_m2),price=number(x.Angebot_EUR),key=size+'-'+price;
+      if(!stamp||x.Abruf!==stamp||!(size>0&&price>0)||seen.has(key))continue;
+      seen.add(key);sample.push({size,price,rate:price/size,url:x.Original_Link});
+    }
+    const header='<section class="offer-band"><h4>'+(demo?'Beispiel für eine Angebotsspanne':'Angebote in '+esc(o.place||'der Umgebung'))+'</h4>';
+    if(sample.length<3)return header+'<small>Für eine Spanne fehlen Vergleichsangebote. Mindestens drei aus demselben Ort und Segment erforderlich.</small></section>';
+    sample.sort((x,y)=>x.rate-y.rate);
+    const low=sample[0].rate,high=sample.at(-1).rate;
+    const value=v.ref?o.vpi?.amount:(v.q.listing??v.q.price);
+    const raw=value>0&&o.area>0?value/o.area:null,start=raw!=null&&o.high>o.area?value/o.high:raw;
+    const pos=n=>high===low?50:Math.min(100,Math.max(0,100*(n-low)/(high-low)));
+    const desc=raw==null?'Preis offen':raw<low?'unter der Spanne':start>high?'über der Spanne':start<low||raw>high?'teilweise außerhalb':'in der Spanne';
+    const legend=v.ref?'Kaufpreis mit VPI':v.q.listing!=null?'Inserat':'Kaufpreis';
+    const dots=sample.map(x=>'<i style="left:'+pos(x.rate)+'%"></i>').join('');
+    const marker=raw==null?'':'<b style="left:'+pos(start)+'%;width:'+(pos(raw)-pos(start))+'%"></b>';
+    return header+'<div class="offer-marker">'+esc(legend)+' · <strong>'+(raw==null?'Offen':per(o,value)+' / m²')+'</strong> · '+desc+'</div>'+
+      '<div class="offer-track" aria-hidden="true">'+dots+marker+'</div>'+
+      '<div class="offer-bounds"><b>'+money(low)+'/m²</b><b>'+money(high)+'/m²</b></div>'+
+      '<small>'+sample.length+' '+(sample[0]&&offers[0].Segment==='Haus'?'Häuser':'Wohnungen')+' · '+num(Math.min(...sample.map(x=>x.size)))+'–'+num(Math.max(...sample.map(x=>x.size)))+' m² · '+(demo?'Erfundene Beispielwerte':'Abruf '+stamp.split('-').reverse().join('.'))+'</small>'+
+      '<details class="offer-data"><summary>'+(demo?'Beispiele ansehen':'Willhaben-Stichprobe ansehen')+'</summary><p>Angebotspreise je Wohn-m² ohne Nebenkosten. Größe, Baujahr und Ausstattung können abweichen. Die Stichprobe ist eine Momentaufnahme. Inserate können sich ändern oder auslaufen.</p>'+
+      sample.map(x=>'<div class="val-line"><span>'+(link(x.url,size(x.size)+' · '+money(x.price))||esc(size(x.size)+' · '+money(x.price)))+'</span><b>'+money(x.rate)+'/m²</b></div>').join('')+'</details></section>';
+  }
   function result(o,v=calc(o)){
     const {q,a,f}=v;
     const included=Object.entries(extras).filter(([k])=>a[k]!=null);
-    return '<div class="val-head"><span>Bereinigt '+(v.ref?'· VPI '+esc(o.vpi?.end||''):'')+'</span><strong>'+units(v)+'</strong></div>'+
-      '<small>'+v.status+' · persönliche Vergleichsrechnung</small>'+
-      (v.error?'<p class="notice">'+v.error+'</p>':'')+
-      breakdown(o,v)+
-      '<h4>Im Kaufpreis enthalten</h4>'+
-      (included.map(([k,name])=>'<div class="val-line"><span>'+esc(name)+'<small>'+esc(v.estimates[k]||(fields(o)[k]!=null?'Eigene Angabe':'Tabellenwert'))+'</small></span><b>− '+money(a[k])+'</b></div>').join('')||'<p>Keine Zeitwerte hinterlegt.</p>')+
-      '<p>Offene Zeitwerte bleiben ohne Abzug. Schätzungen könnt ihr unten anpassen.</p>'+
-      (v.error?'':'<details open><summary>Rechenweg</summary>'+
+    const total=v.adjusted*v.factor;
+    const formula=area=>line(eur(total)+' ÷ '+size(area),money(total/area)+'/m²');
+    return costTable(o,v)+marketScale(o,v)+
+      (v.error?'<p class="notice">'+esc(v.error)+'</p>':'')+
+      '<details class="calc-steps"><summary>Wie wird der Preis bereinigt?</summary>'+
+      '<h4>1 · Fläche gewichten</h4>'+breakdown(o,v)+
+      '<h4>2 · Kosten bereinigen</h4>'+
+      line('Kaufpreis',eur(q.price))+
+      (q.required?line('Pflichtzukäufe','+ '+eur(q.required)):'')+
+      q.items.map(x=>line(x.name,'+ '+eur(x.value))).join('')+
       line('All-in beim Kauf',allValue(q))+
-      (v.added?line('Optionen inkl. anteiliger Gebühren','+ '+money(v.added+v.optionFees))+line('Kauf mit Optionen · ca.',money(v.scenario)):'')+
-      line('Zeitwerte inkl. gewählter Optionen','− '+money(v.minus+v.added))+
-      line('Bereinigter Betrag',money(v.adjusted))+
-      (v.ref?line('Zum Kaufzeitpunkt',money(v.adjusted/v.area)+'/m²')+line('Mit VPI · Faktor '+num(v.factor),money(v.adjusted*v.factor)):'')+
+      (v.added?line('Gewählte Optionen','+ '+eur(v.added))+line('Nebenkosten der Optionen · ca.','+ '+eur(v.optionFees))+line('Kauf mit Optionen · ca.',eur(v.scenario)):'')+
+      (included.map(([k,name])=>'<div class="val-line"><span>'+esc(name)+'<small>'+esc(v.estimates[k]||(fields(o)[k]!=null?'Eigene Angabe':'Tabellenwert'))+'</small></span><b>− '+eur(a[k])+'</b></div>').join('')||'<p>Keine Zeitwerte hinterlegt.</p>')+
+      (v.added?line('Zeitwert der Optionen','− '+eur(v.added))+'<small>Nur die anteiligen Nebenkosten bleiben. Gewählte Optionen nicht nochmals abziehen.</small>':'')+
+      line(v.ref?'Bereinigt zum Kaufzeitpunkt':'Bereinigter Betrag',eur(v.adjusted))+
+      (v.ref&&v.factor&&v.adjusted!=null?line('VPI '+o.vpi.start+' bis '+o.vpi.end+' · × '+v.factor.toLocaleString('de-AT',{maximumFractionDigits:5}),eur(total)):'')+
+      (v.error?'':'<h4>3 · Kosten durch gewichtete Fläche teilen</h4>'+formula(v.high)+(v.diff?formula(v.area):'')+
+      '<small>Die Rechnung verwendet ungerundete Werte.</small>'+
       (f.target?line('Abstand zum Ziel je m²',span(v.rate-f.target,v.top-f.target,money)):'')+
-      (v.market?line('Kaufpreis je Wohn-m² vs. Bezirk',marketText(v)):'')+
-      '</details>')+
-      (v.added?'<p>Für Optionen gilt der Kaufpreis als Zeitwert. Nur die anteiligen Nebenkosten bleiben. Dieselbe Option nicht nochmal abziehen.</p>':'')+
-      (v.ref?'<p>Zeitwerte zum damaligen Kaufzeitpunkt ansetzen. Die App rechnet den bereinigten Betrag mit dem VPI um.</p>':'')+
-      (liveMode==='google'||liveMode==='snapshot'?'':'<small>'+note()+'</small>');
+      (v.market?line('Abstand zum eigenen Vergleichspreis',marketText(v)):'') )+
+      '</details>';
   }
   function field(k,label,val,unit='€',max=''){
     return '<label>'+esc(label)+' ('+unit+')<input data-val="'+esc(k)+'" type="number" inputmode="decimal" min="0" '+(max?'max="'+max+'" ':'')+'step="'+(unit==='Stk.'?'1':'0.01')+'" placeholder="Offen" value="'+esc(val??'')+'" oninput="valuation.update(this)" onchange="valuation.finish(this)"></label>';
@@ -127,15 +178,16 @@ const valuation=(()=>{
   function panel(o){
     const v=calc(o),a=v.a;
     const group=(labels,unit)=>'<div class="val-fields">'+Object.entries(labels).map(([k,l])=>field(k,l,a[k],unit)).join('')+'</div>';
-    return '<section id="adjustment" class="adjustment">'+priceSync.bar()+'<div id="val-result" aria-live="polite">'+result(o,v)+'</div>'+
-      '<details class="val-edit"><summary>Schätzungen anpassen</summary>'+
-      '<p>Zeitwert der enthaltenen Ausstattung beim Kauf. Für Parken alle enthaltenen Stellplätze, Garagen und Carports zusammenzählen. Mit 0 entfällt der Abzug. Ein leeres Feld stellt die Ausgangsschätzung wieder her.</p>'+group(extras,'€')+
+    return '<section id="adjustment" class="adjustment"><div id="val-result" aria-live="polite">'+result(o,v)+'</div>'+
+      '<div class="val-edit"><h4>Ausstattung anpassen</h4>'+priceSync.bar()+
+      (liveMode==='google'||liveMode==='snapshot'?'':'<small>'+note()+'</small>')+
+      '<p>Nur enthaltene Ausstattung abziehen. 0 € bedeutet kein Abzug. Ein leeres Feld übernimmt wieder den Ausgangswert.</p>'+group(extras,'€')+
       (v.options.length?'<h4>Separat angebotene Optionen</h4><div class="val-fields">'+v.options.map(i=>field(i.key,i.name+' · je '+money(i.value),i.qty,'Stk.',20)).join('')+'</div>':'')+
-      '<h4>Vergleich mit dem Bezirk</h4><p>Kaufpreis je Wohn-m² ohne Gebühren und ohne Flächengewichtung. Für die Referenz gilt der VPI-Stand. Verwende einen passenden Wohnungs- oder Hauspreis aus derselben Region und Bauperiode.</p>'+
+      '<details><summary>Eigener Vergleichspreis im Bezirk</summary><p>Kaufpreis je Wohn-m² ohne Gebühren und ohne Flächengewichtung. Für die Referenz gilt der VPI-Stand. Verwende einen passenden Wohnungs- oder Hauspreis aus derselben Region und Bauperiode.</p>'+
       field('market','Vergleichspreis',a.market,'€/m²')+
-      '<p><a target="_blank" rel="noopener noreferrer" href="https://www.statistik.at/fileadmin/pages/222/ImmobiliendurchschnittspreiseAnwenderhinweise2025.pdf#page=4">Statistik Austria · Vergleichswerte 2025 ↗</a></p>'+
+      '<p><a target="_blank" rel="noopener noreferrer" href="https://www.statistik.at/fileadmin/pages/222/ImmobiliendurchschnittspreiseAnwenderhinweise2025.pdf#page=4">Statistik Austria · Vergleichswerte 2025 ↗</a></p></details>'+
       '<label class="check"><input type="checkbox" data-val="checked" '+(a.checked?'checked':'')+' onchange="valuation.update(this)"> Ausstattung geprüft</label>'+
-      '<div class="row"><button data-price-edit onclick="valuation.reset()">Auf Ausgangswerte zurücksetzen</button><button onclick="valuation.jump(obj().id)">Zum Ergebnis ↑</button></div></details>'+
+      '<div class="row"><button data-price-edit onclick="valuation.reset()">Auf Ausgangswerte zurücksetzen</button><button onclick="valuation.jump(obj().id)">Zum Ergebnis ↑</button></div></div>'+
       '<button class="rating-link" onclick="valuation.settings()">Gewichtung für alle Objekte →</button></section>';
   }
   function brief(o,q){
@@ -161,11 +213,16 @@ const valuation=(()=>{
       '<div id="val-preview" aria-live="polite">'+preview()+'</div></div>';
   }
   function paint(){
-    if($id('val-result'))$id('val-result').innerHTML=result(obj());
+    const out=$id('val-result');
+    if(out){
+      const open=['.calc-steps','.offer-data'].filter(k=>out.querySelector(k)?.open);
+      out.innerHTML=result(obj());
+      for(const k of open){const d=out.querySelector(k);if(d)d.open=true}
+    }
     if($id('val-preview'))$id('val-preview').innerHTML=preview();
   }
   function update(input){
-    if(!priceSync.editable())return;
+    if(!priceSync.editable()&&input.closest('#val-settings'))return;
     if(!input.validity.valid){input.reportValidity();return;}
     const k=input.dataset.val,global=!!input.closest('#val-settings');
     const box=global?state.f:(state.objects[obj().id]??={});
