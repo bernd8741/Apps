@@ -146,15 +146,77 @@ const scout=(()=>{
   const pct=s=>s.value==null?'Offen':s.value+' %';
   const btn=(a,k,t,cls='')=>`<button type="button" class="${cls}" data-scout="${a}" data-key="${e(k)}" ${busy?'disabled':''}>${t}</button>`;
   const linkOut=(url,label)=>safeURL(url)?`<a href="${e(safeURL(url))}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`:'';
-  const currentJob=k=>jobs.filter(j=>j.Objekt_ID===k).at(-1);
-  const pending=j=>j&&/^(Angefordert|Läuft|In Arbeit)$/i.test(j.Status);
+  const modules=["Überblick","Umgebung","Mobilität","Wohnruhe","Naturgefahren","Lageentwicklung","Widmung","Sonne","Grundriss","Technik","Kosten","Verhandlung","Gesamtbericht"];
+  const codes=['','01','02','03','04','','05','06','07','08','09','09B','10'];
+  const pending=j=>!!j&&/^(Angefordert|Läuft|In Arbeit)$/i.test(String(j.Status).trim());
+  function historyFor(k){
+    return jobs.filter(j=>j.Objekt_ID===k).slice().reverse().sort((a,b)=>String(b.Angefordert_am||'').localeCompare(String(a.Angefordert_am||'')));
+  }
+  const scopeOf=j=>String(j?.Module||'').split(/[,;|\n]/).map(s=>s.trim());
+  const includesModule=(j,name)=>scopeOf(j).some(s=>s==='Alle'||s===name);
+  function moduleName(a){
+    const text=String(a.Modul||'').trim();
+    if(/Lageentwicklung/i.test(text))return 'Lageentwicklung';
+    if(/Überblick|Objektübersicht/i.test(text))return 'Überblick';
+    const match=text.match(/^(0?[1-9]B?|10)(?![\dA-Za-z])/i);
+    if(match)return modules[codes.indexOf(match[1].toUpperCase().padStart(2,'0'))];
+    return modules.find(n=>text.toLowerCase().startsWith(n.toLowerCase()))||(/^Gesamtbewertung/i.test(text)?'Gesamtbericht':'');
+  }
+  function reportState(v){
+    const kind=String(v?.Einordnung||'').trim();
+    if(!v||/^offen$/i.test(kind))return 'Offen';
+    if(/^(fertig|abgeschlossen|vollständig geprüft|final)$/i.test(kind))return 'Fertig';
+    if(/^(fehler|fehlgeschlagen)$/i.test(kind))return 'Fehler';
+    if(/vorläufig|vorschau|pilot|entwurf|schätzung/i.test(kind))return 'Vorschau';
+    return /^teilweise/i.test(kind)?'Teilweise':'Eintrag';
+  }
+  function progress(o){
+    const history=historyFor(o.id),job=history.find(pending)||history[0];
+    const latest=new Map();
+    for(const v of o.extra?.reviews||[]){
+      const n=moduleName(v),old=latest.get(n);
+      if(n&&(!old||String(v.Prüfdatum||'')>=String(old.Prüfdatum||'')))latest.set(n,v);
+    }
+    const list=modules.map((name,i)=>{
+      const v=latest.get(name),j=job&&includesModule(job,name)?job:history.find(h=>includesModule(h,name));
+      const [raw,...rest]=String(j?.[name]||'').split('|').map(s=>s.trim());
+      let state=reportState(v),note='';
+      const newer=v&&j&&!pending(j)&&String(v.Prüfdatum||'').slice(0,10)>String(j.Stand||j.Angefordert_am||'').slice(0,10);
+      if(j&&!newer){
+        const valid=['Angefordert','Läuft','Fertig','Teilweise','Fehler','Offen','Vorschau'].find(s=>s.toLowerCase()===raw.toLowerCase());
+        if(valid){state=valid;note=rest.join(' · ')}
+        else if(pending(j))state='Angefordert';
+        if(!pending(j)&&['Angefordert','Läuft'].includes(state))state='Offen';
+      }
+      return {name,code:codes[i],v,state,note,selected:!!job&&includesModule(job,name)};
+    });
+    const done=list.filter(m=>m.state==='Fertig').length;
+    const partial=list.filter(m=>['Teilweise','Vorschau','Eintrag'].includes(m.state)).length;
+    const running=list.filter(m=>m.state==='Läuft').map(m=>m.name);
+    const active=list.filter(m=>m.selected);
+    return {list,job,done,partial,running,active,open:list.length-done-partial};
+  }
+  function progressBar(p){
+    return `<div class="sf-progress" role="img" aria-label="${p.done} fertig, ${p.partial} mit Zwischenstand, ${p.open} weitere Module">${p.list.map(m=>`<i class="sf-state" data-phase="${e(m.state)}" title="${e(m.name+' · '+m.state)}"></i>`).join('')}</div>`;
+  }
+  function jobInfo(p){
+    const j=p.job;if(!j)return '';
+    const n=p.active.filter(m=>m.state==='Fertig').length;
+    const focus=p.running.length?'In Arbeit · '+p.running.join(', '):j.Fortschritt||'';
+    const count=p.active.length?' · '+n+' von '+p.active.length+' fertig':'';
+    return `<div class="sf-job-note" aria-live="polite"><b>${e(j.Status)}${count}</b>${focus?'<div>'+e(focus)+'</div>':''}${j.Hinweis?'<div>'+e(j.Hinweis)+'</div>':''}${linkOut(j.Bericht,'Auftragsbericht')}</div>`;
+  }
   function badge(o){
-    if(!mode||o.status==='Referenz')return '';
-    const s=fit(fromObject(o)),j=currentJob(o.id);
-    return `<section class="sf-check" data-scout-object="${e(o.id)}"><div class="scout-kpi"><span>Passung</span><strong>${pct(s)}</strong><small>${s.coverage} % belegt</small></div>
-      ${page!=='Suchagent'&&rows.some(r=>r.Objekt_ID===o.id)?travel(fromObject(o)):''}
-      ${j?`<p><b>${e(j.Status)}</b> · ${e(j.Fortschritt||j.Module)} ${linkOut(j.Bericht,'Bericht')}</p>${j.Hinweis?`<small>${e(j.Hinweis)}</small>`:''}`:''}
-      ${pending(j)?'<small>Prüfauftrag ist vorgemerkt oder in Bearbeitung.</small>':btn('review',o.id,'▷ '+(j?'Kaufprüfung erneut starten':'Kaufprüfung starten'),'sf-run')}${error?`<small role="alert">${e(error)}</small>`:''}</section>`;
+    if(o.status==='Referenz'||(!mode&&liveMode))return '';
+    const p=progress(o),score=mode?fit(fromObject(o)):null,linked=rows.some(r=>r.Objekt_ID===o.id);
+    return `<section class="sf-check" data-scout-object="${e(o.id)}">
+      ${mode?'<div class="scout-kpi"><span>Passung</span><strong>'+pct(score)+'</strong><small>'+score.coverage+' % belegt</small></div>':''}
+      ${mode&&page!=='Suchagent'&&linked?travel(fromObject(o)):''}
+      <div class="sf-mini"><b>Kaufprüfung</b><span>${p.done} / ${modules.length} fertig</span></div>
+      ${progressBar(p)}${p.partial?'<small>'+p.partial+' mit Zwischenstand</small>':''}
+      ${jobInfo(p)}
+      ${btn('review',o.id,mode?(pending(p.job)?'Prüfstand ansehen':'Prüfstand & Auftrag'):'Kaufprüfung ansehen','sf-run')}
+      ${error&&mode?'<small role="alert">'+e(error)+'</small>':''}</section>`;
   }
   function notice(msg){error=msg;paint();const el=document.querySelector('#scout-dialog[open] [role=status]');if(el)el.textContent=msg}
   async function connect(done){
@@ -186,44 +248,82 @@ const scout=(()=>{
     d.id='scout-dialog';d.dataset.saving='0';d.className=wide?'sf-wide':'';d.innerHTML=html+'<div role="status" aria-live="polite"></div>';
     if(!d.open)d.showModal();return d
   }
-  const modules=['Alle','Überblick','Umgebung','Mobilität','Wohnruhe','Naturgefahren','Lageentwicklung','Widmung','Sonne','Grundriss','Technik','Kosten','Verhandlung','Gesamtbericht'];
-
-  function preflight(o){
-    const x=o.extra||{},r=rows.find(p=>p.Objekt_ID===o.id);
-    const routes=x.routes||[],reviews=x.reviews||[];
-    const required=[['01','Umgebung'],['02','Mobilität'],['03','Wohnruhe'],['04','Naturgefahren'],['05','Widmung'],['06','Sonne'],['07','Grundriss'],['08','Technik'],['09','Kosten'],['09B','Verhandlung'],['10','Gesamtbericht']];
-    const latest=required.map(([id,label])=>{
-      const result=reviews.filter(a=>String(a.Modul).split(/[\s·]/)[0].toUpperCase()===id).sort((a,b)=>String(a.Prüfdatum).localeCompare(String(b.Prüfdatum))).at(-1);
-      return [id,label,result];
-    });
-    const risks=(x.risks||[]).filter(p=>!/^erledigt|^geschlossen|^geklärt/i.test(p.Status||''));
+  function preflight(o,p){
+    const x=o.extra||{},r=rows.find(a=>a.Objekt_ID===o.id);
+    const priority=a=>({rot:0,gelb:1,grün:2})[String(a.Ampel).trim().toLowerCase()]??3;
+    const risks=(x.risks||[]).filter(a=>!/^\s*(erledigt|geschlossen|geklärt|abgeschlossen)\b/i.test(a.Status||'')).sort((a,b)=>priority(a)-priority(b));
     const missing=[];
     if(!o.listing&&!r?.Inseratslink)missing.push('Inserat oder Exposé zuordnen');
-    if(!o.address||!/\d/.test(o.address))missing.push('Adresse und genaue Einheit bestätigen');
+    if(!o.address||!/[0-9]/.test(o.address))missing.push('Adresse und genaue Einheit bestätigen');
     if(!x.plans?.length)missing.push('Grundriss und Raummaße beschaffen');
     if(!x.contacts?.length)missing.push('Kontaktperson ermitteln');
-    if([o.knapp,o.vtu,o.jako].some(v=>v==null)||routes.some(t=>/^Richtwert/.test(t['Abschnitt/Umfang'])))missing.push('Pendelzeiten ab Haustür prüfen');
-    if(o.monthly==null)missing.push('Monatliche Vorschreibung anfordern');
+    if([o.knapp,o.vtu,o.jako].some(v=>v==null||v==='')||x.routes?.some(t=>/^Richtwert/.test(t['Abschnitt/Umfang'])))missing.push('Pendelzeiten ab Haustür prüfen');
+    if(o.monthly==null||o.monthly==='')missing.push('Monatliche Vorschreibung anfordern');
     if(!x.visits?.some(v=>v.Prüfpunkte))missing.push('Besichtigungsfragen vorbereiten');
-    const count=latest.filter(([, ,v])=>v).length;
-    return `<div class="sf-preflight"><details open><summary>Vor der Besichtigung · ${missing.length} Prüfpunkte</summary>
-      ${missing.length?`<ul>${missing.map(m=>`<li>${m}</li>`).join('')}</ul>`:'<p>Basisangaben vorhanden.</p>'}
-      ${risks.length?`<p><b>${risks.length} offene Risiken und Fragen</b></p><ul>${risks.slice().sort((a,b)=>Number(b.Ampel==='Rot')-Number(a.Ampel==='Rot')).slice(0,4).map(v=>`<li>${e(v.Thema)}${v['Nötige Prüfung']?' · '+e(v['Nötige Prüfung']):''}</li>`).join('')}</ul>`:''}
-      ${r?.Datenluecken?`<p><b>Aus dem Suchlauf</b> · ${e(r.Datenluecken)}</p>`:''}</details>
-      <details><summary>${count} von ${required.length} Modulen mit Eintrag</summary>${latest.map(([id,label,v])=>`<div class="sf-factor"><span>${id} · ${label}</span><b>${e(v?.Einordnung||'Offen')}</b></div>`).join('')}</details></div>`;
+    const notes=p.list.filter(m=>m.note&&m.state!=='Fertig');
+    const group=(title,items)=>items.length?'<details><summary>'+title+' · '+items.length+'</summary><ul>'+items.map(a=>'<li>'+a+'</li>').join('')+'</ul></details>':'';
+    return '<div class="sf-preflight">'+
+      group('Offene Risiken und Fragen',risks.map(a=>'<b>'+e([a.Ampel,a.Thema||a.Kategorie].filter(Boolean).join(' · '))+'</b> '+e(a['Nötige Prüfung']||a['Befund/Unsicherheit'])))+
+      group('Hinweise aus der Prüfung',notes.map(m=>'<b>'+e(m.name)+'</b> · '+e(m.note)))+
+      group('Vor der Besichtigung klären',missing)+
+      (r?.Datenluecken?'<details><summary>Offene Punkte aus dem Suchlauf</summary><p>'+e(r.Datenluecken)+'</p></details>':'')+'</div>';
   }
-  function review(k){
+  function moduleRow(m,editable,checked){
+    const v=m.v,old=['Angefordert','Läuft','Fehler'].includes(m.state)||m.state==='Fertig'&&reportState(v)==='Vorschau';
+    const info=v?'<div class="sf-entry"><b>'+e([old?'Bisheriger Eintrag':'Eintrag',v.Prüfdatum,v.Einordnung].filter(Boolean).join(' · '))+'</b>'+(v.Kurzfazit?'<p>'+e(v.Kurzfazit)+'</p>':'')+linkOut(v.Prüfbericht_Link,'Bericht')+'</div>':'';
+    const title='<span>'+e(m.name)+'</span><span class="sf-phase" data-phase="'+e(m.state)+'">'+e(m.state)+'</span>';
+    return `<div class="sf-module">
+      ${editable?'<input type="checkbox" id="sf-mod-'+e(m.name)+'" name="module" value="'+e(m.name)+'" aria-label="'+e(m.name)+' auswählen" '+(checked?'checked':'')+'>':''}
+      <div>${info?'<details><summary>'+title+'</summary>'+info+'</details>':(editable?'<label class="sf-label check" for="sf-mod-'+e(m.name)+'">'+title+'</label>':'<div class="sf-label">'+title+'</div>')}
+      ${m.note?'<div class="sf-hint">'+e(m.note)+'</div>':''}</div></div>`;
+  }
+  function selectScope(form,scope){
+    const unfinished=progress(dataObject(form.dataset.id)).list.filter(m=>m.state!=='Fertig').map(m=>m.name);
+    const boxes=[...form.querySelectorAll('input[name=module]')];
+    if(scope)for(const box of boxes)box.checked=scope==='all'||scope==='open'&&unfinished.includes(box.value);
+    const count=boxes.filter(b=>b.checked).length;
+    const submit=form.querySelector('button[type=submit]');
+    if(submit){submit.disabled=!count||busy;submit.textContent=count?'Prüfung anfordern · '+count+' von '+modules.length:'Module auswählen'}
+  }
+  function review(k,previous){
     const o=dataObject(k);if(!o||o.status==='Referenz')return;
-    dialog(`<form id="sf-job" data-id="${e(k)}"><div class="row"><h2>Kaufprüfung</h2>${btn('close','','×')}</div><b>${e(o.name)}</b>${preflight(o)}<label>Umfang<select name="module">${modules.map((x,i)=>`<option value="${x}">${i?x:'Alle Module · vollständige Prüfung'}</option>`).join('')}</select></label><p>Beim nächsten Suchlauf werden die gewählten Module bearbeitet. Die vollständige Prüfung umfasst auch Risiken, Besichtigungsfragen und fehlende Unterlagen.</p><p class="muted">Nächster Lauf · ${e(control['Nächster Lauf']||'siehe Zeitplan')} · ${e(control.Zeitplan||'')}</p><button class="primary">Prüfung anfordern</button></form>`)
+    const p=progress(o),editable=mode&&loaded&&!pending(p.job)&&!error;
+    const selected=m=>previous?previous.includes(m.name):m.state!=='Fertig';
+    const d=dialog(`<form id="sf-job" data-id="${e(k)}">
+      <div class="sf-job-head"><div><h2>Kaufprüfung</h2><b>${e(o.name)}</b></div><button type="button" aria-label="Schließen" data-scout="close">×</button></div>
+      <div class="sf-summary"><div class="sf-mini"><b>${p.done} von ${modules.length} fertig</b><span>${p.partial} mit Zwischenstand</span></div>${progressBar(p)}
+      ${jobInfo(p)}${mode?'<div class="sf-date">'+(p.job?.Stand?'Auftragsstand · '+e(String(p.job.Stand).replace('T',' ').slice(0,16))+(String(p.job.Stand).endsWith('Z')?' UTC':''):'')+btn('reviewRefresh',k,'Auftragsstand laden')+'</div>':'<small>Beispieldaten · Für Aufträge Google verbinden.</small>'}
+      ${mode&&(!loaded||error)?'<small>'+e(error||'Prüfaufträge werden geladen.')+'</small>':''}</div>
+      ${preflight(o,p)}
+      <div class="sf-selection"><b>${editable?'Module auswählen':'Module'}</b>${editable?'<div>'+btn('scope','all','Alle')+btn('scope','open','Nur unfertige')+btn('scope','none','Keine')+'</div>':''}</div>
+      <div class="sf-modules">${p.list.map(m=>moduleRow(m,editable,selected(m))).join('')}</div>
+      ${mode?'<small>Aufträge werden beim Suchlauf bearbeitet. '+e(control['Nächster Lauf']?'Nächster Lauf · '+control['Nächster Lauf']:control.Zeitplan||'')+' Für neue Berichte die Google-Daten der App aktualisieren.</small>':''}
+      ${editable?'<div class="sf-submit"><button type="submit" class="primary">Prüfung anfordern</button></div>':''}</form>`,true);
+    d.classList.add('sf-review');
+    const form=d.querySelector('#sf-job');
+    if(editable){form.onchange=()=>selectScope(form);selectScope(form)}
+    if(!previous)d.scrollTop=0;
+  }
+  async function reviewRefresh(b,k){
+    const form=b.closest('form');b.disabled=true;
+    await load();
+    if(!form.isConnected||!form.closest('dialog')?.open)return;
+    const selected=form.querySelector('button[type=submit]')?[...form.querySelectorAll('input:checked')].map(a=>a.value):undefined;
+    review(k,selected);
   }
   function queue(form){
-    const k=form.dataset.id,mod=form.elements.module.value;
-    change(async()=>{
+    const k=form.dataset.id,o=dataObject(k);
+    if(!o||o.status==='Referenz'||!mode||!loaded||busy||pending(progress(o).job))return;
+    const values=new FormData(form).getAll('module'),chosen=modules.filter(n=>values.includes(n));
+    if(!chosen.length)return;
+    const mod=chosen.length===modules.length?'Alle':chosen.join(', ');
+    return change(async()=>{
       const ids=await state(),[t,objects]=await read(['Prüfaufträge','Objekte'],writeToken);
       if(!records(objects).some(o=>o.Objekt_ID===k))throw Error('Objekt nicht gefunden.');
-      if(matrix(t).some(j=>j.Objekt_ID===k&&pending(j)))throw Error('Für dieses Objekt gibt es bereits einen offenen Auftrag.');
+      if(matrix(t).some(j=>j.Objekt_ID===k&&pending(j)))throw Error('Auftrag bereits vorhanden. Bitte den Auftragsstand laden.');
+      if(!modules.every(n=>header(t).includes(n)))throw Error('In Prüfaufträge fehlen Modulspalten.');
       const now=new Date().toISOString();
-      await write([append(ids['Prüfaufträge'],header(t),{Auftrag_ID:uuid('JOB'),Objekt_ID:k,Angefordert_am:now,Status:'Angefordert',Module:mod,Fortschritt:'Wartet auf den Suchlauf',Stand:now})]);
+      await write([append(ids['Prüfaufträge'],header(t),{Auftrag_ID:uuid('JOB'),Objekt_ID:k,Angefordert_am:now,Status:'Angefordert',Module:mod,Fortschritt:'Wartet auf den Suchlauf',Stand:now,...Object.fromEntries(chosen.map(n=>[n,'Angefordert']))})]);
     });
   }
   const cell=v=>({userEnteredValue:typeof v==='number'&&Number.isFinite(v)?{numberValue:v}:{stringValue:String(v??'')}});
@@ -599,6 +699,8 @@ const scout=(()=>{
     else if(a==='settings')settings();
     else if(a==='removeZone'){if(active()&&b.closest('dialog').dataset.saving!=='1')storeZones(zoneList().filter((_,i)=>i!==+k))}
     else if(a==='review')review(k);
+    else if(a==='scope')selectScope(b.closest('form'),k);
+    else if(a==='reviewRefresh')reviewRefresh(b,k);
     else if(a==='open')openObj(k);
     else if(a==='zoom'){const r=rows.find(x=>x.Treffer_ID===k);if(r)dialog(photo(r,Number(b.dataset.index??b.closest('.sf-photo')?.dataset.index??0),true),true)}
     else if(a==='next'||a==='prev')slidePhoto(b,a==='next'?1:-1);
