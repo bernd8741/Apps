@@ -217,8 +217,8 @@ const picture=(o,i=0)=>o.photos?.[i]?.src?.startsWith('data:image/webp;base64,')
 function imageBlock(o,detail=false){
   const n=o.photos?.length||0;
   return `<div class="cover">
-    <button class="pic" aria-label="${esc(label(o))} · ${n?'Galerie öffnen':'Details öffnen'}" onclick="${n?'openGallery':'openObj'}('${o.id}')" ${detail&&!n?'disabled':''}>${picture(o)}
-    <span class="caption">${n?icon('photo')+' '+n+(String(o.photos[0].caption).includes('Visualisierung')?' · Visualisierung':''):'Symbolbild'}</span></button>
+    <button class="pic" aria-label="${esc(label(o))} · ${n?'Galerie öffnen':'Details öffnen'}" onclick="${n?'openGallery':'openObj'}('${o.id}')" ${detail&&!n?'disabled':''}>${n?picture(o):`<span data-scout-cover="${esc(o.id)}">${scout.cover(o)}</span>`}
+    <span class="caption">${n?icon('photo')+' '+n+(String(o.photos[0].caption).includes('Visualisierung')?' · Visualisierung':''):'Vorschau'}</span></button>
     <span class="tag ${archived(o)?'archive':''}">${esc(o.status)}</span>${favoriteBtn(o)}</div>`;
 }
 function openGallery(k,i=0,restore=false){

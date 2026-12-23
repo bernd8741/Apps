@@ -173,7 +173,7 @@
     },loadGIS);
     valuation.bind(isDatabase()?config.sheet:null,mode,shared);
     ratings.bind(config,latest?.tables||[],mode);
-    scout.bind(isDatabase()?config:null,token,mode);
+    scout.bind(isDatabase()?config:null,token,mode,session,loadGIS);
     visits.bind(isDatabase()?config.sheet:'');
     dossier.bind(isDatabase()?config:null,latest?.tables,saveView);
     $('sheets-refresh').hidden=!isDatabase();

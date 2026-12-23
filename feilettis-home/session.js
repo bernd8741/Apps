@@ -36,6 +36,13 @@ const homeSheets = (()=>{
       return {status:response.status,rows:response.ok?(await response.json()).values:[]};
     }finally{clearTimeout(timer)}
   }
+
+  async function scoutData(sheet,token){
+    const q=new URLSearchParams({valueRenderOption:'UNFORMATTED_VALUE',dateTimeRenderOption:'FORMATTED_STRING'});
+    for(const tab of ['Suchtreffer','Suchfeedback','Suchprofil','Suchdetails','Prüfaufträge','Suchlauf','Suchsteuerung'])q.append('ranges',"'"+tab+"'!A:Z");
+    const res=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(sheet)+'/values:batchGet?'+q,{headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error'});
+    return {status:res.status,tables:res.ok?(await res.json()).valueRanges.map(t=>t.values||[]):[]};
+  }
   // A warm worker can repeat this one read after navigation. Never return credentials.
   if(typeof document==='undefined'){
     let session=null;
@@ -58,9 +65,9 @@ const homeSheets = (()=>{
         }
         port.postMessage({status:204});return;
       }
-      if(!['read','prices'].includes(m.action)||!matches()){port.postMessage({status:0});return}
+      if(!['read','prices','scout'].includes(m.action)||!matches()){port.postMessage({status:0});return}
       const original=session;
-      e.waitUntil((m.action==='prices'?prices:read)(original.sheet,original.token).then(result=>{
+      e.waitUntil((m.action==='scout'?scoutData:m.action==='prices'?prices:read)(original.sheet,original.token).then(result=>{
         if(original!==session||original.until<=Date.now()){port.postMessage({status:0});return}
         if([401,403,404].includes(result.status))session=null;
         port.postMessage({...result,until:original.until});
@@ -72,7 +79,7 @@ const homeSheets = (()=>{
   async function request(target,action,auth={}){
     if(!target?.key||!window.isSecureContext||!navigator.serviceWorker)return {status:0};
     try{
-      registration??=navigator.serviceWorker.register('./session.js?v=18',{scope:'./',updateViaCache:'none'});
+      registration??=navigator.serviceWorker.register('./session.js?v=24',{scope:'./',updateViaCache:'none'});
       const reg=await registration;
       if(!reg.active&&action==='hold'){
         await Promise.race([navigator.serviceWorker.ready,new Promise(resolve=>setTimeout(resolve,3000))]);
@@ -91,9 +98,9 @@ const homeSheets = (()=>{
   // Prepare the worker before a user connects. Never load a third-party worker or cache HTTP responses.
   function prepare(){
     if(!window.isSecureContext||!navigator.serviceWorker)return;
-    registration??=navigator.serviceWorker.register('./session.js?v=18',{scope:'./',updateViaCache:'none'});
+    registration??=navigator.serviceWorker.register('./session.js?v=24',{scope:'./',updateViaCache:'none'});
     registration.catch(()=>{registration=null});
   }
-  return {read,prices,request,prepare};
+  return {read,prices,request,prepare,scoutData};
 })();
 

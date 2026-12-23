@@ -1,10 +1,10 @@
 // Private search results and feedback are read from the selected Google spreadsheet.
 const scout=(()=>{
-  const tabs=['Suchtreffer','Suchfeedback','Suchprofil'];
-  const reasons=['Preis','Lage','Grundriss','Garten','Privatsphäre','Lärm','Arbeitsweg','Bausubstanz','Sanierung','Sonstiges'];
-  const reasonKeys={'Preis':['budget'],'Lage':['place'],'Grundriss':['area','rooms'],'Garten':['garden'],'Privatsphäre':['privacy'],'Lärm':['privacy','place'],'Arbeitsweg':['car','transit'],'Bausubstanz':['renovation','type'],'Sanierung':['renovation'],'Sonstiges':[]};
-  const fields=['Treffer_ID','Erfasst_am','Zuletzt_gesehen','Quelle','Inseratslink','Titel','Ort','Objektart','Inserat_EUR','All_in_EUR','All_in_Status','Wohnflaeche_m2','Garten_m2','Zimmer','Auto_Arbeitsweg_min','OEffi_Stadtziel_min','Garten_Privatsphaere','Sanierung','Merkmale_JSON','Datenluecken','Kurzfazit','Status','Objekt_ID','Pruefbericht','Pruefnotiz','Quellenstand'];
-  let config=null,readToken='',writeToken='',expires=0,mode=false,rows=[],feedback=[],profile=[],error='',busy=false,seq=0,filter='Neu',author=0,editing='';
+
+  const reasons=['Preis','Lage','Grundriss','Garten','Privatsphäre','Lärm','Arbeitsweg','Bausubstanz','Sanierung','Architektur','Spazierwege','Bauchgefühl','Sonstiges'];
+  const reasonKeys={'Preis':['budget'],'Lage':['place'],'Grundriss':['area','rooms'],'Garten':['garden'],'Privatsphäre':['privacy'],'Lärm':['quiet','place'],'Architektur':['style','build'],'Spazierwege':['walk'],'Arbeitsweg':['car','transit'],'Bausubstanz':['renovation','type'],'Sanierung':['renovation'],'Sonstiges':[]};
+
+  let config=null,readToken='',writeToken='',expires=0,mode=false,rows=[],feedback=[],profile=[],error='',busy=false,seq=0,filter='Zu prüfen',author=0,editing='';
   const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const n=v=>typeof v==='number'&&Number.isFinite(v)?v:number(v);
   const clip=x=>Math.max(0,Math.min(1,x));
@@ -30,51 +30,77 @@ const scout=(()=>{
     const j=await req('/values:batchGet?'+q,token);
     return j.valueRanges.map(x=>x.values||[]);
   }
-  function bind(c,token,m){
+
+  const stagesSearch=['Zu prüfen','Vorgemerkt','Übernommen','Aussortiert'];
+  let view='Kacheln',control={},jobs=[],runs=[],session=null,gis,loaded=false,selected='',profileRaw=[],displayPrice=false;
+  const parse=(v,f={})=>{try{return JSON.parse(v)||f}catch{return f}};
+  const status=r=>r.Objekt_ID?'Übernommen':({'Neu':'Zu prüfen','Zurückgestellt':'Vorgemerkt','Hauptbewertung':'Übernommen'}[r.Status]||r.Status||'Zu prüfen');
+  function bind(c,token,m,stored,init){
     const changed=config?.sheet!==c?.sheet||config?.client!==c?.client;
-    if(changed){writeToken='';expires=0;rows=[];feedback=[];profile=[];error='';filter='Neu';++seq}
-    config=c;readToken=token||'';mode=m==='google'||m==='snapshot';
-    if(config&&readToken&&mode)load();
-    else if(!mode){rows=[];feedback=[];profile=[]}
+    if(changed){writeToken='';expires=0;rows=[];feedback=[];profile=[];control={};jobs=[];runs=[];error='';filter='Zu prüfen';loaded=false;selected='';++seq;document.querySelector('#scout-dialog')?.close()}
+    config=c;readToken=token||'';mode=m==='google'||m==='snapshot';session=stored;gis=init;
+    if(config&&mode&&(readToken||session||active()))load();
+  }
+  function matrix(v){const [head,...rest]=v;return rest.map((r,i)=>({...Object.fromEntries(head.map((k,j)=>[k,r[j]??''])),_row:i+1}))}
+  function mergeTables(t){
+    const details=new Map(matrix(t[3]).map(r=>[r.Treffer_ID,r]));
+    rows=recordsAt(t[0]).filter(r=>r.Treffer_ID).map(r=>({...r,detail:details.get(r.Treffer_ID)||{}}));
+    feedback=recordsAt(t[1]).filter(r=>r.Feedback_ID);
+    profileRaw=t[2];profile=matrix(t[2]).filter(p=>p.Kriterium);
+    jobs=matrix(t[4]).filter(j=>j.Auftrag_ID);runs=matrix(t[5]).filter(x=>x.Lauf_ID);
+    control=Object.fromEntries(t[6].slice(1));loaded=true;
   }
   async function load(){
-    if(!config||!readToken)return;
+    if(!config||!mode)return;
     const run=++seq;
     try{
-      const data=await read(tabs,readToken);
+      const res=active()||readToken?await homeSheets.scoutData(config.sheet,active()?writeToken:readToken):await homeSheets.request(session,'scout');
       if(run!==seq)return;
-      rows=recordsAt(data[0]).filter(r=>r.Treffer_ID);
-      feedback=recordsAt(data[1]).filter(r=>r.Feedback_ID);
-      profile=data[2].slice(1).map(r=>Object.fromEntries(data[2][0].map((k,i)=>[k,r[i]??'']))).filter(r=>r.Kriterium);
-      error='';
+      if(res.status!==200)throw Error('Bitte die Google-Tabelle erneut verbinden.');
+      mergeTables(res.tables);error='';
     }catch(err){if(run!==seq)return;error='Suchdaten konnten nicht geladen werden. '+err.message}
+    paint();
+  }
+  function paint(){
     if(page==='Suchagent')render();
-    else document.querySelectorAll('[data-scout-object]').forEach(el=>{
-      const o=dataObject(el.dataset.scoutObject);if(o)el.outerHTML=badge(o);
-    });
+    else {
+      document.querySelectorAll('[data-scout-object]').forEach(el=>{const o=dataObject(el.dataset.scoutObject);if(o)el.outerHTML=badge(o)});
+      document.querySelectorAll('[data-scout-cover]').forEach(el=>{const o=dataObject(el.dataset.scoutCover);if(o&&!o.photos?.length)el.innerHTML=cover(o)});
+    }
   }
   function dataObject(k){return data.find(o=>o.id===k)}
+  const detailsOf=r=>r.detail||{};
+  function valuesOf(r){
+    const d=detailsOf(r);
+    return {...parse(d.Ausstattung_JSON),budget:n(r.All_in_EUR),area:n(r.Wohnflaeche_m2),rooms:n(r.Zimmer),car:n(r.Auto_Arbeitsweg_min),transit:n(r.OEffi_Stadtziel_min),garden:n(r.Garten_m2),type:r.Objektart,privacy:r.Garten_Privatsphaere,renovation:r.Sanierung,place:r.Ort,year:n(d.Baujahr),heat:d.Heizung,vtu:n(d.Auto_VTU_min)};
+  }
   function factors(r){
-    const values={budget:n(r.All_in_EUR),area:n(r.Wohnflaeche_m2),rooms:n(r.Zimmer),car:n(r.Auto_Arbeitsweg_min),
-      transit:n(r.OEffi_Stadtziel_min),garden:n(r.Garten_m2),type:r.Objektart,privacy:r.Garten_Privatsphaere,renovation:r.Sanierung};
-    const clipScore=x=>Math.max(0,Math.min(1,x));
-    return profile.filter(p=>n(p.Gewicht)>0).map(p=>{
-      const k=p.Kriterium,v=values[k],target=n(p.Ziel),upper=n(p.Obergrenze),tol=n(p.Toleranz),rules=(()=>{try{return JSON.parse(p.Regeln_JSON||'{}')}catch{return {}}})();
+    const values=valuesOf(r);
+    return profile.filter(p=>p.Priorität!=='Egal'&&n(p.Gewicht)>0&&!['sources','excluded','region','extra'].includes(p.Kriterium)).map(p=>{
+      const k=p.Kriterium,v=values[k],target=n(p.Ziel),upper=n(p.Obergrenze),tol=n(p.Toleranz)||1,rules=parse(p.Regeln_JSON);
       let score=null;
-      if(['type','privacy','renovation'].includes(k)){
-        const key=Object.keys(rules).find(x=>x.toLowerCase()===String(v||'').trim().toLowerCase());
-        if(key!==undefined&&Number.isFinite(Number(rules[key])))score=clipScore(Number(rules[key]));
-      }else if(v!=null&&target!=null&&tol>0){
-        if(k==='area')score=clipScore(1-Math.max(target-v,upper==null?0:v-upper,0)/tol);
-        else if(k==='rooms'||k==='garden')score=clipScore(1-Math.max(0,target-v)/tol);
-        else score=clipScore(1-Math.max(0,v-target)/tol);
+      if(k==='zones'){
+        const d=detailsOf(r),zones=arr(p.Regeln_JSON).filter(z=>z[3]==='Bevorzugt');
+        if(zones.length&&n(d.Breite)!=null&&n(d.Laenge)!=null)score=zones.some(([a,b,km])=>Math.hypot((a-d.Breite)*111,(b-d.Laenge)*111*Math.cos(a*Math.PI/180))<=km)?1:.5;
+      }else if(v!=null&&v!==''&&!/unklar|unbekannt|widersprüchlich/i.test(String(v))){
+        const value=String(v).toLowerCase().trim();
+        if(p.Typ==='choice'){
+          const key=Object.keys(rules).find(x=>value===x.toLowerCase()||value.startsWith(x.toLowerCase()+' '));
+          if(key!=null)score=clip(Number(rules[key]));
+        }else if(p.Typ==='switch')score=value===String(p.Ziel).toLowerCase()?1:0;
+        else if(p.Typ==='text'&&p.Ziel)score=String(p.Ziel).toLowerCase().split(',').some(t=>t.trim()&&value.includes(t.trim()))?1:(k==='place'?.55:0);
+        else if(target!=null&&n(v)!=null){
+          const diff=p.Typ==='range'?Math.max(target-v,upper==null?0:v-upper,0):p.Typ==='min'?Math.max(0,target-v):Math.max(0,v-target);
+          score=clip(1-diff/tol);
+        }
       }
-      return [k,p.Bezeichnung,n(p.Gewicht),score];
+      return [k,p.Bezeichnung,n(p.Gewicht),score,p.Priorität];
     });
   }
+
   function features(r){
     const bucket=(v,step)=>n(v)==null?'':String(Math.floor(n(v)/step)*step);
-    const raw={budget:bucket(r.All_in_EUR,100000),area:bucket(r.Wohnflaeche_m2,25),rooms:r.Zimmer===''?'':String(r.Zimmer),
+    const raw={...parse(detailsOf(r).Ausstattung_JSON),budget:bucket(r.All_in_EUR,100000),area:bucket(r.Wohnflaeche_m2,25),rooms:r.Zimmer===''?'':String(r.Zimmer),
       car:bucket(r.Auto_Arbeitsweg_min,10),transit:bucket(r.OEffi_Stadtziel_min,15),garden:bucket(r.Garten_m2,150),
       type:r.Objektart,place:r.Ort,privacy:r.Garten_Privatsphaere,renovation:r.Sanierung};
     return Object.fromEntries(Object.entries(raw).filter(([,v])=>v&&String(v).toLowerCase()!=='unklar').map(([k,v])=>[k,String(v).trim().toLowerCase()]));
@@ -92,6 +118,7 @@ const scout=(()=>{
       if(!v)continue;
       const other=rows.find(x=>x.Treffer_ID===vote.Treffer_ID);if(!other)continue;
       const of=features(other),why=arr(vote.Gruende_JSON),keys=why.flatMap(x=>reasonKeys[x]||[]);
+      if(why.length&&!keys.length)continue;
       let matched=false;
       for(const [k,val] of Object.entries(f)){
         if(of[k]!==val||(keys.length&&!keys.includes(k)))continue;
@@ -108,36 +135,70 @@ const scout=(()=>{
     return {value:Math.round(Math.max(0,Math.min(100,base+adapt.delta))),coverage:Math.round(100*w/total),delta:adapt.delta,count:adapt.count,known};
   }
   function fromObject(o){
-    const q=acquisition(o);
-    return {Treffer_ID:o.id,Objektart:o.type,Ort:o.place,Inserat_EUR:o.price,All_in_EUR:q.all,Wohnflaeche_m2:o.area,Garten_m2:o.garden,
-      Zimmer:o.rooms,Auto_Arbeitsweg_min:o.knapp,OEffi_Stadtziel_min:o.jako,Garten_Privatsphaere:'Unklar',Sanierung:'Unklar'};
+    const q=acquisition(o),linked=rows.find(r=>r.Objekt_ID===o.id)||{};
+    return {...linked,detail:{...linked.detail,Auto_VTU_min:o.vtu??linked.detail?.Auto_VTU_min},Treffer_ID:linked.Treffer_ID||o.id,Objektart:o.type,Ort:o.place,Inserat_EUR:o.price,All_in_EUR:q.all??linked.All_in_EUR,Wohnflaeche_m2:o.area??linked.Wohnflaeche_m2,Garten_m2:o.garden??linked.Garten_m2,
+      Zimmer:o.rooms??linked.Zimmer,Auto_Arbeitsweg_min:o.knapp??linked.Auto_Arbeitsweg_min,OEffi_Stadtziel_min:o.jako??linked.OEffi_Stadtziel_min,Garten_Privatsphaere:linked.Garten_Privatsphaere,Sanierung:linked.Sanierung};
   }
+
+  const pct=s=>s.value==null?'Offen':s.value+' %';
+  const btn=(a,k,t,cls='')=>`<button type="button" class="${cls}" data-scout="${a}" data-key="${e(k)}" ${busy?'disabled':''}>${t}</button>`;
+  const linkOut=(url,label)=>safeURL(url)?`<a href="${e(safeURL(url))}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`:'';
+  const currentJob=k=>jobs.filter(j=>j.Objekt_ID===k).at(-1);
+  const pending=j=>j&&/^(Angefordert|Läuft|In Arbeit)$/i.test(j.Status);
   function badge(o){
     if(!mode||o.status==='Referenz')return '';
-    const s=fit(fromObject(o));
-    return '<div class="scout-kpi" data-scout-object="'+e(o.id)+'"><span>Passung zum Suchprofil</span><strong>'+(s.value==null?'Offen':s.value+' %')+'</strong><small>'+s.coverage+' % Datenabdeckung</small></div>';
+    const s=fit(fromObject(o)),j=currentJob(o.id);
+    return `<section class="sf-check" data-scout-object="${e(o.id)}"><div class="scout-kpi"><span>Passung</span><strong>${pct(s)}</strong><small>${s.coverage} % belegt</small></div>
+      ${j?`<p><b>${e(j.Status)}</b> · ${e(j.Fortschritt||j.Module)} ${linkOut(j.Bericht,'Bericht')}</p>${j.Hinweis?`<small>${e(j.Hinweis)}</small>`:''}`:''}
+      ${pending(j)?'<small>Prüfauftrag ist vorgemerkt oder in Bearbeitung.</small>':btn('review',o.id,'▷ '+(j?'Kaufprüfung erneut starten':'Kaufprüfung starten'),'sf-run')}${error?`<small role="alert">${e(error)}</small>`:''}</section>`;
   }
-  function notice(msg){error=msg;if(page==='Suchagent')render()}
-  function connect(){
-    if(!config||!window.google?.accounts?.oauth2){notice('Bitte zuerst die private Google-Tabelle verbinden.');return}
-    const client=google.accounts.oauth2.initTokenClient({client_id:config.client,scope:'https://www.googleapis.com/auth/spreadsheets',include_granted_scopes:false,
-      callback:r=>{
-        if(!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/spreadsheets')){notice('Schreibzugriff wurde nicht erteilt.');return}
-        writeToken=r.access_token;expires=Date.now()+Math.min(Number(r.expires_in)||3600,3600)*1000;notice('');
-      },error_callback:()=>notice('Google-Anmeldung abgebrochen oder fehlgeschlagen.')});
-    client.requestAccessToken({prompt:'consent'});
+  function notice(msg){error=msg;paint();const el=document.querySelector('#scout-dialog[open] [role=status]');if(el)el.textContent=msg}
+  async function connect(done){
+    if(!config)return;
+    const sheet=config.sheet;
+    try{
+      if(!window.google?.accounts?.oauth2)await gis();
+      const scope='https://www.googleapis.com/auth/spreadsheets';
+      const client=google.accounts.oauth2.initTokenClient({client_id:config.client,scope,include_granted_scopes:false,callback:r=>{
+        if(config?.sheet!==sheet)return;
+        if(!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,scope)){notice('Schreibzugriff fehlt.');return}
+        writeToken=r.access_token;expires=Date.now()+Math.min(Number(r.expires_in)||3600,3600)*1000-30000;
+        if(done)done();else load();
+      },error_callback:()=>notice('Anmeldung abgebrochen. Erneut verbinden.')});
+      client.requestAccessToken({prompt:'consent'});
+    }catch{notice('Bitte Google verbinden und Pop-ups erlauben.')}
   }
   async function change(action){
-    if(!active()){notice('Bitte zuerst den Google-Schreibzugriff aktivieren.');return}
-    if(busy)return;busy=true;error='';
-    try{await action();await load()}catch(err){notice(err.message||'Speichern fehlgeschlagen.')}
-    finally{busy=false;if(page==='Suchagent')render()}
+    if(!active()){connect(()=>change(action));return}
+    if(busy)return;
+    busy=true;error='';
+    try{await action();document.getElementById('scout-dialog')?.close();await load()}
+    catch(err){notice(err.message||'Speichern fehlgeschlagen.')}
+    finally{busy=false;paint()}
+  }
+  function patch(id,row,col,v){return {updateCells:{start:{sheetId:id,rowIndex:row,columnIndex:col},rows:[{values:[cell(v)]}],fields:'userEnteredValue'}}}
+  function dialog(html,wide=false){
+    const d=document.getElementById('scout-dialog')||document.body.appendChild(document.createElement('dialog'));
+    d.id='scout-dialog';d.dataset.saving='0';d.className=wide?'sf-wide':'';d.innerHTML=html+'<div role="status" aria-live="polite"></div>';
+    if(!d.open)d.showModal();return d
+  }
+  const modules=['Alle','Überblick','Umgebung','Mobilität','Lageentwicklung','Widmung','Sonne','Grundriss','Technik','Kosten','Verhandlung','Gesamtbericht'];
+  function review(k){
+    const o=dataObject(k);if(!o||o.status==='Referenz')return;
+    dialog(`<form id="sf-job" data-id="${e(k)}"><div class="row"><h2>Kaufprüfung</h2>${btn('close','','×')}</div><b>${e(o.name)}</b><label>Umfang<select name="module">${modules.map((x,i)=>`<option value="${x}">${i?x:'Alle Module · vollständige Prüfung'}</option>`).join('')}</select></label><p>Beim nächsten Suchlauf werden die gewählten Module bearbeitet. Die vollständige Prüfung umfasst auch Risiken, Besichtigungsfragen und fehlende Unterlagen.</p><p class="muted">Nächster Lauf · ${e(control['Nächster Lauf']||'siehe Zeitplan')} · ${e(control.Zeitplan||'')}</p><button class="primary">Prüfung anfordern</button></form>`)
+  }
+  function queue(form){
+    const k=form.dataset.id,mod=form.elements.module.value;
+    change(async()=>{
+      const ids=await state(),[t,objects]=await read(['Prüfaufträge','Objekte'],writeToken);
+      if(!records(objects).some(o=>o.Objekt_ID===k))throw Error('Objekt nicht gefunden.');
+      if(matrix(t).some(j=>j.Objekt_ID===k&&pending(j)))throw Error('Für dieses Objekt gibt es bereits einen offenen Auftrag.');
+      const now=new Date().toISOString();
+      await write([append(ids['Prüfaufträge'],header(t),{Auftrag_ID:uuid('JOB'),Objekt_ID:k,Angefordert_am:now,Status:'Angefordert',Module:mod,Fortschritt:'Wartet auf den Suchlauf',Stand:now})]);
+    });
   }
   const cell=v=>({userEnteredValue:typeof v==='number'&&Number.isFinite(v)?{numberValue:v}:{stringValue:String(v??'')}});
   const uuid=p=>p+'-'+id();
-  async function updateRow(sheetId,rowIndex,headers,values){
-    return {updateCells:{start:{sheetId,rowIndex,columnIndex:0},rows:[{values:headers.map(h=>cell(values[h]))}],fields:'userEnteredValue'}};
-  }
   async function write(requests){await req(':batchUpdate',writeToken,{method:'POST',body:JSON.stringify({requests})})}
   async function state(){
     const meta=await req('?fields=sheets.properties',writeToken);
@@ -145,55 +206,54 @@ const scout=(()=>{
   }
   function append(sheetId,headers,obj){return {appendCells:{sheetId,rows:[{values:headers.map(h=>cell(obj[h]))}],fields:'userEnteredValue'}}}
   function header(values){const i=values.findIndex(r=>r.some(x=>/_ID$/.test(String(x))));if(i<0)throw Error('Tabellenkopf fehlt.');return values[i]}
-  function openFeedback(key){
+
+  function choose(key,action){
     editing=key;author=0;
     const r=rows.find(x=>x.Treffer_ID===key);if(!r)return;
     const d=document.getElementById('scout-dialog')||document.body.appendChild(document.createElement('dialog'));
-    d.id='scout-dialog';
+    d.id='scout-dialog';d.className='';
+    const label={promote:'In die Übersicht übernehmen',star:'Vormerken',reject:'Aussortieren',feedback:'Bewertung speichern'}[action];
     const old=latest().find(x=>x.Treffer_ID===key&&x.Person===names[0]);
-    d.innerHTML='<form id="scout-feedback-form"><div class="row"><h2>Rückmeldung</h2><button type="button" data-scout="close">×</button></div><p>'+e(r.Titel)+'</p>'+
+    d.innerHTML='<form id="scout-feedback-form"><div class="row"><h2>'+label+'</h2><button type="button" data-scout="close">×</button></div><p>'+e(r.Titel)+'</p>'+
       '<label>Person <select name="person">'+names.map((p,i)=>'<option value="'+i+'">'+e(p)+'</option>').join('')+'</select></label>'+
-      '<label>Urteil <select name="verdict">'+['Gefällt','Vielleicht','Gefällt nicht'].map(v=>'<option>'+v+'</option>').join('')+'</select></label>'+
+      '<label>Urteil <select name="verdict">'+['Gefällt','Vielleicht','Gefällt nicht','Ohne Bewertung'].map(v=>'<option>'+v+'</option>').join('')+'</select></label>'+
       '<fieldset><legend>Was ist für euch entscheidend?</legend>'+reasons.map(v=>'<label class="check"><input type="checkbox" name="reason" value="'+e(v)+'">'+e(v)+'</label>').join('')+'</fieldset>'+
-      '<label>Notiz <textarea name="note" rows="2"></textarea></label><p class="muted">Die letzte Rückmeldung je Person und Treffer fließt in die Passung ein.</p><button class="primary">Speichern</button></form>';
+      '<label>Notiz <textarea name="note" rows="2"></textarea></label><p class="muted">Die letzte Rückmeldung je Person und Treffer fließt in die Passung ein.</p><button class="primary">'+label+'</button></form><div role="status"></div>';
     d.showModal();
     const form=d.querySelector('form');
     const prior=()=>{
       const p=names[Number(form.elements.person.value)],f=latest().find(x=>x.Treffer_ID===key&&x.Person===p);
-      form.elements.verdict.value=f?.Urteil||'Gefällt';form.elements.note.value=f?.Notiz||'';
-      const why=arr(f?.Gruende_JSON);form.querySelectorAll('[name=reason]').forEach(x=>x.checked=why.includes(x.value));
+      form.elements.verdict.value=({reject:'Gefällt nicht',star:'Vielleicht',promote:'Gefällt'})[action]||f?.Urteil||'Vielleicht';form.elements.note.value=f?.Notiz||'';
+      const why=f?.Urteil===form.elements.verdict.value?arr(f?.Gruende_JSON):[];form.querySelectorAll('[name=reason]').forEach(x=>x.checked=why.includes(x.value));
     };
-    form.elements.person.onchange=prior;prior();
+    form.dataset.action=action;form.dataset.key=key;form.elements.person.onchange=prior;prior();
   }
-  async function feedbackSubmit(form){
-    const f=new FormData(form),person=names[Number(f.get('person'))],verdict=f.get('verdict'),why=f.getAll('reason'),key=editing;
-    if(!person||!rows.some(r=>r.Treffer_ID===key))return;
-    document.getElementById('scout-dialog').close();
-    await change(async()=>{
-      const ids=await state(),v=await read(['Suchfeedback'],writeToken),h=header(v[0]);
-      const obj={Feedback_ID:uuid('FB'),Treffer_ID:key,Zeitpunkt:new Date().toISOString(),Person:person,Urteil:verdict,Gruende_JSON:JSON.stringify(why),Notiz:String(f.get('note')||'')};
-      await write([append(ids.Suchfeedback,h,obj)]);
-    });
-  }
-  async function decide(key,action){
-    await change(async()=>{
-      const ids=await state(),v=await read(['Suchtreffer','Objekte','Angaben','Preise & Kosten','Quellen'],writeToken);
+
+  function decide(form){
+    const {key,action}=form.dataset,f=new FormData(form),person=names[Number(f.get('person'))],verdict=f.get('verdict'),why=f.getAll('reason');
+    const before=rows.find(x=>x.Treffer_ID===key);
+    change(async()=>{
+      const ids=await state(),v=await read(['Suchtreffer','Objekte','Angaben','Preise & Kosten','Quellen','Suchfeedback','Mobilität','Suchdetails'],writeToken);
       const h=header(v[0]),r=recordsAt(v[0]).find(x=>x.Treffer_ID===key);
-      if(!r)throw Error('Treffer nicht gefunden.');
-      if(action==='restore'){
-        await write([await updateRow(ids.Suchtreffer,r._row,h,{...r,Status:'Neu'})]);return;
-      }
-      if(action==='hold'){
-        await write([await updateRow(ids.Suchtreffer,r._row,h,{...r,Status:'Zurückgestellt'})]);return;
-      }
-      if(r.Objekt_ID)throw Error('Dieser Treffer ist bereits mit '+r.Objekt_ID+' verknüpft.');
+      if(!r||!before||r.Status!==before.Status||r.Objekt_ID!==before.Objekt_ID)throw Error('Treffer hat sich geändert. Bitte aktualisieren.');
+      const d=matrix(v[7]).find(x=>x.Treffer_ID===key)||{};
+      const requests=[];
+      if(verdict!=='Ohne Bewertung'&&person)requests.push(append(ids.Suchfeedback,header(v[5]),{Feedback_ID:uuid('FB'),Treffer_ID:key,Zeitpunkt:new Date().toISOString(),Person:person,Urteil:verdict,Gruende_JSON:JSON.stringify(why),Notiz:String(f.get('note')||'')}));
+      const set=(name,value)=>requests.push(patch(ids.Suchtreffer,r._row,h.indexOf(name),value));
+      if(action==='feedback'){if(!requests.length)throw Error('Bitte ein Urteil auswählen.');await write(requests);return}
+      if(r.Objekt_ID)throw Error('Bereits übernommen.');
+      if(action==='reject'||action==='star'){set('Status',action==='star'?'Vorgemerkt':'Aussortiert');await write(requests);return}
+      if(action!=='promote')throw Error('Entscheidung fehlt.');
+      const norm=url=>String(url||'').split(/[?#]/)[0].replace(/\/$/,'');
+      const linked=records(v[1]).find(o=>norm(r.Inseratslink)&&norm(o.Inseratslink)===norm(r.Inseratslink));
+      if(linked){set('Objekt_ID',linked.Objekt_ID);set('Status','Übernommen');await write(requests);return}
       const oh=header(v[1]),existing=v[1].slice(1).map(x=>String(x[oh.indexOf('Objekt_ID')]||''));
       const max=Math.max(0,...existing.map(x=>/^H\d+$/.test(x)?Number(x.slice(1)):0));
       const object='H'+String(max+1).padStart(3,'0'),src=uuid('SRC'),date=new Date().toISOString().slice(0,10);
       const obj={Objekt_ID:object,Anzeigename:r.Titel,Rolle:'Kaufkandidat',Status:'Offen',Objektart:r.Objektart,'Ort/Gemeinde':r.Ort,Inseratslink:r.Inseratslink,Stand:date};
-      const requests=[append(ids.Objekte,oh,obj),append(ids.Quellen,header(v[4]),{Quelle_ID:src,Objekt_ID:object,Quellentyp:'Inserat',Titel:r.Titel,Original_Link:r.Inseratslink,Abfragedatum:date,Dateistatus:'Link dokumentiert'})];
-      const ah=header(v[2]);
-      for(const [field,cat,metric,unit] of [['Wohnflaeche_m2','Flächen','Wohnnutzfläche','m²'],['Garten_m2','Flächen','Garten','m²'],['Zimmer','Grundriss','Zimmer','Anzahl']]){
+      requests.push(append(ids.Objekte,oh,obj),append(ids.Quellen,header(v[4]),{Quelle_ID:src,Objekt_ID:object,Quellentyp:'Inserat',Titel:r.Titel,Original_Link:r.Inseratslink,Abfragedatum:date,Dateistatus:'Link dokumentiert'}));
+      const ah=header(v[2]);r.Terrasse_m2=d.Terrasse_m2;r.Baujahr=d.Baujahr;
+      for(const [field,cat,metric,unit] of [['Wohnflaeche_m2','Flächen','Wohnnutzfläche','m²'],['Garten_m2','Flächen','Garten','m²'],['Zimmer','Grundriss','Zimmer','Anzahl'],['Terrasse_m2','Flächen','Terrasse','m²'],['Baujahr','Gebäude','Baujahr','Jahr']]){
         if(n(r[field])==null)continue;
         requests.push(append(ids.Angaben,ah,{Angabe_ID:uuid('ANG'),Objekt_ID:object,Kategorie:cat,Merkmal:metric,Wert:n(r[field]),Einheit:unit,Quelle_ID:src,Datenstatus:'Inseratsangabe',Stand:date}));
       }
@@ -202,48 +262,269 @@ const scout=(()=>{
         if(n(r[field])==null)continue;
         requests.push(append(ids['Preise & Kosten'],ph,{Eintrag_ID:uuid('PRC'),Objekt_ID:object,Datum:date,Art:art,Betrag:n(r[field]),Währung:'EUR',Quelle_ID:src,Datenstatus:status}));
       }
-      const all=n(r.All_in_EUR),listing=n(r.Inserat_EUR);
-      if(all!=null&&listing!=null&&all>=listing)requests.push(append(ids['Preise & Kosten'],ph,{Eintrag_ID:uuid('PRC'),Objekt_ID:object,Datum:date,Art:'Erwerbsnebenkosten gesamt',Betrag:Math.round((all-listing)*100)/100,Währung:'EUR',Quelle_ID:src,Datenstatus:r.All_in_Status||'Schätzung'}));
-      requests.push(await updateRow(ids.Suchtreffer,r._row,h,{...r,Objekt_ID:object,Status:action==='review'?'Kaufprüfung angefordert':'Hauptbewertung'}));
-      await write(requests);
+
+      const all=n(r.All_in_EUR),listing=n(r.Inserat_EUR),mandatory=n(d.Pflichtzukauf_EUR)??0;
+      const addCost=(Art,Betrag,Datenstatus)=>requests.push(append(ids['Preise & Kosten'],ph,{Eintrag_ID:uuid('PRC'),Objekt_ID:object,Datum:date,Art,Betrag,Währung:'EUR',Quelle_ID:src,Datenstatus}));
+      if(mandatory>0)addCost('Pflichtzukäufe gesamt',mandatory,'Inseratsangabe');
+      if(all!=null&&listing!=null&&all>=listing+mandatory)addCost(/Teilrechnung/i.test(r.All_in_Status)?'Erwerbskosten – Teilrechnung':'Erwerbsnebenkosten gesamt',Math.round((all-listing-mandatory)*100)/100,r.All_in_Status||'Schätzung');
+      for(const [Ziel,Verkehrsmittel,t] of [['KNAPP','Auto',r.Auto_Arbeitsweg_min],['VTU','Auto',d.Auto_VTU_min],['Jakominiplatz','Öffis',r.OEffi_Stadtziel_min]]){
+        if(n(t)!=null)requests.push(append(ids['Mobilität'],header(v[6]),{Route_ID:uuid('RT'),Objekt_ID:object,Ziel,Verkehrsmittel,Minuten:n(t),'Abschnitt/Umfang':'Tür zu Tür',Stand:date,Datenstatus:'Suchlauf · Richtwert',Quelle_ID:src,Kommentar:r.Quellenstand}));
+      }
+      set('Objekt_ID',object);set('Status','Übernommen');await write(requests);
       window.dispatchEvent(new Event('fh-scout-promoted'));
     });
   }
-  function renderPage(app){
-    const ready=config&&mode&&readToken;
-    const show=rows.filter(r=>filter==='Alle'||r.Status===filter).sort((a,b)=>(fit(b).value??-1)-(fit(a).value??-1));
-    app.innerHTML='<div class="top"><div><div class="eyebrow">Immobiliensuche</div><h1>Suchagent</h1><p>Neue Inserate nach persönlicher Passung. Rückmeldungen verbessern die Reihenfolge.</p></div></div>'+
-      (!ready?'<p class="notice">Bitte die private Google-Tabelle verbinden, um Suchtreffer zu laden.</p>':'')+
-      (error?'<p class="notice error" role="alert">'+e(error)+'</p>':'')+
-      '<div class="filters"><select aria-label="Trefferstatus" id="scout-filter">'+['Neu','Alle','Zurückgestellt','Hauptbewertung','Kaufprüfung angefordert','Kaufprüfung läuft','Kaufprüfung fertig','Kaufprüfung Fehler'].map(v=>'<option '+(filter===v?'selected':'')+'>'+e(v)+'</option>').join('')+'</select>'+
-      '<button data-scout="refresh" '+(!ready?'disabled':'')+'>Aktualisieren</button><button data-scout="connect" '+(!ready?'disabled':'')+'>'+(active()?'Schreibzugriff aktiv':'Google-Schreibzugriff aktivieren')+'</button></div>'+
-      '<p class="muted">Google verlangt für Änderungen Bearbeitungszugriff auf deine Tabellen. Die App schreibt nur in die ausgewählte Datenbank. Passung ist eine Orientierung anhand bekannter Angaben und eurer Rückmeldungen.</p>'+
-      '<div class="scout-grid">'+show.map(card).join('')+'</div>'+(!show.length?'<p class="notice">Keine Treffer für diesen Status geladen.</p>':'');
-    document.getElementById('scout-filter').onchange=ev=>{filter=ev.target.value;render()};
+
+
+  const titles={budget:'Budget und Wohnfläche',region:'Suchgebiet und Wege',bed:'Räume und Außenbereich',year:'Bauweise und Technik',sources:'Quellen'};
+  const priorities=['Muss','Wichtig','Wünschenswert','Egal'];
+  function setting(p){
+    const k=p.Kriterium,i=p._row,t=p.Typ;
+    const input=(j,v,label,kind='number')=>`<label>${label}<input type="${kind}" ${kind==='number'?'min="0" step="any"':''} data-col="${j}" value="${e(v)}"></label>`;
+    let fields='';
+    if(t==='choice')fields=Object.entries(parse(p.Regeln_JSON)).map(([x,w])=>`<label class="check"><input type="checkbox" data-choice="${e(x)}" data-weight="${w||1}" ${w>0?'checked':''}>${e(x)}</label>`).join('');
+    if(t==='text')fields=input(2,p.Ziel,'Kommagetrennt','text');
+    if(t==='switch')fields=`<select aria-label="${e(p.Bezeichnung)}" data-col="2">${['Ja','Nein'].map(v=>`<option ${v===p.Ziel?'selected':''}>${v}</option>`).join('')}</select>`;
+    if(['max','min','range'].includes(t))fields=input(2,p.Ziel,t==='max'?'Ziel bis':'Ab')+(t==='range'||k==='budget'?input(3,p.Obergrenze,k==='budget'?'Erweitert bis':'Bis'):'')+input(4,p.Toleranz,'Toleranz');
+    if(t==='zones')fields='<div id="sf-zones"></div><p>In der Kartenansicht kannst du Kreise hinzufügen.</p>';
+    const weighted=!['sources','excluded','region','extra'].includes(k);
+    return `${titles[k]?`<h3>${titles[k]}</h3>`:''}<section class="sf-setting" data-row="${i}"><strong>${e(p.Bezeichnung)} ${k==='budget'?'(€)':/^(area|garden)$/.test(k)?'(m²)':/^(car|vtu|transit)$/.test(k)?'(min)':''}</strong>
+      <div class="sf-values">${fields}</div>${weighted?`<div class="sf-weights"><select aria-label="Priorität" data-col="7">${priorities.map(x=>`<option ${p.Priorität===x?'selected':''}>${x}</option>`).join('')}</select><label>Gewicht <input type="range" min="0" max="40" step="1" data-col="5" value="${n(p.Gewicht)||0}"><output>${n(p.Gewicht)||0}</output></label></div>`:''}</section>`;
+  }
+  let pendingSave=Promise.resolve(),draft=null;
+  function settings(){
+    if(!loaded)return;
+    draft=structuredClone(profileRaw);
+    const d=dialog(`<div class="sf-toolbar"><h2>Sucheinstellungen</h2>${btn('close','','Fertig')}</div><p>Gemeinsam für beide · automatisch gespeichert. Bei jedem Suchlauf wird das Profil neu gelesen.</p><details><summary>Wie wird bewertet?</summary><p>Muss schließt belegte Verstöße aus. Die Priorität gibt ein Startgewicht vor, das du verändern kannst. Toleranz ist die Abweichung, ab der ein Wert keine Punkte mehr erhält. Unbekannte Angaben senken die Datenabdeckung. Bei Typ und Sanierung sind nur angehakte Varianten zugelassen. Erwerbsnebenkosten sind immer enthalten.</p></details><div id="sf-config">${profile.map(setting).join('')}</div>`,true);
+    d.querySelector('[role=status]').textContent=active()?'Gespeichert':'Lesemodus · Änderungen benötigen Schreibzugriff.';
+    if(!active()){
+      d.querySelectorAll('#sf-config input,#sf-config select').forEach(el=>el.disabled=true);
+      d.querySelector('.sf-toolbar').insertAdjacentHTML('beforeend',btn('unlock','','Bearbeiten','primary'));
+    }
+    const z=d.querySelector('#sf-zones');
+    if(z)z.innerHTML=zoneList().map(([a,b,r,t],i)=>`<p>${e(t)} · ${e(r)} km · ${(+a).toFixed(3)}, ${(+b).toFixed(3)} ${btn('removeZone',i,'Entfernen')}</p>`).join('')||'Keine eigenen Kreise';
+    if(!active())d.querySelectorAll('[data-scout=removeZone]').forEach(x=>x.disabled=true);
+    d.oncancel=ev=>{if(d.querySelector('#sf-config')&&d.dataset.saving==='1')ev.preventDefault()};
+  }
+  const zoneList=()=>arr(profile.find(x=>x.Kriterium==='zones')?.Regeln_JSON);
+  function saveSettings(i,changes){
+    const d=document.getElementById('scout-dialog'),msg=d.querySelector('[role=status]'),sheet=config.sheet;
+    const row=draft[i];const before=changes.map(([col])=>row[col]??'');
+    for(const [col,val] of changes)row[col]=val;
+    const rev=d.dataset.rev=String(Number(d.dataset.rev||0)+1);
+    d.dataset.saving='1';msg.textContent='Wird gespeichert …';
+    pendingSave=pendingSave.then(async()=>{
+      if(config?.sheet!==sheet||!active())throw Error('Zugriff abgelaufen. Bitte erneut anmelden.');
+      const ids=await state(),[fresh]=await read(['Suchprofil'],writeToken);
+      if(fresh[i]?.[0]!==row[0]||changes.some(([col],j)=>String(fresh[i][col]??'')!==String(before[j])))throw Error('Profil wurde parallel geändert. Bitte neu laden.');
+      const stamp=new Date().toISOString();
+      await write([...changes.map(([col,val])=>patch(ids.Suchprofil,i,col,val)),patch(ids.Suchsteuerung,8,1,stamp)]);
+      if(config?.sheet!==sheet)return;
+      for(const [col,val] of changes)fresh[i][col]=val;
+      profileRaw=fresh;profile=matrix(fresh).filter(p=>p.Kriterium);control.Profilstand=stamp;
+      if(d.dataset.rev===rev){msg.textContent='✓ Gespeichert';d.dataset.saving='0';paint()}
+    }).catch(err=>{d.dataset.saving='0';msg.textContent='Nicht gespeichert · '+err.message;d.querySelectorAll('#sf-config input,#sf-config select').forEach(el=>el.disabled=true);error=msg.textContent;paint()});
+  }
+  function editSetting(el){
+    const line=el.closest('[data-row]');if(!line)return;
+    const i=+line.dataset.row,row=draft[i],col=Number(el.dataset.col),changes=[];
+    if(el.hasAttribute('data-choice')){
+      const obj=parse(row[6]);obj[el.dataset.choice]=el.checked?Number(el.dataset.weight):0;
+      if(!Object.values(obj).some(Number)){el.checked=true;return}
+      changes.push([6,JSON.stringify(obj)]);
+    }else{
+      const val=['number','range'].includes(el.type)&&el.value!==''?Number(el.value):el.value.trim();
+      if(!el.checkValidity()||([2,3].includes(col)&&['budget','area'].includes(row[0])&&(val===''||(col===2?val>Number(row[3]):val<Number(row[2]))))){
+        el.value=row[col];el.closest('dialog').querySelector('[role=status]').textContent='Bitte einen gültigen Bereich eingeben.';return
+      }
+      changes.push([col,val]);
+      const autoWeight=w=>{line.querySelector('[data-col="5"]').value=w;line.querySelector('output').value=w;changes.push([5,w])};
+      if(col===7)autoWeight(({Muss:15,Wichtig:10,Wünschenswert:5,Egal:0})[val]);
+      if(col===5&&(val===0||row[7]==='Egal')){const p=val?'Wichtig':'Egal';line.querySelector('[data-col="7"]').value=p;changes.push([7,p])}
+      if(col===2&&val!==''&&row[7]==='Egal'&&line.querySelector('[data-col="7"]')){line.querySelector('[data-col="7"]').value='Wünschenswert';changes.push([7,'Wünschenswert']);autoWeight(5)}
+    }
+    saveSettings(i,changes);
+  }
+  function storeZones(zones){
+    const p=profile.find(x=>x.Kriterium==='zones');
+    if(!p)return;
+    change(async()=>{
+      const ids=await state(),[t]=await read(['Suchprofil'],writeToken);
+      if(t[p._row]?.[0]!=='zones'||t[p._row][6]!==p.Regeln_JSON)throw Error('Bitte Kartengebiete neu laden.');
+      await write([patch(ids.Suchprofil,p._row,6,JSON.stringify(zones)),patch(ids.Suchprofil,p._row,5,zones.length?Number(p.Gewicht)||5:0),patch(ids.Suchsteuerung,8,1,new Date().toISOString())]);
+    });
+  }
+
+
+  const cash=v=>n(v)==null?'Offen':n(v).toLocaleString('de-AT',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+  const val=(v,unit='')=>n(v)==null?'–':n(v).toLocaleString('de-AT')+unit;
+  function urls(r){
+    const pics=(dataObject(r.Objekt_ID)?.photos||[]).map(x=>x.src).filter(x=>x?.startsWith('data:image/webp;base64,'));
+    return [...new Set([...pics,...arr(detailsOf(r).Bilder_JSON).map(safeURL).filter(Boolean)])];
+  }
+  function cover(o){
+    const r=rows.find(x=>x.Objekt_ID===o.id),src=r&&urls(r)[0];
+    return src?`<img loading="lazy" referrerpolicy="no-referrer" src="${e(src)}" alt="${e(o.name)}" data-sf-img>`:art(o);
+  }
+  function photo(r,j=0,big=false){
+    const list=urls(r),key=r.Treffer_ID,z=list.length,i=((j%z)+z)%z;
+    return `<div class="sf-photo ${big?'sf-big':''}" data-index="${i||0}" data-tid="${e(key)}">
+    ${z?`<button class="sf-image" data-scout="${big?'close':'zoom'}" data-key="${e(key)}"><img data-sf-img decoding="async" loading="lazy" referrerpolicy="no-referrer" src="${e(list[i])}" alt="${e(r.Titel)} · Foto ${i+1}"></button>`:`<div class="sf-fallback">${linkOut(r.Inseratslink,'Fotos im Inserat')||'Kein Bild verfügbar'}</div>`}
+    ${z>1?btn('prev',key,'‹','sf-prev')+btn('next',key,'›','sf-next'):''}
+    ${z?`<span class="sf-count">${i+1} / ${z} · ${e(detailsOf(r).Bildhinweis||r.Quelle)}</span>`:''}
+    ${big?btn('close','','Schließen','sf-exit'):`<span class="sf-pill sf-${stagesSearch.indexOf(status(r))}">${e(status(r))}</span>`}</div>`;
+  }
+  function slidePhoto(el,step){
+    const box=el.closest('.sf-photo'),r=rows.find(x=>x.Treffer_ID===box?.dataset.tid);
+    if(r&&urls(r).length>1)box.outerHTML=photo(r,Number(box.dataset.index)+step,box.classList.contains('sf-big'));
   }
   function card(r){
-    const s=fit(r),url=safeURL(r.Inseratslink),report=safeURL(r.Pruefbericht),key=e(r.Treffer_ID),can=!r.Objekt_ID&&r.Status==='Neu';
-    const money=v=>n(v)==null?'Offen':new Intl.NumberFormat('de-AT',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(n(v));
-    return '<article class="panel scout-card"><div class="eyebrow">'+e(r.Status)+' · '+e(r.Ort)+'</div><h2>'+e(r.Titel)+'</h2>'+
-      '<div class="scout-kpi"><span>Passung zum Suchprofil</span><strong>'+(s.value==null?'Offen':s.value+' %')+'</strong><small>'+s.coverage+' % Datenabdeckung · '+s.count+' passende Rückmeldungen</small></div>'+
-      '<p><b>Inseratspreis</b> '+money(r.Inserat_EUR)+'<br><b>All-in beim Kauf</b> '+money(r.All_in_EUR)+' · '+e(r.All_in_Status||'offen')+'</p>'+
-      '<p>'+e(r.Objektart)+' · '+e(r.Wohnflaeche_m2||'?')+' m² · '+e(r.Zimmer||'?')+' Zimmer</p><p>'+e(r.Kurzfazit)+'</p>'+
-      (r.Datenluecken?'<p class="muted">Offen · '+e(r.Datenluecken)+'</p>':'')+
-      '<details><summary>Warum diese Passung?</summary>'+factors(r).map(([k,label,w,v])=>'<div class="row"><span>'+e(label)+'</span><b>'+(v==null?'Offen':Math.round(v*100)+' %')+'</b></div>').join('')+
-      '<p class="muted">Unbekannte Kriterien bleiben aus der Wertung. Persönliche Rückmeldungen verändern die Passung um höchstens 15 Prozentpunkte. Ziele und Gewichte stehen im Tabellenblatt Suchprofil.</p></details>'+
-      '<p class="muted">'+names.map(p=>{const x=fit(r,p);return e(p)+' · '+(x.value==null?'offen':x.value+' %')}).join(' / ')+'</p>'+
-      '<div class="filters">'+(url?'<a target="_blank" rel="noopener noreferrer" href="'+e(url)+'">Inserat ↗</a>':'')+
-      (report?'<a target="_blank" rel="noopener noreferrer" href="'+e(report)+'">Kaufprüfung ↗</a>':'')+
-      '<button data-scout="feedback" data-key="'+key+'">Bewerten</button>'+
-      (can?'<button data-scout="promote" data-key="'+key+'">Hauptbewertung</button><button data-scout="review" data-key="'+key+'">Kaufprüfung anfordern</button><button data-scout="hold" data-key="'+key+'">Zurückstellen</button>':r.Status==='Zurückgestellt'?'<button data-scout="restore" data-key="'+key+'">Wieder öffnen</button>':'')+'</div></article>';
+    const d=detailsOf(r),key=r.Treffer_ID,st=status(r),o=dataObject(r.Objekt_ID);if(o)r={...r,...fromObject(o)};const s=fit(r);
+    const q=o?acquisition(o):null,listing=q?.listing??r.Inserat_EUR,all=q?.all??r.All_in_EUR;
+    const metric=(k,v)=>`<div><small>${k}</small><b>${e(v)}</b></div>`;
+    const person=names.map(p=>`${e(p)} · ${pct(fit(o?fromObject(o):r,p))}`).join(' &nbsp; / &nbsp; ');
+    const facts=arr(r.Merkmale_JSON);
+    return `<article class="sf-card">${photo(r)}<div class="sf-inside">
+      <div class="sf-heading"><div><div class="eyebrow">${e(r.Ort)} · ${e(r.Objektart)}</div><h2>${e(r.Titel)}</h2></div><div class="sf-fit"><strong>${pct(s)}</strong><small>Passung</small></div></div>
+      <div class="sf-price"><span>Inseratspreis</span><b>${cash(listing)}</b><span>All-in beim Kauf <small>${e(q?.status||r.All_in_Status||'offen')}</small></span><b>${cash(all)}</b></div>
+      <div class="sf-numbers">${metric('Wohnen',val(r.Wohnflaeche_m2,' m²'))}${metric('Garten',val(r.Garten_m2,' m²'))}${metric('Zimmer',val(r.Zimmer))}${metric('Inserat / m²',n(r.Wohnflaeche_m2)>0&&n(listing)!=null?cash(n(listing)/n(r.Wohnflaeche_m2)):'–')}</div>
+      <div class="sf-routes">${metric('Auto · KNAPP',val(r.Auto_Arbeitsweg_min,' min'))}${metric('Auto · VTU',val(d.Auto_VTU_min,' min'))}${metric('Öffis · Jakomini',val(r.OEffi_Stadtziel_min,' min'))}</div>
+      <p class="sf-line">${e([d.Baujahr&&'BJ '+d.Baujahr,d.Heizung,d.Terrasse_m2&&d.Terrasse_m2+' m² Terrasse',...facts.slice(0,2)].filter(Boolean).join(' · '))}</p>
+      <p>${e(r.Kurzfazit)}</p>${r.Datenluecken?`<p class="sf-open"><b>Offen</b> · ${e(r.Datenluecken)}</p>`:''}
+      <details><summary>${s.coverage} % belegt · So entsteht die Passung</summary>
+      <p>${person}</p>${factors(o?fromObject(o):r).map(([k,l,w,x,prio])=>`<div class="sf-factor"><span>${e(l)} · ${e(prio)}</span><b>${x==null?'Offen':Math.round(x*100)+' %'}</b></div>`).join('')}
+      <p>Unbekannte Werte bleiben offen. ${s.count} ähnliche Bewertungen · ${s.delta.toFixed(1)} Prozentpunkte. Maximal ±15 Punkte.</p>
+      <p>${e(facts.join(' · '))}</p><small>${e(r.Quellenstand)} · ${e(d.Ortshinweis)} ${linkOut(d.Lagequelle,'Lagequelle')}</small></details>
+      <div class="sf-links">${linkOut(r.Inseratslink,e(r.Quelle||'Inserat'))} ${linkOut(r.Pruefbericht,'Bericht')} ${btn('feedback',key,'Bewerten')}</div>
+      <div class="sf-actions">${r.Objekt_ID?btn('open',r.Objekt_ID,'Zur Übersicht · '+e(r.Objekt_ID),'primary'):btn('promote',key,'Übernehmen','primary')+(st==='Vorgemerkt'?'':btn('star',key,'☆ Vormerken'))+(st==='Aussortiert'?'':btn('reject',key,'Aussortieren'))}</div>
+    </div></article>`;
   }
+  const rank=r=>{const o=dataObject(r.Objekt_ID),s=fit(o?fromObject(o):r);return (s.value??0)*(.7+.003*s.coverage)};
+  function renderPage(app){
+    const show=rows.filter(r=>filter==='Alle'||status(r)===filter).map(r=>{const o=dataObject(r.Objekt_ID);return o?{...r,...fromObject(o)}:r}).sort((a,b)=>rank(b)-rank(a));
+    const tabs=(list,cur,action,count)=>list.map(x=>btn(action,x,e(x)+(count?' · '+(x==='Alle'?rows.length:rows.filter(r=>status(r)===x).length):''),x===cur?'sf-current':'')).join('');
+    const last=runs.at(-1),next=control['Nächster Lauf'];
+    app.innerHTML=`<section class="sf-page"><div class="sf-toolbar"><div><div class="eyebrow">Bis zu 5 neue Vorschläge pro Lauf</div><h1>Suchagent</h1></div><div class="sf-links">${loaded?btn('settings','','⚙ Sucheinstellungen'):''}${mode?btn('refresh','','↻ Aktualisieren'):''}</div></div>
+      ${error?`<p class="notice" role="alert">${e(error)}</p>`:''}
+      ${!mode?'<p class="notice">Bitte die private Google-Tabelle verbinden.</p>':!loaded?'<p>Suchdaten werden geladen …</p>'+btn('connect','','Mit Google verbinden'):`
+      <p class="muted">Letzter Lauf · ${e(last?.Zeitpunkt||'offen')} &nbsp; Nächster Lauf · ${e(next||control.Zeitplan||'offen')}</p>
+      <div class="sf-toolbar sf-tabs"><div>${tabs([...stagesSearch,'Alle'],filter,'filter',true)}</div><div>${tabs(['Kacheln','Liste','Karte'],view,'view',false)}</div></div>
+      ${view==='Karte'?'<div id="sf-mapview"></div>':show.length?`<div class="sf-grid ${view==='Liste'?'sf-list':''}">${show.map(card).join('')}</div>`:'<p class="notice">Keine Treffer in dieser Auswahl.</p>'}
+      <details class="sf-log"><summary>Suchprotokoll und Quellen</summary>${runs.slice(-5).reverse().map(x=>`<p><b>${e(x.Zeitpunkt)} · ${e(x.Neue_Treffer)} neu</b><br>${e(x.Quellen)}<br>${e(x.Fehler||x.Notiz)}</p>`).join('')}<small>Änderungen werden in der verbundenen privaten Tabelle gespeichert. Die erste Änderung benötigt Google-Schreibzugriff.</small></details>`}</section>`;
+    if(view==='Karte'&&loaded)mapView(app.querySelector('#sf-mapview'),show);
+  }
+
+
+  function mapView(root,items){
+    const refs=arr(control.Referenzpunkte),geo=items.filter(r=>n(r.detail.Breite)!=null&&n(r.detail.Laenge)!=null);
+    const points=geo.map(r=>[+r.detail.Breite,+r.detail.Laenge,r]);
+    root.innerHTML=`<div class="sf-toolbar"><div class="sf-links">${btn('price','',displayPrice?'Passung zeigen':'Inseratspreis zeigen')}<label><input id="sf-ref" type="checkbox" checked> Bezugspunkte</label></div>
+      <div class="sf-links"><select id="sf-zone" aria-label="Gebiet markieren"><option value="">Karte erkunden</option><option>Bevorzugt</option><option>Ausschließen</option></select><select id="sf-radius" aria-label="Radius">${[.5,1,2,3,5,10].map(v=>`<option value="${v}">${v} km</option>`).join('')}</select><button id="sf-add" disabled>Kreis um Kartenmitte speichern</button></div></div>
+      <div class="sf-spatial"><div><div class="sf-map" tabindex="0" aria-label="Karte verschieben mit Pfeiltasten"><div class="sf-plane"></div><div class="sf-mapctrl"><button aria-label="Vergrößern">+</button><button aria-label="Verkleinern">−</button><button>Alle</button></div><a class="sf-credit" target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a></div>
+      <small id="sf-mapnote">≈ steht für Straßen- oder Ortsmitte. Die tatsächliche Lage kann abweichen. Beim Kartenaufruf lädt dein Browser Kartenausschnitte von OpenStreetMap.</small><div class="sf-locations"></div></div><div id="sf-focus"></div></div>`;
+    const box=root.querySelector('.sf-map'),plane=box.firstElementChild,ref=root.querySelector('#sf-ref'),zone=root.querySelector('#sf-zone'),radius=root.querySelector('#sf-radius'),add=root.querySelector('#sf-add');
+    const project=(a,b)=>[(+b+180)/360,(1-Math.asinh(Math.tan(Math.max(-85,Math.min(85,a))*Math.PI/180))/Math.PI)/2];
+    const inverse=([x,y])=>[Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI,x*360-180];
+    let center,zoom,drag;
+    const size=()=>256*2**zoom;
+    function fitMap(){
+      const coords=points.map(([a,b])=>project(a,b)).concat((ref.checked||!points.length?refs:[]).map(([,a,b])=>project(a,b)));
+      if(!coords.length){center=[.5,.5];zoom=2;return}
+      const span=i=>{const values=coords.map(p=>p[i]);return [Math.min(...values),Math.max(...values)]};
+      const [x,X]=span(0),[y,Y]=span(1);center=[(x+X)/2,(y+Y)/2];zoom=14;
+      while(zoom>2&&((X-x)*size()>box.clientWidth-140||(Y-y)*size()>box.clientHeight-120))zoom--;
+    }
+    function select(r){
+      if(!r)return;
+      selected=r.Treffer_ID;
+      root.querySelector('#sf-focus').innerHTML=card(r);
+      root.querySelectorAll('[data-loc]').forEach(x=>x.classList.toggle('sf-selected',x.dataset.loc===selected));
+    }
+    function draw(){
+      if(!box.isConnected)return;
+      const w=box.clientWidth,h=box.clientHeight,S=size(),x=center[0]*S-w/2,y=center[1]*S-h/2,xy=(a,b)=>{const [u,v]=project(a,b);return [u*S-x,v*S-y]};
+      const pos=(u,v)=>`left:${u}px;top:${v}px`;
+      const frag=document.createDocumentFragment();
+      for(let i=Math.floor(x/256);i*256<x+w;i++)for(let j=Math.floor(y/256);j*256<y+h;j++){
+        if(i<0||j<0||i>=2**zoom||j>=2**zoom)continue;
+        const img=new Image();img.className='sf-tile';img.alt='';img.draggable=false;img.referrerPolicy='origin';img.style.cssText=pos(i*256-x,j*256-y);
+        img.onerror=()=>{root.querySelector('#sf-mapnote').textContent='Kartenhintergrund teilweise nicht verfügbar. ≈ markiert eine ungefähre Lage.'};
+        img.src=`https://tile.openstreetmap.org/${zoom}/${i}/${j}.png`;frag.append(img);
+      }
+      function overlay(css,a,b,label){
+        const el=document.createElement(label?'button':'div');el.className=css;el.style.cssText=pos(...xy(a,b));el.textContent=label||'';frag.append(el);return el
+      }
+      const circles=zoneList().slice();
+      if(zone.value)circles.push([...inverse(center),+radius.value,zone.value]);
+      for(const [a,b,km,t] of circles){
+        const disk=overlay('sf-disk'+(t==='Ausschließen'?' sf-exclude':''),a,b);
+        disk.style.width=disk.style.height=(2*km*S/40075/Math.cos(a*Math.PI/180))+'px';
+      }
+      if(ref.checked)for(const [l,a,b] of refs)overlay('sf-ref',a,b,l).disabled=true;
+      const used=[];
+      for(const [a,b,r] of points){
+        const approx=r.detail.Genauigkeit!=='Adresse',label=(approx?'≈ ':'')+(displayPrice&&n(r.Inserat_EUR)?Math.round(n(r.Inserat_EUR)/1000)+' T€':pct(fit(r)));
+        const el=overlay('sf-pin sf-'+stagesSearch.indexOf(status(r)),a,b,label);
+        const [u,v]=xy(a,b);let shift=0;
+        while(used.some(([i,j])=>Math.abs(i-u)<78&&Math.abs(j-v-shift)<34))shift+=36;
+        used.push([u,v+shift]);el.style.marginTop=shift+'px';el.dataset.loc=r.Treffer_ID;
+        if(shift)el.style.setProperty('--pin-line',shift+'px');
+        el.title=r.Titel+' · '+r.detail.Ortshinweis;
+        el.onclick=()=>select(r);
+      }
+      plane.replaceChildren(frag);plane.style.transform='';select(items.find(r=>r.Treffer_ID===selected)||items[0]);
+    }
+    const list=root.querySelector('.sf-locations');
+    items.forEach(r=>{
+      const b=document.createElement('button');b.dataset.loc=r.Treffer_ID;b.textContent=(geo.includes(r)?r.detail.Genauigkeit+' · ':'Ohne Koordinaten · ')+(r.detail.Ortshinweis||r.Ort)+' · '+pct(fit(r));
+      b.onclick=()=>{if(geo.includes(r)){center=project(r.detail.Breite,r.detail.Laenge);draw()}select(r)};list.append(b)
+    });
+    function pan(dx,dy){center=[clip(center[0]-dx/size()),clip(center[1]-dy/size())];draw()}
+    box.onpointerdown=ev=>{if(ev.target.closest('button,a'))return;drag=[ev.clientX,ev.clientY];box.setPointerCapture(ev.pointerId)};
+    box.onpointermove=ev=>{if(drag)plane.style.transform=`translate(${ev.clientX-drag[0]}px,${ev.clientY-drag[1]}px)`};
+    box.onpointerup=ev=>{if(drag)pan(ev.clientX-drag[0],ev.clientY-drag[1]);drag=null};
+    box.onpointercancel=()=>{drag=null;plane.style.transform=''};
+    box.onkeydown=ev=>{const d={ArrowRight:[-80,0],ArrowLeft:[80,0],ArrowUp:[0,80],ArrowDown:[0,-80]}[ev.key];if(d){ev.preventDefault();pan(...d)}};
+    box.querySelectorAll('.sf-mapctrl button').forEach((el,i)=>el.onclick=()=>{if(i===2)fitMap();else zoom=Math.max(2,Math.min(18,zoom+(i?-1:1)));draw()});
+    ref.onchange=()=>{fitMap();draw()};zone.onchange=()=>{add.disabled=!zone.value;draw()};radius.onchange=draw;
+    add.onclick=()=>{if(zone.value)storeZones([...zoneList(),[...inverse(center).map(x=>+x.toFixed(5)),+radius.value,zone.value]])};
+    fitMap();draw();
+    if(window.ResizeObserver){const observer=new ResizeObserver(()=>{if(!box.isConnected)observer.disconnect();else draw()});observer.observe(box)}
+  }
+
+
   document.addEventListener('click',ev=>{
     const b=ev.target.closest('[data-scout]');if(!b)return;
     const a=b.dataset.scout,k=b.dataset.key;
-    if(a==='connect')connect();else if(a==='refresh')load();else if(a==='close')document.getElementById('scout-dialog').close();
-    else if(a==='feedback')openFeedback(k);else if(['promote','review','hold','restore'].includes(a))decide(k,a);
+    if(a==='connect')connect();else if(a==='unlock')connect(settings);else if(a==='refresh')load();
+    else if(a==='close'){const d=b.closest('dialog');if(d?.dataset.saving==='1')pendingSave.then(()=>{if(!error)d?.close()});else d?.close()}
+    else if(a==='view'){view=k;render()}
+    else if(a==='filter'){filter=k;render()}
+    else if(a==='price'){displayPrice=!displayPrice;render()}
+    else if(a==='settings')settings();
+    else if(a==='removeZone'){if(active()&&b.closest('dialog').dataset.saving!=='1')storeZones(zoneList().filter((_,i)=>i!==+k))}
+    else if(a==='review')review(k);
+    else if(a==='open')openObj(k);
+    else if(a==='zoom'){const r=rows.find(x=>x.Treffer_ID===k);if(r)dialog(photo(r,+b.closest('.sf-photo').dataset.index,true),true)}
+    else if(a==='next'||a==='prev')slidePhoto(b,a==='next'?1:-1);
+    else if(['star','reject','promote','feedback'].includes(a))choose(k,a);
   });
-  document.addEventListener('submit',ev=>{if(ev.target.id==='scout-feedback-form'){ev.preventDefault();feedbackSubmit(ev.target)}});
-  return {bind,renderPage,badge,fit};
-})();
+  document.addEventListener('submit',ev=>{
+    if(!['scout-feedback-form','sf-job'].includes(ev.target.id))return;
+    ev.preventDefault();if(ev.target.id==='sf-job')queue(ev.target);else decide(ev.target)
+  });
+  document.addEventListener('change',ev=>{if(ev.target.closest('#sf-config'))editSetting(ev.target)});
+  document.addEventListener('input',ev=>{if(ev.target.matches('#sf-config input[type=range]'))ev.target.nextElementSibling.value=ev.target.value});
+  document.addEventListener('keydown',ev=>{const el=document.querySelector('#scout-dialog[open] .sf-big');if(el&&['ArrowLeft','ArrowRight'].includes(ev.key))slidePhoto(el,ev.key==='ArrowRight'?1:-1)});
+  let touch;
+  document.addEventListener('touchstart',ev=>{touch=ev.target.closest('.sf-photo')?ev.touches[0].clientX:null},{passive:true});
+  document.addEventListener('touchend',ev=>{if(touch!=null){const dx=ev.changedTouches[0].clientX-touch;if(Math.abs(dx)>55)slidePhoto(ev.target,dx<0?1:-1);touch=null}},{passive:true});
+  document.addEventListener('error',ev=>{
+    const el=ev.target;if(!el.matches?.('[data-sf-img]'))return;
+    const p=el.closest('.sf-photo'),r=rows.find(x=>x.Treffer_ID===p?.dataset.tid);
+    if(p&&r)p.querySelector('.sf-image').outerHTML=`<div class="sf-fallback">${linkOut(r.Inseratslink,'Fotos im Inserat')||'Foto nicht verfügbar'}</div>`;
+    else if(el.parentElement)el.parentElement.textContent='Foto nicht verfügbar';
+  },true);
+  return {bind,renderPage,badge,fit,cover};
 
+})();
