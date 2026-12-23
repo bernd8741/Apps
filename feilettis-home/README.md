@@ -24,7 +24,7 @@ Die aktive Seite prüft bei Rückkehr nach einer Minute und im Vordergrund alle 
 ## Aufbau
 
 - index.html und styles.css enthalten Layout und Dialoge.
-- app.js zeigt die Übersicht, den Vergleich, die Detailseiten und die zentralen Rating-Einstellungen.
+- app.js zeigt die Übersicht, die Detailseiten und die zentralen Rating-Einstellungen. compare.js zeigt den Vergleich.
 - ratings.js speichert persönliche Änderungen im Browser und bietet einen optionalen Google-Abgleich.
 - sheets.js übernimmt Anmeldung, Ansicht und Aktualisierung.
 - session.js liest die festgelegten Tabellenblätter und unterstützt die kurzzeitige Wiederaufnahme innerhalb des App-Verzeichnisses.
@@ -35,7 +35,7 @@ Keine echten Objektdaten, Originalfotos, Belege oder Zugangsdaten ins öffentlic
 
 ## Objektwechsel, Merkliste und Vergleich
 
-In den Details wechseln Pfeile und Ortsauswahl das Objekt und behalten den gewählten Bereich bei. Ein Herz merkt das Objekt vor. Die Merkliste wird nur mit aktivem Schnellstart in diesem Browserprofil für die ausgewählte Datenbank gespeichert. Die Vergleichsauswahl ist davon unabhängig. Zwei bis vier Objekte lassen sich nach Bereichen oder ausschließlich nach Unterschieden vergleichen. Der ausgewiesene Abstand zum Indexwert bezieht sich auf den Kaufpreis ohne Nebenkosten.
+In den Details wechseln Pfeile und Ortsauswahl das Objekt und behalten den gewählten Bereich bei. Ein Herz merkt das Objekt vor. Die Merkliste wird nur mit aktivem Schnellstart in diesem Browserprofil für die ausgewählte Datenbank gespeichert. Die Vergleichsauswahl ist davon unabhängig. Zwei bis vier Objekte lassen sich nach Bereichen oder ausschließlich nach Unterschieden vergleichen. Die eigene Vergleichsseite scrollt als Ganzes. Beim Kaufpreis je Wohn-m² gilt die reine Wohnfläche, direkt darunter steht der bereinigte Betrag je gewichtetem m².
 
 ## Private Bilder
 
@@ -89,7 +89,7 @@ Pflichtzukäufe genau einmal berücksichtigen. Grunderwerbsteuer, Grundbuch für
 
 Bei einem üblichen österreichischen Kauf als vorläufige Annahme mit der App abgleichen. Stand 20.12.2026 gelten im Modell 3,5 % Grunderwerbsteuer, 1,1 % Eigentumseintragung, 85 € je Eingabe und bei unklarer Vermittlung der zulässige Provisionshöchstsatz inkl. USt. Für Vertrag, Treuhand und Beglaubigung zusammen 2 % brutto als Planwert ansetzen, kein Fixhonorar. Quelle und Aktualitätsprüfung unter https://www.oesterreich.gv.at/de/themen/bauen_und_wohnen/wohnen/8/Seite.210150
 
-Extras ohne belegte Kaufpflicht separat mit Preisfolge zeigen. Finanzierung einschließlich Pfandrecht und Bankkosten, Sofortinvestitionen und laufende Kosten wie Grundsteuer getrennt ausweisen. Den erweiterten Gesamtbedarf und die Werte pro m² ergänzen, sobald die Basis vorliegt. Offene Posten benennen. Historische Käufe nach den damaligen Unterlagen als Teilrechnung behandeln, wenn die Abrechnung fehlt.
+Optionale Zukäufe mit Preisfolge zeigen. Finanzierung und Sofortinvestitionen bleiben außerhalb der Kauf- und Vergleichsrechnung. Offene Posten benennen. Historische Käufe nach den damaligen Unterlagen als Teilrechnung behandeln, wenn die Abrechnung fehlt.
 
 ### Datenpflege
 
@@ -97,7 +97,7 @@ Im Blatt „Preise & Kosten“ je Objekt in EUR mit ISO-Datum, Quelle und Datens
 
 - Basis sind „Inseratspreis“ oder „Kaufpreis“, vorrangig „Vertraglicher Kaufpreis“, plus „Pflichtzukäufe gesamt“, soweit noch nicht enthalten. Separate Extras heißen „Option · Bezeichnung“. Bei einer Pflicht die entsprechende Option entfernen oder historisieren. Das Extraszenario wird nur bei unveränderten Standardsätzen berechnet.
 - „Erwerbsnebenkosten gesamt“ hat Vorrang vor „Erwerbskosten – Teilrechnung“. Beide enthalten ausschließlich Kaufnebenkosten. Einzelposten werden nie zusätzlich auf eine Gesamtsumme addiert. Ist kein Gesamtbetrag hinterlegt, setzen bei Angeboten folgende Zeilen die Annahmen außer Kraft: „Grunderwerbsteuer“, „Grundbuch Eigentum“, „Eingabengebühr“, „Maklerprovision“, „Vertrag & Treuhand“, „Beglaubigung“ und „Sonstige Erwerbskosten gesamt“. Bei separat vereinbarten Auslagen nur überschneidungsfreie Beträge eintragen. 0 bedeutet bestätigt kostenfrei. „Maklerprovision – Rechenwert“ ist eine Schätzung zum Datum des Angebots.
-- „Einmalige Finanzierungskosten gesamt“, „Sofortige Investitionen“ und „Monatliche Vorschreibung gesamt“ bleiben separat. Die Vergleichsrechnung mit dem VPI bezieht sich weiterhin auf den historischen Kaufpreis.
+- Monatliche Vorschreibung getrennt anzeigen. Historische Finanzierungs- und Investitionsdaten bleiben im Datenbestand.
 
 ### Preisänderungen und Verlauf · Version 12
 
@@ -108,18 +108,23 @@ Im Blatt „Preise & Kosten“ je Objekt in EUR mit ISO-Datum, Quelle und Datens
 ### Version 15 · Objektstatus und vergleichbare Preise
 
 - In der Übersicht steht je Objekt der jüngste verlinkte Gesamtbericht. Die einzelnen Unterlagen bleiben in den Quellen.
-- Referenz, aktive Objekte, zurückgestellte Objekte und die Gruppe „Draußen“ bleiben bei allen Sortierungen in dieser Reihenfolge. Die Referenz hat keinen Statuswahlschalter. Der Status lässt sich wieder ändern.
+- Vier Objektstatus stehen zur Wahl. „Offen“ und „Engere Auswahl“ erscheinen oben, „Abgesagt“ und „Nicht mehr verfügbar“ abgesetzt am Ende. Die feste Referenz steht vor den Angeboten. Frühere Statusbezeichnungen werden beim Lesen zugeordnet.
 - In der verbundenen App speichert die Bestätigung eine interne Zeile im Kontaktverlauf. Der letzte angehängte gültige Eintrag mit Kanal „Objektstatus“ und Richtung „Intern“ hat Vorrang vor dem Ausgangsstatus in „Objekte“. Die Reihenfolge dieser Zeilen beibehalten. Änderungen desselben Objekts seit dem Laden werden vor dem Anhängen geprüft. Gleichzeitige Schreibvorgänge nach der Prüfung können sich überschneiden. Der Kontaktstatus wird getrennt ermittelt.
-- Bereinigter Betrag = All-in beim Kauf + zusätzliche notwendige Arbeiten und fehlende Ausstattung − Zeitwerte der enthaltenen Extras. Optionale Zukäufe erhöhen den Szenariopreis. Ihr voller Betrag wird als Zeitwert gegengerechnet, geschätzte anteilige Nebenkosten bleiben. Diese werden im Verhältnis der ausgewiesenen Positionen für Steuer, Grundbuch, Makler und Vertrag zur Kaufbasis geschätzt. Jede Ausgabe nur einmal ansetzen. Die Referenz verwendet den VPI-Faktor für den gesamten historischen Vergleichsbetrag.
+- Bereinigter Betrag = All-in beim Kauf − Zeitwerte der enthaltenen Extras. Optionale Zukäufe erhöhen den Szenariopreis. Ihr voller Betrag wird als Zeitwert gegengerechnet, geschätzte anteilige Nebenkosten bleiben. Diese werden im Verhältnis der ausgewiesenen Positionen für Steuer, Grundbuch, Makler und Vertrag zur Kaufbasis geschätzt. Jede Ausgabe nur einmal ansetzen. Die Referenz verwendet den VPI-Faktor für den gesamten historischen Vergleichsbetrag.
 - Vergleichsfläche = Wohnfläche plus gewichtete Außenflächen. Modellannahmen unter Einstellungen → Rating für die gesamte Datenbank ändern. Vorgabe für überdachte und offene Terrasse 50 und 35 %, Balkon 30 %, Garten abschnittsweise 10, 5 und 2 % bis 100, bis 300 und darüber. „Excel 2020“ überträgt den damaligen Balkonfaktor von 50 % auch auf Terrassen und setzt 25 % für den gesamten Garten an. Die Faktoren sind persönliche Annahmen. Bezirkswerte beziehen sich nur auf den Kaufpreis pro Wohnquadratmeter. Der Zielpreis beeinflusst persönliche Bewertungen erst nach ausdrücklicher Übernahme.
-- Google-Vorgaben für Außenflächen in „Angaben“ mit „Terrasse“ inklusive „Terrasse überdacht“, „Balkon“ und „Gartenanteil“. In „Preise & Kosten“ stehen positive Eurobeträge mit Art „Vergleich · Küche“, „Vergleich · Bad-Mehrwert“, „Vergleich · Parken“, „Vergleich · Sauna“, „Vergleich · Photovoltaik“, „Vergleich · Sonstiges“, „Vergleich · Fehlende Ausstattung“ oder „Vergleich · Bezirkspreis“ (€/m² Wohnfläche). Nur bestätigte oder ausdrücklich als Schätzung dokumentierte Werte verwenden. Arbeiten werden über „Sofortige Investitionen“ geladen.
+- Google-Vorgaben für Außenflächen in „Angaben“ mit „Terrasse“ inklusive „Terrasse überdacht“, „Balkon“ und „Gartenanteil“. In „Preise & Kosten“ stehen positive Eurobeträge mit Art „Vergleich · Küche“, „Vergleich · Badezimmer“, „Vergleich · Parken“, „Vergleich · Sauna“, „Vergleich · Photovoltaik“, „Vergleich · Sonstiges“, oder „Vergleich · Bezirkspreis“ (€/m² Wohnfläche). Nur bestätigte oder ausdrücklich als Schätzung dokumentierte Werte verwenden.
 
-### Version 16 · Gemeinsamer Preisvergleich
+### Version 17 · Gemeinsamer Preisvergleich
 
-Beide Profile lesen dieselben Flächen, Faktoren, Zusatzkosten, Zeitwerte, Optionen, Prüfvermerke, Bezirkswerte und Zielpreise. Die Freigabe der privaten Google-Tabelle bestimmt, wer diese Daten lesen und bearbeiten kann. Das öffentliche Repository enthält keine dieser persönlichen Eingaben.
+Beide Profile lesen dieselben Flächen, Faktoren, Zeitwerte, Optionen, Prüfvermerke, Bezirkswerte und Zielpreise. Die Freigabe der privaten Google-Tabelle bestimmt, wer diese Daten lesen und bearbeiten kann. Das öffentliche Repository enthält keine dieser persönlichen Eingaben.
 
 - Zum Lesen genügt die normale Google-Verbindung. Für Änderungen unter „Kosten“ oder „Einstellungen → Rating → Preisvergleich“ einmal pro Sitzung „Gemeinsam bearbeiten“ wählen. Dafür fragt Google nach Tabellenzugriff. Die Schreibfreigabe bleibt im Arbeitsspeicher. Persönliche Bewertungen und deren Abgleich werden separat verwaltet.
 - Nach einer Eingabepause speichert die App die geänderten Felder automatisch. Während der Übertragung, bei fehlender Verbindung und bei Konflikten zeigt sie den aktuellen Stand. Die aktive App prüft die Preisannahmen alle 30 Sekunden und bei Rückkehr zum Tab. „Aktualisieren“ liest die gesamte Datenbank neu. Die letzte Schnellstartkopie kann offline veraltet sein.
 - Die App ergänzt im Blatt „Preisvergleich“ Zeilen mit Vergleich_ID, Bereich, Feld, Wert, Einheit, Zeitpunkt_UTC und Vorgänger_ID in A bis G. Bereich „Alle“ gilt global, sonst die Objekt-ID. Die Reihenfolge beibehalten. Jede Änderung verweist auf die vorige gültige Zeile desselben Felds oder auf „–“ beim ersten Eintrag. Bei gleichzeitigen Änderungen desselben Felds gilt die erste gültige Nachfolgezeile. Ein anderer Wert wird gemeldet. Die App prüft den Stand nach dem Schreiben.
 - Gemeinsame Angaben haben Vorrang vor den Originalwerten. Ein leeres Eingabefeld setzt die Angabe mit „Standard“ auf ihren Ausgangswert zurück. Leere Zusatzwerte zählen vorläufig als 0. Die lokale Excel-Vorschau und die Demo bleiben getrennt.
 - Frühere lokale Szenarien aus Version 15 können nach der Schreibfreigabe mit „Frühere lokale Angaben übernehmen“ in noch unbearbeitete Felder übernommen werden. Ohne Bestätigung bleiben sie unberücksichtigt. Ausstehende Eingaben bleiben bis zur Bestätigung oder zum Verwerfen als Entwurf im Browser. „Verbindung vergessen“ entfernt auch diese lokalen Entwürfe.
+
+
+Flächen sind schreibgeschützt. Die App zeigt Originalfläche und gewichtete Fläche zeilenweise nebeneinander. Frühere manuelle Flächen, fehlende Ausstattung und Sofortinvestitionen werden ignoriert.
+
+Fehlt ein Zeitwert, setzt die App bei ausdrücklich enthaltener Einbauküche und bei dokumentierter Anzahl von Badezimmern grobe Vergleichswerte an. Anschlüsse allein genügen nicht. Als Schätzung markierte Werte können beide Profile bei gemeinsamer Bearbeitung ändern. Sie mindern nur den Vergleichsbetrag. Der Kaufpreis und das All-in bleiben unverändert.

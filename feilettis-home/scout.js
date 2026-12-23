@@ -190,7 +190,7 @@ const scout=(()=>{
       const oh=header(v[1]),existing=v[1].slice(1).map(x=>String(x[oh.indexOf('Objekt_ID')]||''));
       const max=Math.max(0,...existing.map(x=>/^H\d+$/.test(x)?Number(x.slice(1)):0));
       const object='H'+String(max+1).padStart(3,'0'),src=uuid('SRC'),date=new Date().toISOString().slice(0,10);
-      const obj={Objekt_ID:object,Anzeigename:r.Titel,Rolle:'Kaufkandidat',Status:action==='review'?'In Prüfung':'Offen',Objektart:r.Objektart,'Ort/Gemeinde':r.Ort,Inseratslink:r.Inseratslink,Stand:date};
+      const obj={Objekt_ID:object,Anzeigename:r.Titel,Rolle:'Kaufkandidat',Status:'Offen',Objektart:r.Objektart,'Ort/Gemeinde':r.Ort,Inseratslink:r.Inseratslink,Stand:date};
       const requests=[append(ids.Objekte,oh,obj),append(ids.Quellen,header(v[4]),{Quelle_ID:src,Objekt_ID:object,Quellentyp:'Inserat',Titel:r.Titel,Original_Link:r.Inseratslink,Abfragedatum:date,Dateistatus:'Link dokumentiert'})];
       const ah=header(v[2]);
       for(const [field,cat,metric,unit] of [['Wohnflaeche_m2','Flächen','Wohnnutzfläche','m²'],['Garten_m2','Flächen','Garten','m²'],['Zimmer','Grundriss','Zimmer','Anzahl']]){
@@ -246,3 +246,4 @@ const scout=(()=>{
   document.addEventListener('submit',ev=>{if(ev.target.id==='scout-feedback-form'){ev.preventDefault();feedbackSubmit(ev.target)}});
   return {bind,renderPage,badge,fit};
 })();
+

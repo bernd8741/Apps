@@ -4,7 +4,7 @@ const cats=['Preis & Wirtschaftlichkeit','Lage & Mobilität','Bausubstanz & Ener
 const weights=[25,25,20,15,10,5];
 const seed=[
 {id:'R001',name:'Wohnung am Stadtpark',type:'Eigentumswohnung',status:'Referenz',price:210000,rooms:3,area:72,garden:40,terrace:18,notes:'Erfundene Referenz für den Vergleich.',risks:[],source:'Demodaten',scores:{},checks:{},fees:15000,renovation:0},
-{id:'H001',name:'Haus am Waldrand',type:'Doppelhaushälfte',status:'In Prüfung',price:480000,rooms:4,area:112,garden:260,notes:'Beispiel für einen Kaufkandidaten.',risks:['Gartenruhe prüfen','Nutzungsrechte klären'],source:'Demodaten',scores:{},checks:{},fees:null,renovation:null}
+{id:'H001',name:'Haus am Waldrand',type:'Doppelhaushälfte',status:'Offen',price:480000,rooms:4,area:112,garden:260,notes:'Beispiel für einen Kaufkandidaten.',risks:['Gartenruhe prüfen','Nutzungsrechte klären'],source:'Demodaten',scores:{},checks:{},fees:null,renovation:null}
 ];
 const clone=x=>JSON.parse(JSON.stringify(x));let data=clone(seed),prefs={'Person A':[...weights],'Person B':[...weights]},selected=new Set(['R001','H001']),page='Übersicht',id=null,tab='Überblick',filter='',phase='Alle',person='Person A';
 let names=['Person A','Person B'];
@@ -13,7 +13,7 @@ function localData(){
   try{local=JSON.parse(localStorage.getItem('fh-demo-v1'))}catch{}
   return {result:local?.data||clone(seed),newPrefs:local?.prefs||{'Person A':[...weights],'Person B':[...weights]},names:['Person A','Person B']};
 }
-data=localData().result;prefs=localData().newPrefs;selected=new Set(data.slice(0,4).map(o=>o.id));
+data=localData().result.map(stages.apply);prefs=localData().newPrefs;selected=new Set(data.slice(0,4).map(o=>o.id));
 let draftChanges=false;
 function save(){if(liveMode){draftChanges=true;window.dispatchEvent(new Event('fh-draft'));return}try{localStorage.setItem('fh-demo-v1',JSON.stringify({data,prefs}))}catch(e){alert('Lokales Speichern nicht möglich. Bitte exportieren.')} }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -29,7 +29,7 @@ function acquisition(o){
   const price=number(o.price);
   const required=val(find(/^Pflichtzukäufe gesamt$/i))??0;
   const base=price>0?cents(price+required):null;
-  const result={listing,price,required,base,fees:null,all:null,items:[],status:'Offen',options:[],finance:val(find(/^Einmalige Finanzierungskosten gesamt$/i))};
+  const result={listing,price,required,base,fees:null,all:null,items:[],status:'Offen',options:[]};
   if(base==null)return result;
   const item=(name,value,note)=>({name,value,note});
   const historic=o.status==='Referenz'||o.priceType==='Vertraglicher Kaufpreis';
@@ -93,10 +93,6 @@ function acquisition(o){
   return result;
 }
 const allValue=q=>q.all==null?'Offen':(q.status==='Teilrechnung'?'Teilbetrag ':q.status==='Schätzung'?'ca. ':'')+eur(q.all);
-const total=o=>{
-  const q=acquisition(o);
-  return q.all!=null&&q.status!=='Teilrechnung'&&number(o.renovation)!=null?cents(q.all+number(o.renovation)):null;
-};
 const score=(o,p)=>{let a=o.scores?.[p]||{},w=prefs[p],sum=0,n=0;cats.forEach((c,i)=>{if(a[i]!=null){sum+=a[i]*w[i];n+=w[i]}});return n>0?{value:sum/n,coverage:n/(w.reduce((a,b)=>a+b,0)||1)}:null};
 function art(o){
   const flat=o.status==='Referenz'||/Eigentumswohnung/i.test(o.type);
@@ -151,11 +147,10 @@ function resetNavigation(ids=[]){
   $id('gallery').close();$id('gallery').replaceChildren();$id('settings').open=false;
 }
 function rememberPosition(){
-  positions[page]={y:window.scrollY||0,x:$id('matrix')?.scrollLeft||0,top:$id('matrix')?.scrollTop||0};
+  positions[page]={y:window.scrollY||0};
 }
 function restorePosition(){
   const p=positions[page]||{};
-  if($id('matrix')){$id('matrix').scrollLeft=p.x||0;$id('matrix').scrollTop=p.top||0}
   window.scrollTo(0,p.y||0);
 }
 function route(replace=false){
@@ -291,11 +286,11 @@ function overview(app){
     ${selected.size>1?`<button class="primary compareNow" onclick="go('Vergleich')">${icon('Vergleich')} Vergleichen (${selected.size})</button>`:''}</div>
     ${saved?'<p class="muted">Mit dem Herz vormerken. Bei aktivem Schnellstart bleibt die Auswahl in diesem Browser.</p>':''}
     <div class="filters"><label class="search">${icon('search')}<input type="search" aria-label="Suche" placeholder="Ort, Name oder ID" value="${esc(filter)}" oninput="filter=this.value;cards()"></label>
-    <select aria-label="Status" onchange="phase=this.value;cards()">${options([...new Set(['Alle','Draußen',...data.map(o=>o.status)])],phase)}</select>
+    <select aria-label="Status" onchange="phase=this.value;cards()">${options(['Alle',...stages.choices],phase)}</select>
     <select aria-label="Sortierung" onchange="sortBy=this.value;cards()">${options(['Standard','Preis aufsteigend','All-in aufsteigend','Bereinigt €/m²','Wohnfläche absteigend','Ort A–Z'],sortBy)}</select>
     ${liveMode?'':'<button onclick="edit()">+ Immobilie</button>'}</div>
     <div class="grid" id="cards"></div>
-    <div class="foot">${data.length} Objekte &nbsp; / &nbsp; ${data.filter(o=>stages.rank(o)===1).length} aktiv · ${data.filter(o=>stages.rank(o)===2).length} zurückgestellt · ${data.filter(archived).length} draußen</div>
+    <div class="foot">${data.length} Objekte &nbsp; / &nbsp; ${data.filter(o=>stages.rank(o)===1).length} aktiv · ${data.filter(o=>o.status==='Engere Auswahl').length} in engerer Auswahl · ${data.filter(archived).length} draußen</div>
     ${liveMode?'<p class="muted">'+(liveMode==='file'?'Excel-Vorschau · Änderungen gelten nur für diese Sitzung.':'Der Preisvergleich ist für euch beide gleich. Persönliche Bewertungen haben einen eigenen Google-Abgleich unter Rating.')+'</p>':'<div class="filters"><button onclick="exportData()">Lokale Daten exportieren</button><button onclick="document.getElementById(\'import\').click()">JSON importieren</button><input id="import" type="file" accept=".json" hidden onchange="importData(this.files[0])"></div>'}`;
   cards();
 }
@@ -367,13 +362,7 @@ function acquisitionPanel(o){
   ${q.withoutBroker!=null&&q.withoutBroker!==q.all?line('Falls provisionsfrei · ca.',q.withoutBroker,'Alternative nur bei bestätigter Provisionsfreiheit'):''}
   ${q.status==='Schätzung'?'<p class="muted buy-help">Planung für einen üblichen Kauf in Österreich. Maklervereinbarung, Pflichtzukäufe, Beglaubigung und mögliche Befreiungen prüfen. Die tatsächliche Abrechnung kann abweichen. <a href="https://www.oesterreich.gv.at/de/themen/bauen_und_wohnen/wohnen/8/Seite.210150" target="_blank" rel="noopener noreferrer">Grundlagen ↗</a></p>':''}
   ${q.options.length?'<h3>Separat angebotene Extras</h3>'+q.options.map(i=>line(i.name,i.value)).join('')+(q.withOptions?line('Mit allen Extras · ca.',q.withOptions,'Gleiche Prozentsätze auf den höheren Kaufpreis'):'')+'<p class="muted">Kaufpflicht prüfen. Diese Extras sind im All-in-Preis oben nicht enthalten.</p>':''}
-  <h3>Zusätzlicher Bedarf</h3>
-  ${line('Finanzierung',q.finance,'Pfandrecht und einmalige Bankkosten')}
-  ${line('Sofortinvestitionen',number(o.renovation))}
-  ${total(o)!=null?line('Kauf inkl. Sofortinvestitionen',total(o),'Ohne Finanzierung · '+per(o,total(o))+' / m²'):''}
-  ${total(o)!=null&&q.finance!=null?line('Gesamtbedarf',cents(total(o)+q.finance)):''}
-  <p class="muted buy-help">Diese Beträge kommen zum Kauf hinzu. Laufende Grundsteuer und Kreditraten zählen zu den laufenden Kosten.</p>
-  ${o.extra?'<h3>Laufende Kosten</h3>'+line('Vorschreibung pro Monat',number(o.monthly),o.since?'Ab '+o.since:'')+buyingPower(o)+'<details class="raw-facts"><summary>Preisverlauf und Originalangaben</summary>'+costRows(o.extra.prices||[])+'</details>':''}`;
+  ${o.extra?'<h3>Laufende Kosten</h3>'+line('Vorschreibung pro Monat',number(o.monthly),o.since?'Ab '+o.since:'')+buyingPower(o)+'<details class="raw-facts"><summary>Preisverlauf und Originalangaben</summary>'+costRows((o.extra.prices||[]).filter(r=>!/^Vergleich · |Finanzierung|Sofortinvestition|Sofortige Investitionen/i.test(r.Art)))+'</details>':''}`;
 }
 function costRows(rows){
   return rows.map(r=>`<div class="cost"><div><b>${esc(r.Art)}</b><small>${esc([r.Datum,r.Datenstatus].filter(Boolean).join(' · '))}</small></div><strong>${eur(number(r.Betrag))}</strong></div>`).join('')||'<p class="muted">Noch keine Kosten erfasst.</p>';
@@ -395,7 +384,7 @@ function detail(app){
   if(tab==='Quellen')b.innerHTML='<h2>Unterlagen</h2>'+visits.reports(o)+link(o.listing,'Inserat')+(o.photos?.length?'<p><button onclick="openGallery(obj().id)">Bilder ansehen ('+o.photos.length+')</button></p>':'')+x.docs.map(r=>'<p>'+(link(r.Drive_Link,r.Titel)||link(r.Original_Link,r.Titel)||esc(r.Titel))+'</p>').join('');
   if(tab==='Kosten'&&liveMode)b.innerHTML=acquisitionPanel(o);
   if(tab==='Risiken'&&liveMode)b.innerHTML='<h2>Risiken und Prüffragen</h2>'+ (x.risks.map(r=>`<div class="risk"><b>${esc(r.Thema)}</b> · ${esc(r.Ampel)} · ${esc(r.Status)}<p>${esc(r['Befund/Unsicherheit'])}</p>${esc(r['Nötige Prüfung'])}</div>`).join('')||'Keine erfasst. Prüfung offen.');
-  if(tab==='Kosten'&&!liveMode)b.innerHTML=`${acquisitionPanel(o)}<h3>Eigene Werte im Beispiel</h3><div class="fields">${[['fees','Erwerbsnebenkosten'],['renovation','Sofortige Investitionen']].map(([k,l])=>`<label class="field">${l} (€)<input type="number" min="0" value="${esc(o[k])}" onchange="setNum('${k}',this.value);render()"></label>`).join('')}</div><p class="muted">Nur bestätigte Nullkosten mit 0 angeben. Ohne eigene Nebenkosten gilt die Schätzung.</p>`;
+  if(tab==='Kosten'&&!liveMode)b.innerHTML=`${acquisitionPanel(o)}<h3>Eigene Werte im Beispiel</h3><div class="fields">${[['fees','Erwerbsnebenkosten']].map(([k,l])=>`<label class="field">${l} (€)<input type="number" min="0" value="${esc(o[k])}" onchange="setNum('${k}',this.value);render()"></label>`).join('')}</div><p class="muted">Nur bestätigte Nullkosten mit 0 angeben. Ohne eigene Nebenkosten gilt die Schätzung.</p>`;
 if(tab==='Risiken'&&!liveMode)b.innerHTML=`<h2>Offene Risiken</h2>${(o.risks||[]).map(r=>`<div class="risk">${esc(r)}</div>`).join('')||'<p class="muted">Keine erfasst. Prüfung offen.</p>'}<form onsubmit="addRisk(event)"><input name="risk" required placeholder="Risiko oder Prüffrage"><button>Hinzufügen</button></form>`;
 if(tab==='Kontakt & Termine')b.innerHTML=dossier.contact(o);
 if(tab==='Bewertungen')b.innerHTML=`<h2>Persönliche Bewertung</h2>${ratings.panel(true)}${profileTabs()}${valuation.suggestion(o)}<div class="scoreSummary" id="scoreSummary">${scoreLabel()}</div>${cats.map((c,i)=>{let v=o.scores?.[person]?.[i];return `<div class="scoreline"><span>${c}</span><input aria-label="${esc(c)}" type="range" min="1" max="10" value="${esc(v??5)}" onclick="setScore(${i},this.value);this.nextElementSibling.textContent=this.value" oninput="setScore(${i},this.value);this.nextElementSibling.textContent=this.value"><span>${esc(v??'–')}</span><button aria-label="${esc(c)} zurücksetzen" onclick="clearScore(${i})">×</button></div>`}).join('')}<p class="muted">Tippen oder schieben zum Bewerten. Mit × entfernst du eine Wertung.</p><button class="rating-link" onclick="openRating()">Gewichtung für alle Immobilien →</button>`;
@@ -463,58 +452,11 @@ function setWeight(i,v){
 }
 function addRisk(e){e.preventDefault();obj().risks??=[];obj().risks.push(new FormData(e.target).get('risk'));save();render()}
 
-function comparison(app){
-  const list=data.filter(o=>selected.has(o.id)).sort((a,b)=>stages.rank(a)-stages.rank(b));
-  const groups={
-    Kosten:[['Inseratspreis',o=>money(acquisition(o).listing)],
-      ['All-in beim Kauf',o=>allValue(acquisition(o))],
-      ...valuation.rows(),
-      ['Kaufpreis als Basis',o=>money(acquisition(o).base)],
-      ['All-in je m²',o=>per(o,acquisition(o).all)],
-      ['Preisstand',o=>o.priceDate||'Offen'],
-      ['VPI-Kaufkraft',o=>o.vpi?money(o.vpi.amount)+' · '+o.vpi.end+' · '+o.vpi.status:o.status==='Referenz'?'Offen':'–'],
-      ['Preis je m²',o=>per(o)],['VPI je m²',o=>o.vpi?per(o,o.vpi.amount):'–'],
-      ['Erwerbsnebenkosten',o=>eur(acquisition(o).fees)],['Sofortinvestition',o=>money(o.renovation)],
-      ['Inkl. Sofortinvestitionen',o=>money(total(o))],['Inkl. Sofortinvestitionen je m²',o=>per(o,total(o))],['Finanzierung einmalig',o=>eur(acquisition(o).finance)],['Monatliche Vorschreibung',o=>o.monthly==null?'Offen':eur(o.monthly)+(o.since?' ab '+o.since:'')]],
-    Wohnen:[['Status',o=>o.status],['Wohnfläche',area],['Zimmer',o=>num(o.rooms)],['Garten',o=>size(o.garden)],['Terrasse',o=>size(o.terrace)]],
-    Mobilität:[['KNAPP · Auto',o=>minutes(o.knapp)],['VTU · Auto',o=>minutes(o.vtu)],['Jakominiplatz · Öffis',o=>minutes(o.jako)]],
-    Bewertung:[...profiles.map((p,j)=>[names[j],o=>formatScore(o,p)]),
-      ...['Plus','Minus'].map(t=>[t,o=>o.extra?.points?.filter(r=>r.Typ.startsWith(t)).map(r=>r.Beschreibung).join('\n')||'Noch offen']),
-      ['Prüfthemen',o=>(o.risks||[]).join('\n')||'Prüfung offen'],['Notizen',o=>o.notes||'–']]
-  };
-  const wasOpen=$id('picker')?.open;
-  app.innerHTML=`<div class="top"><div><div class="eyebrow">${list.length} von 4 ausgewählt</div><h1>Vergleich</h1></div>
-    <button onclick="$id('picker').open=!$id('picker').open">Auswahl ändern</button></div>
-    <details id="picker" ${list.length<2||wasOpen?'open':''}><summary>Objekte wählen</summary>
-      <div class="picks">${data.map(o=>`<label class="check"><input type="checkbox" ${selected.has(o.id)?'checked':''} onchange="toggle('${o.id}')">${esc(o.id)} · ${esc(o.name)}</label>`).join('')}</div>
-      ${list.length>=2?'<button onclick="$id(\'picker\').open=false">Fertig</button>':''}</details>`;
-  if(list.length<2){app.innerHTML+='<div class="panel">Wähle mindestens zwei Objekte für den Vergleich aus.</div>';return}
-  let content='';
-  for(const [key,rows] of Object.entries(groups)){
-    if(section!=='Alles'&&section!==key)continue;
-    let group='';
-    for(const [k,fn] of rows){
-      const values=list.map(fn);
-      if(onlyDiff&&new Set(values).size<2)continue;
-      group+=`<tr><th scope="row">${esc(k)}</th>${values.map((v,i)=>`<td class="${archived(list[i])?'outside-col':''}">${esc(v)}</td>`).join('')}</tr>`;
-    }
-    if(group)content+=`<tr class="category"><th colspan="${list.length+1}">${key}</th></tr>`+group;
-  }
-  const ref=list.find(o=>o.vpi),candidate=list.find(o=>o.status!=='Referenz'&&o.price!=null);
-  const delta=ref&&candidate?candidate.price-ref.vpi.amount:null;
-  app.innerHTML+=`<div class="compareControls"><select aria-label="Vergleichsbereich" onchange="section=this.value;comparison($id('app'))">${options(['Alles',...Object.keys(groups)],section)}</select>
-    <label class="check"><input type="checkbox" ${onlyDiff?'checked':''} onchange="onlyDiff=this.checked;comparison($id('app'))">Nur Unterschiede</label></div>
-    ${list.length===2&&delta!=null&&['Kosten','Alles'].includes(section)?`<p class="delta"><b>${esc(candidate.id)} · ${delta>0?'+':''}${money(delta)}</b> gegenüber ${esc(ref.id)} zum VPI-Stand ${esc(ref.vpi.end)} (${esc(ref.vpi.status)}). Kaufpreise ohne Nebenkosten.</p>`:''}
-    ${list.length>2?'<p class="muted swipeHint">Für weitere Objekte seitlich wischen.</p>':''}
-    <div class="matrix" id="matrix" tabindex="0" role="region" aria-label="Vergleichstabelle"><table style="--n:${list.length}"><thead><tr><th>Kriterium</th>${list.map(o=>`<th scope="col" class="${archived(o)?'outside-col':''}"><button onclick="openObj('${o.id}')"><span>${picture(o)}</span>${esc(label(o))} ↗</button></th>`).join('')}</tr></thead>
-    <tbody>${content}</tbody></table>${content?'':'<p class="empty">Keine Unterschiede in diesem Bereich.</p>'}</div>
-    <p class="muted">Tippe auf ein Objekt, um die Details zu öffnen. Der VPI zeigt die Kaufkraft des damaligen Kaufpreises. Fahrtzeiten gelten von Tür zu Tür. Offene Angaben bleiben unbewertet.</p>`;
-}
-
 function formatScore(o,p){let s=score(o,p);return s?s.value.toFixed(1).replace('.',',')+' / 10 · '+Math.round(s.coverage*100)+' % gewichtet erfasst':'Noch offen'}
-function edit(k){if(liveMode)return;let o=data.find(x=>x.id===k)||{},d=document.getElementById('editor');d.innerHTML=`<div class="row"><h2>${k?'Objekt bearbeiten':'Neue Immobilie'}</h2><button onclick="document.getElementById('editor').close()">×</button></div><form id="editform"><div class="fields">${[['name','Name'],['type','Objektart'],['price','Kaufpreis (€)'],['area','Wohnfläche (m²)'],['garden','Garten (m²)'],['terrace','Terrasse (m²)'],['knapp','KNAPP Auto (min)'],['jako','Jakominiplatz Öffis (min)'],['source','Quelle']].map(([n,l])=>`<label class="field">${l}<input name="${n}" ${['price','area','garden','terrace','knapp','jako'].includes(n)?'type="number" min="0" step="any"':''} ${n==='name'?'required':''} value="${esc(o[n])}"></label>`).join('')}<label class="field">Status<select name="status">${[...new Set([...stages.choices,'In Prüfung','Favorit','Referenz',o.status].filter(Boolean))].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></label></div><label class="field">Notizen<textarea name="notes">${esc(o.notes)}</textarea></label><p><button class="primary">Speichern</button></p></form>`;d.showModal();document.getElementById('editform').onsubmit=e=>{e.preventDefault();let v=Object.fromEntries(new FormData(e.target));for(let n of ['price','area','garden','terrace','knapp','jako'])v[n]=v[n]===''?null:Number(v[n]);if(k)Object.assign(o,v);else{let max=Math.max(0,...data.map(x=>/^H\d+$/.test(x.id)?Number(x.id.slice(1)):0));data.push({...v,id:'H'+String(max+1).padStart(3,'0'),scores:{},risks:[],checks:{}})}save();d.close();render()}}
+function edit(k){if(liveMode)return;let o=data.find(x=>x.id===k)||{},d=document.getElementById('editor');d.innerHTML=`<div class="row"><h2>${k?'Objekt bearbeiten':'Neue Immobilie'}</h2><button onclick="document.getElementById('editor').close()">×</button></div><form id="editform"><div class="fields">${[['name','Name'],['type','Objektart'],['price','Kaufpreis (€)'],['knapp','KNAPP Auto (min)'],['jako','Jakominiplatz Öffis (min)'],['source','Quelle']].map(([n,l])=>`<label class="field">${l}<input name="${n}" ${['price','knapp','jako'].includes(n)?'type="number" min="0" step="any"':''} ${n==='name'?'required':''} value="${esc(o[n])}"></label>`).join('')}<label class="field">Status<select name="status">${(o.status==='Referenz'?['Referenz']:stages.choices).map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></label></div><label class="field">Notizen<textarea name="notes">${esc(o.notes)}</textarea></label><p><button class="primary">Speichern</button></p></form>`;d.showModal();document.getElementById('editform').onsubmit=e=>{e.preventDefault();let v=Object.fromEntries(new FormData(e.target));for(let n of ['price','knapp','jako'])v[n]=v[n]===''?null:Number(v[n]);if(k)Object.assign(o,v);else{let max=Math.max(0,...data.map(x=>/^H\d+$/.test(x.id)?Number(x.id.slice(1)):0));data.push({...v,id:'H'+String(max+1).padStart(3,'0'),scores:{},risks:[],checks:{}})}save();d.close();render()}}
 function exportData(){if(liveMode)return;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({data,prefs},null,2)],{type:'application/json'}));a.download='feilettis-home-daten.json';a.click();URL.revokeObjectURL(a.href)}
-async function importData(f){if(!f)return;try{let s=JSON.parse(await f.text());if(!Array.isArray(s.data)||!s.data.every(o=>/^([RH]\d+)$/.test(o.id)&&typeof o.name==='string')||new Set(s.data.map(o=>o.id)).size!==s.data.length)throw Error();if(liveMode)return;if(confirm('Lokalen Bestand durch Import ersetzen?')){data=s.data.map(({photos,...o})=>o);favorites.clear();if(s.prefs?.['Person A']?.length===6&&s.prefs?.['Person B']?.length===6)prefs=s.prefs;selected=new Set();save();render()}}catch(e){alert('Ungültige Datendatei.')}}
+async function importData(f){if(!f)return;try{let s=JSON.parse(await f.text());if(!Array.isArray(s.data)||!s.data.every(o=>/^([RH]\d+)$/.test(o.id)&&typeof o.name==='string')||new Set(s.data.map(o=>o.id)).size!==s.data.length)throw Error();if(liveMode)return;if(confirm('Lokalen Bestand durch Import ersetzen?')){data=s.data.map(({photos,...o})=>stages.apply(o));favorites.clear();if(s.prefs?.['Person A']?.length===6&&s.prefs?.['Person B']?.length===6)prefs=s.prefs;selected=new Set();save();render()}}catch(e){alert('Ungültige Datendatei.')}}
 route(true);
 render();
+
 

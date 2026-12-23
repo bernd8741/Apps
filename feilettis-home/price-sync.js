@@ -8,6 +8,7 @@ const priceSync=(()=>{
   const empty=()=>({f:{},objects:{}});
   const address=(group,k)=>JSON.stringify([group,k]);
   const unit=(g,k)=>k==='target'||k==='market'?'€/m²':g===root?'%':k.startsWith('opt:')?'Stk.':k==='checked'?'Ja/Nein':['living','terrace','covered','balcony','garden'].includes(k)?'m²':'€';
+  const retired=k=>/^(living|terrace|covered|balcony|garden|works|missing)$/.test(k);
   const allowed=(g,k)=>g===root?/^(open|roof|balcony|first|middle|last|target)$/.test(k):
     /^[HR]\d+$/.test(g)&&(/^(living|terrace|covered|balcony|garden|kitchen|bath|parking|sauna|pv|other|works|missing|market|checked)$/.test(k)||/^opt:.+:\d+(\.\d+)?$/.test(k));
   function valid(g,k,v){
@@ -23,7 +24,7 @@ const priceSync=(()=>{
     if(!columns.every((h,i)=>rows?.[0]?.[i]===h))throw Error('schema');
     const remote=new Map(),seen=new Set();
     for(const [id,g,k,v,,,base] of rows.slice(1)){
-      if(!id||seen.has(id))continue;
+      if(!id||seen.has(id)||retired(k))continue;
       if(!valid(g,k,v))throw Error('schema');
       const path=address(g,k);
       seen.add(id);
@@ -35,7 +36,7 @@ const priceSync=(()=>{
   function flatten(state){
     const map=new Map();
     for(const [g,fields] of [[root,state?.f],...Object.entries(state?.objects||{})]){
-      for(const [k,v] of Object.entries(fields||{}))if(valid(g,k,v))map.set(address(g,k),v);
+      for(const [k,v] of Object.entries(fields||{}))if(!retired(k)&&valid(g,k,v))map.set(address(g,k),v);
     }
     return map;
   }
@@ -66,7 +67,7 @@ const priceSync=(()=>{
       db={sheet:config.sheet,client:config.client,remote:new Map(),pending:new Map(),state:empty(),seq:0};
       try{
         const items=JSON.parse(localStorage.getItem(storage(db.sheet))||'[]');
-        for(const [path,item] of items)if(valid(...JSON.parse(path),item.v)&&item.id&&item.base)db.pending.set(path,item);
+        for(const [path,item] of items)if(!retired(JSON.parse(path)[1])&&valid(...JSON.parse(path),item.v)&&item.id&&item.base)db.pending.set(path,item);
       }catch{db.storageFailed=true}
       try{db.legacy=JSON.parse(localStorage.getItem('fh-valuation-v1:'+db.sheet))}catch{}
     }
@@ -278,3 +279,4 @@ const priceSync=(()=>{
   }
   return {bind,paint,bar,change,connect,discard,migrate,poll,forget,editable};
 })();
+

@@ -1,18 +1,25 @@
 // The last appended internal status event wins. Appointment and contact states stay independent.
 const stages=(()=>{
-  const choices=['Neu','Offen','In Evaluierung','Angefragt','Besichtigung geplant','Besichtigt','Engere Wahl','In Verhandlung','Angebot abgegeben','Gekauft','Zurückgestellt','Abgesagt','Nicht mehr verfügbar','Ausgeschieden'];
-  const outside=s=>/abgesagt|ausgeschieden|archiviert|draußen|draussen|nicht mehr verfügbar|verkauft|verworfen|abgelehnt|ausgeschlossen/i.test(s||'');
-  const rank=o=>o.status==='Referenz'?0:outside(o.status)?3:o.status==='Zurückgestellt'?2:1;
-  const fits=(o,s)=>s==='Alle'||(s==='Draußen'?outside(o.status):o.status===s);
-  const last=(events,id)=>[...(events||[])].reverse().find(e=>e.Objekt_ID===id&&e.Kanal==='Objektstatus'&&e.Richtung==='Intern'&&choices.includes(e.Kontaktstatus));
+  const choices=['Offen','Engere Auswahl','Abgesagt','Nicht mehr verfügbar'];
+  function normalize(status){
+    const s=String(status||'').trim();
+    if(s==='Referenz')return s;
+    if(/nicht mehr verfügbar|verkauft|vergeben|vom markt|gekauft/i.test(s))return choices[3];
+    if(/abgesagt|ausgeschieden|archiviert|draußen|draussen|verworfen|abgelehnt|ausgeschlossen/i.test(s))return choices[2];
+    if(/engere (aus)?wahl|favorit|in verhandlung|angebot abgegeben/i.test(s))return choices[1];
+    return choices[0];
+  }
+  const outside=s=>choices.slice(2).includes(normalize(s));
+  const rank=o=>o.status==='Referenz'?0:outside(o.status)?3:1;
+  const fits=(o,s)=>s==='Alle'||o.status===s;
+  const last=(events,id)=>[...(events||[])].reverse().find(e=>e.Objekt_ID===id&&e.Kanal==='Objektstatus'&&e.Richtung==='Intern'&&e.Kontaktstatus&&e.Kontaktstatus!=='Referenz');
   function apply(o){
-    const e=last(o.extra?.events,o.id);
-    if(e&&rank(o)!==0)o.status=e.Kontaktstatus;
+    if(o.status!=='Referenz')o.status=normalize(last(o.extra?.events,o.id)?.Kontaktstatus||o.status);
     return o;
   }
   function menu(o){
     if(!rank(o))return '';
-    return '<label class="stage-select"><span>Objektstatus</span><select data-stage="'+esc(o.id)+'" aria-label="Status für '+esc(o.name)+'" onchange="stages.pick(this)">'+options([...new Set([...choices,o.status])],o.status)+'</select></label>';
+    return '<label class="stage-select"><span>Objektstatus</span><select data-stage="'+esc(o.id)+'" aria-label="Status für '+esc(o.name)+'" onchange="stages.pick(this)">'+options(choices,o.status)+'</select></label>';
   }
   function changed(o){
     if(!fits(o,phase))phase='Alle';
@@ -30,3 +37,4 @@ const stages=(()=>{
   }
   return {choices,outside,rank,fits,apply,last,menu,changed,pick};
 })();
+
