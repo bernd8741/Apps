@@ -1,18 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-20T07:15:24+01:00",
+  "updated_at": "2026-12-24T07:27:40+01:00",
   "areas": [
     {
       "id": "niederthai",
       "sources": [
-        {
-          "url": "https://www.xc-ski.de/loipen/loipenbericht/loipenbericht-weiterer-anstieg-der-loipenkilometer-im-alpenraum/",
-          "report_at": "2026-12-09",
-          "retrieved_at": "2026-12-12T16:10:00+01:00",
-          "fields": {
-            "status": "open"
-          }
-        },
         {
           "url": "https://www.br.de/wetter/action/reisewetter/snowreport.do?country=2&r=showDetail&region=38&skiarea=617",
           "report_at": "2026-12-12T08:09:00+01:00",
@@ -22,20 +14,6 @@
             "skating_km": 6.5
           },
           "note": "BR-Wintersportbericht für Umhausen – Niederthai (VDS/Bergfex). Zeit des Schneeberichts, kein separater Zeitstempel für die Präparierung. Die Techniken können sich überschneiden."
-        }
-      ]
-    },
-    {
-      "id": "teichalm",
-      "sources": [
-        {
-          "url": "https://www.bergfex.com/teichalm/",
-          "report_at": "2026-12-07T11:28:00+01:00",
-          "retrieved_at": "2026-12-12T16:13:37+01:00",
-          "fields": {
-            "status": "closed"
-          },
-          "note": "Datierter Betreiberhinweis im öffentlich indexierten Bergfex-Schneebericht: Loipen noch nicht in Betrieb. Nicht als heutiger Status verwenden."
         }
       ]
     },
@@ -126,6 +104,51 @@
           "retrieved_at": "2026-12-20T07:15:24+01:00",
           "fields": {
             "status": "closed"
+          }
+        },
+        {
+          "url": "https://www.krumpenloipe.at/tagebuch/23-dezember-2026-07-15-uhr",
+          "report_at": "2026-12-23T07:15:00+01:00",
+          "retrieved_at": "2026-12-24T07:27:40+01:00",
+          "fields": {
+            "status": "closed"
+          }
+        },
+        {
+          "url": "https://www.krumpenloipe.at/tagebuch/22-dezember-2026-07-00-uhr",
+          "report_at": "2026-12-22T07:00:00+01:00",
+          "retrieved_at": "2026-12-24T07:27:40+01:00",
+          "fields": {
+            "status": "closed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pyhrn",
+      "sources": [
+        {
+          "url": "https://www.oberoesterreich.at/oesterreich-poi/detail/430009631/langlaufzentrum-loipen-liezen-pyhrn.html",
+          "report_at": "2026-12-22",
+          "retrieved_at": "2026-12-24T07:27:40+01:00",
+          "fields": {
+            "status": "open",
+            "classic_km": 8,
+            "skating_km": 8
+          }
+        }
+      ]
+    },
+    {
+      "id": "ramsau",
+      "sources": [
+        {
+          "url": "https://www.xc-ski.de/aktuelles/news/skilanglauf/loipenbericht-hier-ist-langlaufen-an-weihnachten-moeglich/",
+          "report_at": "2026-12-23",
+          "retrieved_at": "2026-12-24T07:27:40+01:00",
+          "fields": {
+            "combined_km": 77,
+            "status": "open"
           }
         }
       ]
