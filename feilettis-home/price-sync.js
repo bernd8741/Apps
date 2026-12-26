@@ -175,6 +175,7 @@ function createSharedSync(checks=false){
         method:values?'POST':'GET',signal:abort.signal,cache:'no-store',credentials:'omit',redirect:'error',
         headers:{Authorization:'Bearer '+s.token,...(values?{'Content-Type':'application/json'}:{})},
         body:values?JSON.stringify({values}):undefined});
+      if(response.status===403)s.chooseAccount=true;
       if(!response.ok)throw Error(String(response.status));
       return (await response.json()).values;
     }finally{clearTimeout(timeout)}
@@ -251,12 +252,12 @@ function createSharedSync(checks=false){
       auth.initTokenClient({client_id:s.client,scope,include_granted_scopes:false,error_callback:denied,callback:r=>{
         if(db!==s)return;
         if(!r.access_token||!(Number(r.expires_in)>0)||!auth.hasGrantedAllScopes(r,scope)){denied();return}
-        s.auth=false;s.initializing=true;s.token=r.access_token;
+        s.auth=false;s.initializing=true;s.chooseAccount=false;s.token=r.access_token;
         const ttl=Math.min(3600,Number(r.expires_in))*1000;
         s.until=Date.now()+ttl;clearTimeout(s.expiry);
         s.expiry=setTimeout(()=>{if(s===db){s.token='';paint()}},ttl);
         flush(s);
-      }}).requestAccessToken({prompt:'select_account'});
+      }}).requestAccessToken({prompt:s.chooseAccount?'select_account':''});
     }catch{denied()}
   }
   function discard(){

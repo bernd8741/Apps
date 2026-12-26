@@ -20,9 +20,19 @@ const scout=(()=>{
     return values.slice(hi+1).map((r,i)=>({...Object.fromEntries(h.map((k,j)=>[k,r[j]??''])),_row:hi+1+i})).filter(r=>r.Treffer_ID||r.Feedback_ID);
   }
   async function req(path,token,options={}){
-    const res=await fetch(api()+path,{...options,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',credentials:'omit'});
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+    try{
+    const res=await fetch(api()+path,{...options,signal:controller.signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',credentials:'omit'});
+    if((res.status===401||res.status===403)&&token===writeToken){
+      resetWrite();chooseAccount=res.status===403;
+      throw Error(chooseAccount?'Kein Zugriff. Beim nächsten Versuch ein berechtigtes Konto wählen.':'Google-Sitzung abgelaufen. Bitte erneut speichern.');
+    }
     if(!res.ok)throw Error('Google Sheets meldet HTTP '+res.status+'. Verbindung und Freigabe prüfen.');
-    return res.json();
+    return await res.json();
+    }catch(err){
+      if(err.name==='AbortError'||err instanceof TypeError)throw Error(options.method==='POST'?'Verbindung unterbrochen. Speicherstand unklar. Bitte vor erneutem Speichern aktualisieren.':'Verbindung unterbrochen. Bitte erneut versuchen.');
+      throw err;
+    }finally{clearTimeout(timer)}
   }
   async function read(names,token){
     const q=new URLSearchParams({valueRenderOption:'UNFORMATTED_VALUE',dateTimeRenderOption:'FORMATTED_STRING'});
@@ -35,9 +45,13 @@ const scout=(()=>{
   let view='Kacheln',control={},jobs=[],runs=[],session=null,gis,loaded=false,selected='',profileRaw=[],displayPrice=false;
   const parse=(v,f={})=>{try{return JSON.parse(v)||f}catch{return f}};
   const status=r=>r.Objekt_ID?'Übernommen':({'Neu':'Zu prüfen','Zurückgestellt':'Vorgemerkt','Hauptbewertung':'Übernommen'}[r.Status]||r.Status||'Zu prüfen');
+  let pendingAuth=false,authEpoch=0,chooseAccount=false;
+  function resetWrite(){
+    ++authEpoch;pendingAuth=false;writeToken='';expires=0;chooseAccount=false;
+  }
   function bind(c,token,m,stored,init){
     const changed=config?.sheet!==c?.sheet||config?.client!==c?.client;
-    if(changed){loading=null;writeToken='';expires=0;rows=[];feedback=[];profile=[];control={};jobs=[];runs=[];error='';filter='Zu prüfen';loaded=false;selected='';++seq;document.querySelector('#scout-dialog')?.close()}
+    if(changed){resetWrite();loading=null;writeToken='';expires=0;rows=[];feedback=[];profile=[];control={};jobs=[];runs=[];error='';filter='Zu prüfen';loaded=false;selected='';++seq;document.querySelector('#scout-dialog')?.close()}
     config=c;readToken=token||'';mode=m==='google'||m==='snapshot';session=stored;gis=init;
     if(config&&mode&&(readToken||session||active()))load(false);
   }
@@ -63,8 +77,14 @@ const scout=(()=>{
     if(!config||!mode)return;
     const run=++seq;
     try{
-      const res=active()||readToken?await homeSheets.scoutData(config.sheet,active()?writeToken:readToken):await homeSheets.request(session,'scout');
+      const used=active()?writeToken:readToken;
+      let res=active()||readToken?await homeSheets.scoutData(config.sheet,active()?writeToken:readToken):await homeSheets.request(session,'scout');
       if(run!==seq)return;
+      if([401,403].includes(res.status)&&used&&used===writeToken){
+        resetWrite();chooseAccount=res.status===403;
+        if(readToken&&readToken!==used)res=await homeSheets.scoutData(config.sheet,readToken);
+        if(run!==seq)return;
+      }
       if(res.status!==200)throw Error('Bitte die Google-Tabelle erneut verbinden.');
       mergeTables(res.tables);error='';
     }catch(err){if(run!==seq)return;error='Suchdaten konnten nicht geladen werden. '+err.message}
@@ -234,19 +254,24 @@ const scout=(()=>{
   }
   function notice(msg){error=msg;paint();const el=document.querySelector('#scout-dialog[open] [role=status]');if(el)el.textContent=msg}
   async function connect(done){
-    if(!config)return;
-    const sheet=config.sheet;
+    if(!config||pendingAuth)return;
+    if(active())return done?done():load();
+    pendingAuth=true;
+    const epoch=++authEpoch;
+    const fail=msg=>{if(epoch===authEpoch){pendingAuth=false;notice(msg)}};
     try{
       if(!window.google?.accounts?.oauth2)await gis();
+      if(epoch!==authEpoch)return;
       const scope='https://www.googleapis.com/auth/spreadsheets';
       const client=google.accounts.oauth2.initTokenClient({client_id:config.client,scope,include_granted_scopes:false,callback:r=>{
-        if(config?.sheet!==sheet)return;
-        if(!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,scope)){notice('Schreibzugriff fehlt.');return}
-        writeToken=r.access_token;expires=Date.now()+Math.min(Number(r.expires_in)||3600,3600)*1000-30000;
+        if(epoch!==authEpoch)return;
+        pendingAuth=false;
+        if(!r.access_token||!(Number(r.expires_in)>30)||!google.accounts.oauth2.hasGrantedAllScopes(r,scope)){fail('Schreibzugriff fehlt.');return}
+        chooseAccount=false;writeToken=r.access_token;expires=Date.now()+Math.min(Number(r.expires_in),3600)*1000-30000;
         if(done)done();else load();
-      },error_callback:()=>notice('Anmeldung abgebrochen. Erneut verbinden.')});
-      client.requestAccessToken({prompt:'consent'});
-    }catch{notice('Bitte Google verbinden und Pop-ups erlauben.')}
+      },error_callback:e=>fail(e?.type==='popup_failed_to_open'?'Google-Fenster blockiert. Pop-ups für die App erlauben.':'Anmeldung abgebrochen. Erneut verbinden.')});
+      client.requestAccessToken({prompt:chooseAccount?'select_account':''});
+    }catch{fail('Bitte Google verbinden und Pop-ups erlauben.')}
   }
   async function change(action){
     if(!active()){connect(()=>change(action));return}
@@ -351,7 +376,7 @@ const scout=(()=>{
   function header(values){const i=values.findIndex(r=>r.some(x=>/_ID$/.test(String(x))));if(i<0)throw Error('Tabellenkopf fehlt.');return values[i]}
 
   function more(){
-    if(!confirm('Bis zu fünf neue Immobilien für den nächsten Suchlauf anfordern? Bestehende Treffer bleiben erhalten.'))return;
+    if(busy||pendingAuth||String(control.Nachschub||'').startsWith('OFFEN'))return;
     change(async()=>{
       const ids=await state(),[t]=await read(['Suchsteuerung'],writeToken);
       const i=t.findIndex(r=>r[0]==='Nachschub');
@@ -635,7 +660,7 @@ const scout=(()=>{
     const show=rows.filter(r=>filter==='Alle'||status(r)===filter).map(r=>{const o=dataObject(r.Objekt_ID);return o?{...r,...fromObject(o)}:r}).sort((a,b)=>rank(b)-rank(a));
     const tabs=(list,cur,action,count)=>list.map(x=>btn(action,x,e(x)+(count?' · '+(x==='Alle'?rows.length:rows.filter(r=>status(r)===x).length):''),x===cur?'sf-current':'')).join('');
     const last=runs.at(-1),next=control['Nächster Lauf'];
-    app.innerHTML=`<section class="sf-page"><div class="sf-toolbar"><div><div class="eyebrow">Bis zu 5 neue Vorschläge pro Lauf</div><h1>Suchagent</h1></div><div class="sf-links">${loaded&&mode?(String(control.Nachschub||'').startsWith('OFFEN')?'<span>5 angefordert · nächster Lauf</span>':btn('more','','+ 5 neue anfordern','primary')):''}${loaded?btn('settings','','⚙ Sucheinstellungen'):''}${mode?btn('refresh','','↻ Aktualisieren'):''}</div></div>
+    app.innerHTML=`<section class="sf-page"><div class="sf-toolbar"><div><div class="eyebrow">Bis zu 5 neue Vorschläge pro Lauf</div><h1>Suchagent</h1></div><div class="sf-links">${loaded&&mode?(String(control.Nachschub||'').startsWith('OFFEN')?'<span>Bis zu 5 angefordert · nächster Lauf</span>':btn('more','','Bis zu 5 neue anfordern · nächster Lauf','primary')):''}${loaded?btn('settings','','⚙ Sucheinstellungen'):''}${mode?btn('refresh','','↻ Aktualisieren'):''}</div></div>
       ${error?`<p class="notice" role="alert">${e(error)}</p>`:''}
       ${!mode?'<p class="notice">Bitte die private Google-Tabelle verbinden.</p>':!loaded?'<p>Suchdaten werden geladen …</p>'+btn('connect','','Mit Google verbinden'):`
       <p class="muted">Letzter Lauf · ${e(last?.Zeitpunkt||'offen')} &nbsp; Nächster Lauf · ${e(next||control.Zeitplan||'offen')}</p>

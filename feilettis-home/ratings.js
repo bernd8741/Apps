@@ -136,12 +136,12 @@ const ratings=(()=>{
       auth.initTokenClient({client_id:s.client,scope,include_granted_scopes:false,error_callback:denied,callback:r=>{
         if(db!==s)return;
         if(!r.access_token||!(Number(r.expires_in)>0)||!auth.hasGrantedAllScopes(r,scope)){denied();return}
-        s.token=r.access_token;s.authorizing=false;s.error='';
+        s.chooseAccount=false;s.token=r.access_token;s.authorizing=false;s.error='';
         const lifetime=Math.min(3600,Number(r.expires_in))*1000;
         s.until=Date.now()+lifetime;
         s.expiry=setTimeout(()=>{if(s===db)pause()},lifetime);
         schedule(s);paint();
-      }}).requestAccessToken({prompt:'select_account'});
+      }}).requestAccessToken({prompt:s.chooseAccount?'select_account':''});
     }catch{denied()}
   }
   function schedule(s){
@@ -205,6 +205,7 @@ const ratings=(()=>{
       if(db!==s||!active(s))throw Error('expired');
       const response=await fetch(url,{headers:{Authorization:'Bearer '+s.token,...(body?{'Content-Type':'application/json'}:{})},
         method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,signal:abort.signal,cache:'no-store',credentials:'omit',redirect:'error'});
+      if(response.status===403)s.chooseAccount=true;
       if(!response.ok)throw Error(String(response.status));
       return response.json();
     }
