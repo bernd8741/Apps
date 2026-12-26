@@ -1,17 +1,19 @@
-// Shared numeric assumptions. Per-field history avoids replacing another device's other edits.
-const priceSync=(()=>{
-  const columns=['Vergleich_ID','Bereich','Feld','Wert','Einheit','Zeitpunkt_UTC','Vorgänger_ID'];
+// Separate permissions and queues for prices and visits. One history per field.
+function createSharedSync(checks=false){
+  const sheetName=checks?'Besichtigungschecks':'Preisvergleich', title=checks?'Checkliste':'Preisvergleich';
+  const columns=checks?['Check_ID','Objekt_ID','Prüfpunkt_ID','Erledigt','Einheit','Zeitpunkt_UTC','Vorgänger_ID']:['Vergleich_ID','Bereich','Feld','Wert','Einheit','Zeitpunkt_UTC','Vorgänger_ID'];
   const scope='https://www.googleapis.com/auth/spreadsheets';
   const reset='Standard', root='Alle', blank='–';
-  const storage=s=>'fh-price-draft-v2:'+s;
+  const storage=s=>(checks?'fh-visit-draft-v1:':'fh-price-draft-v2:')+s;
   const tokenOk=s=>!!s?.token&&s.until>Date.now();
   const empty=()=>({f:{},objects:{}});
   const address=(group,k)=>JSON.stringify([group,k]);
-  const unit=(g,k)=>k==='target'||k==='market'?'€/m²':g===root?'%':k.startsWith('opt:')?'Stk.':k==='checked'?'Ja/Nein':['living','terrace','covered','balcony','garden'].includes(k)?'m²':'€';
+  const unit=(g,k)=>checks?'Ja/Nein':k==='target'||k==='market'?'€/m²':g===root?'%':k.startsWith('opt:')?'Stk.':k==='checked'?'Ja/Nein':['living','terrace','covered','balcony','garden'].includes(k)?'m²':'€';
   const retired=(g,k)=>g!==root&&/^(living|terrace|covered|balcony|garden|works|missing)$/.test(k);
   const allowed=(g,k)=>g===root?/^(open|roof|balcony|first|middle|last|target)$/.test(k):
     /^[HR]\d+$/.test(g)&&(/^(living|terrace|covered|balcony|garden|kitchen|bath|parking|sauna|pv|other|works|missing|market|checked)$/.test(k)||/^opt:.+:\d+(\.\d+)?$/.test(k));
   function valid(g,k,v){
+    if(checks)return /^[HR]\d+$/.test(g)&&/^v[0-9a-z]{1,7}$/.test(k)&&typeof v==='boolean';
     if(!allowed(g,k))return false;
     if(v===reset)return true;
     if(k==='checked')return typeof v==='boolean';
@@ -69,7 +71,7 @@ const priceSync=(()=>{
         const items=JSON.parse(localStorage.getItem(storage(db.sheet))||'[]');
         for(const [path,item] of items)if(!retired(...JSON.parse(path))&&valid(...JSON.parse(path),item.v)&&item.id&&item.base)db.pending.set(path,item);
       }catch{db.storageFailed=true}
-      try{db.legacy=JSON.parse(localStorage.getItem('fh-valuation-v1:'+db.sheet))}catch{}
+      if(!checks)try{db.legacy=JSON.parse(localStorage.getItem('fh-valuation-v1:'+db.sheet))}catch{}
     }
     const s=db;
     s.read=read;s.loadGIS=loadGIS;s.tables=tables;s.save=saveView;s.seq++;
@@ -93,11 +95,11 @@ const priceSync=(()=>{
     const s=db;
     if(!s)return '';
     if(s.auth)return 'Google-Zugriff bestätigen …';
-    if(s.manual)return 'Preisvergleich wird geladen …';
+    if(s.manual)return title+' wird geladen …';
     const time=s.refreshed?'Aktualisiert um '+new Date(s.refreshed).toLocaleTimeString('de-AT')+' · ':'';
     if(s.pending.size&&!s.busy&&(s.problem||!tokenOk(s)||!s.ready))return (s.storageFailed?'Entwurf nur im Arbeitsspeicher.':'Entwurf auf diesem Gerät.')+' Noch nicht für beide gespeichert. '+(s.readError||time+(s.problem||'Zum Teilen Google freigeben.'));
     if(s.readError&&!s.problem)return s.readError;
-    if(!s.ready&&!s.problem&&!s.busy)return 'Gemeinsame Vergleichswerte fehlen in dieser Ansicht. Bitte neu laden oder Google zum Bearbeiten verbinden.';
+    if(!s.ready&&!s.problem&&!s.busy)return 'Gemeinsame Daten fehlen in dieser Ansicht. Bitte neu laden oder Google zum Bearbeiten verbinden.';
     if(s.problem)return s.problem;
     if(s.initializing)return 'Gemeinsamer Stand wird geladen …';
     if(s.pending.size||s.busy)return tokenOk(s)?'Wird für beide gespeichert …':'Noch nicht geteilt. Bearbeitung aktivieren, um den Entwurf abzugleichen.';
@@ -107,26 +109,28 @@ const priceSync=(()=>{
   }
   function bar(){
     if(!db)return '';
+    if(checks)return '<div class="price-sharing"><div data-visit-status role="status"></div><div class="visit-actions"></div></div>';
     return '<div class="price-sharing"><div data-price-status role="status"></div><div class="price-actions"></div></div>';
   }
   function paint(){
-    const s=db,banner=document.getElementById('price-notice');
-    const alert=!!s&&(!s.ready||s.pending.size||s.problem||s.readError||s.stale||s.busy);
-    if(banner){banner.hidden=!alert;banner.textContent=alert?'Preisvergleich · '+note()+(s.storageFailed?' Entwurf nur im Arbeitsspeicher.':''):''}
+    const s=db,banner=document.getElementById(checks?'check-notice':'price-notice');
+    const alert=!!s&&(s.pending.size||s.problem||s.busy||(!checks&&(!s.ready||s.readError||s.stale)));
+    if(banner){banner.hidden=!alert;banner.textContent=alert?title+' · '+note()+(s.storageFailed?' Entwurf nur im Arbeitsspeicher.':''):''}
     if(!s)return;
-    for(const el of document.querySelectorAll('[data-price-status]'))el.textContent=note();
-    for(const el of document.querySelectorAll('.price-actions')){
-      const button=(fn,label)=>'<button type="button" onclick="priceSync.'+fn+'()">'+label+'</button>';
+    for(const el of document.querySelectorAll(checks?'[data-visit-status]':'[data-price-status]'))el.textContent=note();
+    for(const el of document.querySelectorAll(checks?'.visit-actions':'.price-actions')){
+      const button=(fn,label)=>'<button type="button" onclick="'+(checks?'visitSync':'priceSync')+'.'+fn+'()">'+label+'</button>';
       const waiting=s.auth||s.busy||s.manual;
       el.innerHTML=(!waiting&&!editable()?button('connect',tokenOk(s)?'Erneut abgleichen':s.pending.size?'Für beide speichern':'Gemeinsam bearbeiten'):'')+
-        (!waiting&&(!s.pending.size||!editable())?button('reload',s.stale||!s.ready||s.readError?'Erneut laden':'Vergleichswerte neu laden'):'')+
+        (!waiting&&(!s.pending.size||!editable())?button('reload',s.stale||!s.ready||s.readError?'Erneut laden':checks?'Checkliste neu laden':'Vergleichswerte neu laden'):'')+
         (s.pending.size&&!waiting&&(!tokenOk(s)||s.problem)?button('discard','Gemeinsamen Stand verwenden'):'')+
         (s.legacy&&flatten(s.legacy).size&&editable()?button('migrate','Frühere lokale Angaben übernehmen'):'')+
-        (!tokenOk(s)?'<small>Google fragt zur Bearbeitung nach Tabellenzugriff. Hier schreibt die App nur ins Blatt „Preisvergleich“.</small>':'');
+        (!tokenOk(s)?'<small>Google fragt zur Bearbeitung nach Tabellenzugriff. Hier schreibt die App nur ins Blatt „'+sheetName+'“.</small>':'');
     }
-    for(const el of document.querySelectorAll('[data-val],[data-price-edit]'))el.disabled=!editable()&&(!el.hasAttribute('data-val')||!!el.closest('#val-settings'));
+    if(!checks)for(const el of document.querySelectorAll('[data-val],[data-price-edit]'))el.disabled=!editable()&&(!el.hasAttribute('data-val')||!!el.closest('#val-settings'));
   }
   function redraw(){
+    if(checks){visits.refresh();paint();return}
     const expanded=['.calc-steps','.offer-data','.val-edit details'].filter(k=>document.querySelector(k)?.open);
     rememberPosition();render();
     for(const k of expanded){const d=document.querySelector(k);if(d)d.open=true}
@@ -147,7 +151,7 @@ const priceSync=(()=>{
   function change(state){
     const s=db;
     if(!s)return false;
-    // Cost drafts are local until an explicit Google write grant. Keep original revision IDs.
+    // Drafts are local until an explicit Google write grant. Keep original revision IDs.
     s.touched=Date.now();
     const next=flatten(state);
     for(const path of new Set([...s.remote.keys(),...s.pending.keys(),...next.keys()])){
@@ -163,7 +167,7 @@ const priceSync=(()=>{
     if(s.pending.size&&!s.busy&&editable())s.timer=setTimeout(()=>flush(s),550);
   }
   async function send(s,values){
-    const url='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(s.sheet)+'/values/'+encodeURIComponent("'Preisvergleich'!A:G");
+    const url='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(s.sheet)+'/values/'+encodeURIComponent("'"+sheetName+"'!A:G");
     if(!tokenOk(s)||db!==s)throw Error('401');
     const abort=s.abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),15000);
     try{
@@ -214,7 +218,7 @@ const priceSync=(()=>{
         }else unconfirmed=true;
       }
       remember(s);
-      if(conflict)s.problem='Ein Feld wurde inzwischen geändert. Der gemeinsame Wert gilt. Bitte prüfen und bei Bedarf neu eingeben.';
+      if(conflict)s.problem=checks?'Der Punkt wurde inzwischen geändert. Der gemeinsame Stand gilt. Bitte prüfen.':'Ein Feld wurde inzwischen geändert. Der gemeinsame Wert gilt. Bitte prüfen und bei Bedarf neu eingeben.';
       else if(unconfirmed)s.problem='Speicherung noch nicht bestätigt. Bitte erneut abgleichen.';
       update(s,rows,remote);
     }catch(error){
@@ -222,7 +226,7 @@ const priceSync=(()=>{
       if(['401','403'].includes(error.message))s.token='';
       s.problem=error.message==='403'?'Keine Schreibrechte. Bitte ein Konto mit Bearbeitungsrecht wählen.':
         error.message==='401'?'Google-Freigabe abgelaufen. Bitte erneut verbinden.':
-        error.message==='schema'?'Spalten im Blatt „Preisvergleich“ prüfen.':
+        error.message==='schema'?'Spalten im Blatt „'+sheetName+'“ prüfen.':
         'Abgleich unterbrochen. Bitte erneut versuchen.';
       if(s.pending.size)s.problem+=' Entwurf noch nicht bestätigt.';
     }finally{
@@ -256,7 +260,7 @@ const priceSync=(()=>{
     }catch{denied()}
   }
   function discard(){
-    if(!db||db.busy||!confirm('Nicht bestätigte Preisänderungen auf diesem Gerät verwerfen?'))return;
+    if(!db||db.busy||!confirm('Nicht bestätigte Änderungen auf diesem Gerät verwerfen?'))return;
     db.pending.clear();remember(db);db.problem='';Object.assign(db.state,view(db));redraw();poll();
   }
   function migrate(){
@@ -290,11 +294,12 @@ const priceSync=(()=>{
       if(['401','403'].includes(e.message))s.token='';
       s.stale=true;if(!s.pending.size)s.problem='';
       s.readError=['401','0','403'].includes(e.message)?'Google-Sitzung abgelaufen oder kein Zugriff. Bitte „Gemeinsam bearbeiten“ oder oben „Google verbinden“ wählen.':
-        ['400','schema'].includes(e.message)?'Blatt „Preisvergleich“ oder Spalten A bis G prüfen. Die letzte Ansicht bleibt erhalten.':
-        'Preisvergleich konnte nicht geladen werden. Verbindung prüfen und erneut versuchen.';
+        ['400','schema'].includes(e.message)?'Blatt „'+sheetName+'“ oder Spalten A bis G prüfen. Die letzte Ansicht bleibt erhalten.':
+        title+' konnte nicht geladen werden. Verbindung prüfen und erneut versuchen.';
     }finally{if(db===s){s.manual=false;paint()}}
   }
   async function poll(){
+    if(checks&&!document.getElementById('visit-list'))return;
     const s=db;
     if(!s||s.busy||s.manual||s.polling||s.auth||s.pending.size||document.hidden||document.querySelector('dialog[open]'))return;
     const seq=s.seq;
@@ -304,7 +309,7 @@ const priceSync=(()=>{
       if(db!==s||seq!==s.seq||s.pending.size||s.busy)return;
       const remote=decode(rows);
       const focus=document.activeElement;
-      if((focus?.matches('input,textarea,select')&&(!focus.matches('[data-val]')||Date.now()-(s.touched||0)<3000))||document.querySelector('dialog[open]'))return;
+      if((!checks&&focus?.matches('input,textarea,select')&&(!focus.matches('[data-val]')||Date.now()-(s.touched||0)<3000))||document.querySelector('dialog[open]'))return;
       const old=s.tables.find(t=>t[0]?.[0]===columns[0]);
       if(!s.ready||s.readError||old?.length!==rows.length||JSON.stringify([...remote])!==JSON.stringify([...s.remote]))update(s,rows,remote);
       else{s.stale=false;paint()}
@@ -319,5 +324,5 @@ const priceSync=(()=>{
     try{localStorage.removeItem(storage(sheet));stop();return true}catch{return false}
   }
   return {bind,paint,bar,change,connect,discard,migrate,poll,reload,forget,editable};
-})();
-
+}
+const priceSync=createSharedSync(),visitSync=createSharedSync(true);

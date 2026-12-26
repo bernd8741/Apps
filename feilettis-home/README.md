@@ -19,7 +19,7 @@ Der Schnellstart ist standardmäßig ausgeschaltet. Auf der Anmeldeseite oder in
 
 Der schnelle Einstieg zeigt das Abrufdatum. Eine noch laufende Sitzung kann die Tabelle frisch abrufen. Der Browser kann den Hintergrundprozess jederzeit beenden. Google-Zugriffstoken bleiben im Arbeitsspeicher. Einen dauerhaften Refresh-Token gibt es hier nicht. Bei beendetem Zugriff zum Abruf „Google verbinden“ wählen. Unter „Datenquelle“ kann man das Konto gezielt auswählen.
 
-Die aktive Seite prüft bei Rückkehr nach einer Minute und im Vordergrund alle fünf Minuten auf aktuelle Werte. In der Google-Ansicht und im Schnellstart bleiben Häkchen im Browser erhalten. „Verbindung vergessen“ entfernt auch diese lokalen Häkchen. In der Excel-Vorschau gelten sie nur in der laufenden Sitzung. Excel-Dateien und Beispieldaten verwenden den Schnellstart nicht.
+Die aktive Seite prüft bei Rückkehr nach einer Minute und im Vordergrund alle fünf Minuten auf aktuelle Werte. In der Google-Ansicht und im Schnellstart bleiben unbestätigte Häkchen als Entwurf im Browser erhalten. „Verbindung vergessen“ entfernt auch diese lokalen Häkchen. In der Excel-Vorschau gelten sie nur in der laufenden Sitzung. Excel-Dateien und Beispieldaten verwenden den Schnellstart nicht.
 
 ## Aufbau
 
@@ -63,7 +63,8 @@ Vor dem Schreiben prüft die App die beiden Tabellenblätter, die eindeutige Zuo
 
 - Vor dem Termin im Feld „Prüfpunkte“ (I) konkrete Aufgaben eintragen, eine pro Zeile. „Kurztitel · Aufgabe“ zeigt eine eigene Überschrift. Ohne eigene Liste leitet die App Vorschläge aus offenen Fragen, Minuspunkten, Flächen und Zimmern ab.
 - Nach dem Termin den HTTPS-Link zum fertigen Besichtigungsbericht in „Bericht_Link“ (J) hinterlegen und den Terminstatus aktualisieren. Die App erkennt außerdem Besichtigungsberichte und Besichtigungsprotokolle aus dem Blatt „Quellen“ anhand von Titel oder Quellentyp. Vorbereitungsunterlagen sind kein Abschlussbericht.
-- visits.js speichert Häkchen pro Datenbank, Objekt, Termin und Prüftext in diesem Browser. Sie werden nicht in die Google-Tabelle übertragen. Ein geänderter Prüftext gilt als neuer Punkt.
+- „Besichtigungschecks“ enthält in A bis G Check_ID, Objekt_ID, Prüfpunkt_ID, Erledigt (Wahrheitswert), Einheit, Zeitpunkt_UTC und Vorgänger_ID. Die Prüfpunkt_ID leitet sich aus Objekt, Termin und Prüftext ab. Geänderte Fragen gelten als neue Punkte.
+- „Gemeinsam bearbeiten“ oder „Für beide speichern“ fordert für die Checkliste separat Schreibzugriff an. Danach werden Änderungen während der Freigabe automatisch angehängt. Die geöffnete Liste gleicht sich im Vordergrund alle 30 Sekunden ab. Beide Google-Konten brauchen Tabellenzugriff und gegebenenfalls OAuth-Testzugang. Alte lokale Häkchen lassen sich auf Wunsch für bisher unbearbeitete Punkte übernehmen.
 - Die Links bleiben in der privaten Datenbank. Die Berechtigungen der Dokumente gelten unverändert.
 
 ## App-Symbol
@@ -135,6 +136,6 @@ Eurobeträge der Ausstattung akzeptieren die Schreibweisen 10000, 10.000 und 10.
 
 ### Regionale Angebotsspanne
 
-Das optionale Blatt „Angebotsvergleich“ enthält in A bis G die Felder Markt_ID, Ort/Gemeinde, Segment, Wohnfläche_m2, Angebot_EUR, Abruf (Text im Format JJJJ-MM-TT) und Original_Link. Eine Zeile je Vergleichsangebot. Ort/Gemeinde entspricht genau dem Objekt, Segment ist Wohnung oder Haus. Für einen neuen Stand alle Angebote eines Orts und Segments mit demselben Abrufdatum ergänzen. Für jede Stichprobe fremde, vergleichbare Angebote auswählen, eigene Inserate und Dubletten ausschließen. Der Link verweist auf das Inserat oder die örtliche Ergebnisliste.
+Das optionale Blatt „Angebotsvergleich“ enthält in A bis G die Felder Markt_ID, Ort/Gemeinde, Segment, Wohnfläche_m2, Angebot_EUR, Abruf (Text im Format JJJJ-MM-TT) und Original_Link. Eine Zeile je Vergleichsangebot. Ort/Gemeinde entspricht genau dem Objekt, Segment ist Wohnung oder Haus. Für einen neuen Stand alle Angebote eines Orts und Segments mit demselben Abrufdatum ergänzen. Für jede Stichprobe fremde, vergleichbare Angebote auswählen, eigene Inserate und Dubletten ausschließen. Neue Stichproben verlinken auf das konkrete Inserat. Der Suchagent soll pro Lauf die Referenz und aktive Orte und Segmente prüfen, Quellenlücken protokollieren und vollständige Stichproben ergänzen.
 
-Die Skala zeigt Minimum und Maximum aus mindestens drei unterschiedlichen Angeboten des jüngsten Stands. Die Markierung verwendet den Inseratspreis, ersatzweise den Kaufpreis, je reiner Wohnfläche. Bei der Referenz wird der historische Kaufpreis per VPI hochgerechnet. Preise außerhalb der Spanne sind beschriftet. Der Datenstand ist eine Stichprobe, keine automatische Live-Abfrage oder Verkehrswertermittlung.
+Die Skala zeigt Minimum und Maximum aus mindestens drei unterschiedlichen Angeboten des jüngsten vollständigen Stands. Bei Lücken bleibt der letzte brauchbare Stand sichtbar. Ab einem Alter von zwei Wochen erscheint ein Hinweis. Die Markierung verwendet den Inseratspreis, ersatzweise den Kaufpreis, je reiner Wohnfläche. Bei der Referenz wird der historische Kaufpreis per VPI hochgerechnet. Preise außerhalb der Spanne sind beschriftet. Der Datenstand ist eine Stichprobe, keine automatische Live-Abfrage oder Verkehrswertermittlung.

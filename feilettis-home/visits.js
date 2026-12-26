@@ -1,15 +1,17 @@
-// Per-visit prompts come from the selected database. Only completion flags are kept locally.
+// Per-visit keys remain compatible with earlier local checklists.
 const visits=(()=>{
+  let shared=null;
   let storage='',flags={},failed=false;
   const key=sid=>'fh-visit-checks-v1:'+sid;
-  function bind(sid){
+  function bind(sid,state=null){
+    shared=state;
     const next=sid?key(sid):'';
     if(storage===next)return;
     storage=next;flags={};failed=false;
     if(storage)try{flags=JSON.parse(localStorage.getItem(storage)||'{}')||{}}catch{failed=true}
   }
   function forget(sid){
-    try{localStorage.removeItem(key(sid));bind('');return true}catch{return false}
+    try{localStorage.removeItem(key(sid));bind('');return visitSync.forget(sid)}catch{return false}
   }
   function suggested(o){
     const list=[],x=o.extra||{};
@@ -70,6 +72,7 @@ const visits=(()=>{
     return 'v'+(h>>>0).toString(36);
   }
   function note(){
+    if(shared)return '';
     if(!liveMode)return 'Häkchen bleiben in diesem Browser.';
     if(!storage)return 'Excel-Vorschau · Häkchen gelten nur für diese Sitzung.';
     return failed?'Der Browser konnte die Häkchen nicht speichern.':'Häkchen werden auf diesem Gerät im Browser gespeichert.';
@@ -80,7 +83,7 @@ const visits=(()=>{
     if(o.status==='Referenz'&&!history.length&&!links)return '<h2>Referenzwohnung</h2><p>Für eure eigene Wohnung ist keine Besichtigung hinterlegt.</p>';
     const active=history.slice().reverse().find(v=>!v.Bericht_Link&&!/durchgeführt|abgeschlossen|abgesagt|storniert/i.test(v.Terminstatus||''));
     const visit=active||history[0];
-    const items=tasks(o,visit),state=storage?flags:o.checks||{};
+    const items=tasks(o,visit),state=shared?(shared.objects[o.id]||{}):storage?flags:o.checks||{};
     const finished=archived(o)||(!active&&!!(links||history.length));
     const label=finished?'Prüfpunkte zum Termin':'Vor Ort prüfen';
     const when=visit?[date(visit),visit.Uhrzeit,visit.Terminstatus].filter(Boolean).join(' · '):'';
@@ -91,12 +94,43 @@ const visits=(()=>{
     return '<div class="visit-wrap"><h2>Besichtigung</h2>'+
       (when?'<p class="muted">'+esc(when)+'</p>':'')+
       (finished&&links?links:'')+
-      (items.length?'<div class="visit-heading"><h3>'+label+'</h3><span id="visit-count" role="status">'+items.filter(t=>state[flag(o,visit,t)]).length+' / '+items.length+'</span></div><div id="visit-list">'+checks+'</div><p class="muted" id="visit-note">'+note()+'</p>':'')+
+      (items.length?(shared?visitSync.bar():'')+'<div class="visit-heading"><h3>'+label+'</h3><span id="visit-count" role="status">'+items.filter(t=>state[flag(o,visit,t)]).length+' / '+items.length+'</span></div><div class="visit-tools"><label><input id="visit-open" type="checkbox" onchange="visits.refresh()"> Nur offene Punkte</label>'+(shared?'<button id="visit-adopt" type="button" onclick="visits.adopt()" hidden>Frühere Häkchen übernehmen</button>':'')+'</div><div id="visit-list" data-object="'+esc(o.id)+'">'+checks+'</div><p class="muted" id="visit-note">'+note()+'</p>':'')+
       (!finished?links:'')+'</div>';
+  }
+  function refresh(){
+    const list=$id('visit-list');
+    if(!list?.dataset.object)return;
+    const all=[...list.querySelectorAll('input[data-visit-key]')],state=shared?.objects[list.dataset.object]||{};
+    const open=$id('visit-open').checked;
+    let legacy=false;
+    for(const input of all){
+      const k=input.dataset.visitKey;
+      if(shared)input.checked=state[k]===true;
+      if(flags[k]===true&&state[k]===undefined)legacy=true;
+      input.closest('label').hidden=open&&input.checked;
+    }
+    const done=all.filter(el=>el.checked).length;
+    $id('visit-count').textContent=done+' / '+all.length;
+    $id('visit-note').textContent=open&&done===all.length?'Alle Punkte erledigt.':note();
+    if(shared)$id('visit-adopt').hidden=!legacy;
+  }
+  function adopt(){
+    const list=$id('visit-list');
+    if(!shared||!list?.dataset.object)return;
+    const state=shared.objects[list.dataset.object]??={};
+    for(const input of list.querySelectorAll('input[data-visit-key]')){
+      const k=input.dataset.visitKey;
+      if(state[k]===undefined&&flags[k]===true)state[k]=true;
+    }
+    visitSync.change(shared);refresh();
   }
   function tick(input){
     const k=input.dataset.visitKey;
-    if(storage){
+    if(shared){
+      const group=input.closest('#visit-list').dataset.object;
+      (shared.objects[group]??={})[k]=input.checked;
+      visitSync.change(shared);
+    }else if(storage){
       try{
         const saved=JSON.parse(localStorage.getItem(storage)||'{}');
         if(!failed&&saved)flags=saved;
@@ -104,9 +138,7 @@ const visits=(()=>{
         localStorage.setItem(storage,JSON.stringify(flags));failed=false;
       }catch{flags[k]=input.checked;failed=true}
     }else setCheck(k,input.checked);
-    const all=[...$id('visit-list').querySelectorAll('input')];
-    $id('visit-count').textContent=all.filter(el=>el.checked).length+' / '+all.length;
-    $id('visit-note').textContent=note();
+    refresh();
   }
-  return {bind,forget,render,reports,tick};
+  return {bind,forget,render,reports,tick,refresh,adopt};
 })();

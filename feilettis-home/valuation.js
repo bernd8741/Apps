@@ -122,13 +122,29 @@ const valuation=(()=>{
   function marketScale(o,v){
     const demo=!liveMode&&o.source==='Demodaten'&&o.type==='Doppelhaushälfte';
     const offers=demo?[[95,339000],[103,425000],[111,499000],[108,540000]].map(([m,p])=>({Segment:'Haus',Abruf:'Beispiel',Wohnfläche_m2:m,Angebot_EUR:p})):o.extra?.offers||[];
-    const stamp=demo?'Beispiel':offers.map(x=>x.Abruf).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort().pop();
-    const seen=new Set(),sample=[];
+    const groups=new Map();
+    function listingKey(raw){
+      try{
+        const u=new URL(raw);
+        if(u.protocol!=='https:'||u.username||u.password)return '';
+        const path=u.pathname.replace(/\/+$/,'');
+        const code=/(?:^|\.)willhaben\.at$/.test(u.hostname)&&path.match(/(\d{6,})$/);
+        return code?'wh-'+code[1]:u.origin+path;
+      }catch{return ''}
+    }
+    const own=listingKey(o.listing);
     for(const x of offers){
       const size=number(x.Wohnfläche_m2),price=number(x.Angebot_EUR),key=size+'-'+price;
-      if(!stamp||x.Abruf!==stamp||!(size>0&&price>0)||seen.has(key))continue;
-      seen.add(key);sample.push({size,price,rate:price/size,url:x.Original_Link});
+      const url=demo?key:listingKey(x.Original_Link);
+      if(!url||url===own||!(size>0&&price>0)||(!demo&&!/^\d{4}-\d{2}-\d{2}$/.test(x.Abruf)))continue;
+      if(!groups.has(x.Abruf))groups.set(x.Abruf,{seen:new Set(),sample:[]});
+      const {seen,sample}=groups.get(x.Abruf);
+      if(seen.has(url)||seen.has(key))continue;
+      seen.add(key);seen.add(url);sample.push({size,price,rate:price/size,url:x.Original_Link});
     }
+    const dates=[...groups.keys()].sort().reverse();
+    const stamp=dates.find(d=>groups.get(d).sample.length>=3);
+    const sample=groups.get(stamp)?.sample||[];
     const header='<section class="offer-band"><h4>'+(demo?'Beispiel für eine Angebotsspanne':'Angebote in '+esc(o.place||'der Umgebung'))+'</h4>';
     if(sample.length<3)return header+'<small>Für eine Spanne fehlen Vergleichsangebote. Mindestens drei aus demselben Ort und Segment erforderlich.</small></section>';
     sample.sort((x,y)=>x.rate-y.rate);
@@ -144,7 +160,9 @@ const valuation=(()=>{
       '<div class="offer-track" aria-hidden="true">'+dots+marker+'</div>'+
       '<div class="offer-bounds"><b>'+money(low)+'/m²</b><b>'+money(high)+'/m²</b></div>'+
       '<small>'+sample.length+' '+(sample[0]&&offers[0].Segment==='Haus'?'Häuser':'Wohnungen')+' · '+num(Math.min(...sample.map(x=>x.size)))+'–'+num(Math.max(...sample.map(x=>x.size)))+' m² · '+(demo?'Erfundene Beispielwerte':'Abruf '+stamp.split('-').reverse().join('.'))+'</small>'+
-      '<details class="offer-data"><summary>'+(demo?'Beispiele ansehen':'Willhaben-Stichprobe ansehen')+'</summary><p>Angebotspreise je Wohn-m² ohne Nebenkosten. Größe, Baujahr und Ausstattung können abweichen. Die Stichprobe ist eine Momentaufnahme. Inserate können sich ändern oder auslaufen.</p>'+
+      (!demo&&dates[0]!==stamp?'<small>Neuere Stichprobe unvollständig. Letzter vollständiger Stand angezeigt.</small>':'')+
+      (!demo&&Date.now()-Date.parse(stamp+'T12:00:00Z')>14*86400000?'<small>Älter als zwei Wochen. Angebote vor dem Vergleich prüfen.</small>':'')+
+      '<details class="offer-data"><summary>'+(demo?'Beispiele ansehen':'Angebote und Quellen ansehen')+'</summary><p>Angebotspreise je Wohn-m² ohne Nebenkosten. Größe, Baujahr und Ausstattung können abweichen. Die Stichprobe ist eine Momentaufnahme. Inserate können sich ändern oder auslaufen.</p>'+
       sample.map(x=>'<div class="val-line"><span>'+(link(x.url,size(x.size)+' · '+money(x.price))||esc(size(x.size)+' · '+money(x.price)))+'</span><b>'+money(x.rate)+'/m²</b></div>').join('')+'</details></section>';
   }
   function result(o,v=calc(o)){
@@ -189,7 +207,7 @@ const valuation=(()=>{
     const v=calc(o),a=v.a;
     const group=(labels,unit)=>'<div class="val-fields">'+Object.entries(labels).map(([k,l])=>field(k,l,a[k],unit)).join('')+'</div>';
     return '<section id="adjustment" class="adjustment"><div id="val-result" aria-live="polite">'+result(o,v)+'</div>'+
-      '<div class="val-edit"><h4>Ausstattung anpassen</h4>'+priceSync.bar()+
+      '<div class="val-edit" id="cost-extras"><h4>Ausstattung anpassen</h4>'+priceSync.bar()+
       (liveMode==='google'||liveMode==='snapshot'?'':'<small>'+note()+'</small>')+
       '<p>Nur enthaltene Ausstattung abziehen. 0 € bedeutet kein Abzug. Ein leeres Feld übernimmt wieder den Ausgangswert.</p>'+group(extras,'€')+
       (v.options.length?'<h4>Separat angebotene Optionen</h4><div class="val-fields">'+v.options.map(i=>field(i.key,i.name+' · je '+money(i.value),i.qty,'Stk.',20)).join('')+'</div>':'')+

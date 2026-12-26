@@ -37,9 +37,9 @@ const scout=(()=>{
   const status=r=>r.Objekt_ID?'Übernommen':({'Neu':'Zu prüfen','Zurückgestellt':'Vorgemerkt','Hauptbewertung':'Übernommen'}[r.Status]||r.Status||'Zu prüfen');
   function bind(c,token,m,stored,init){
     const changed=config?.sheet!==c?.sheet||config?.client!==c?.client;
-    if(changed){writeToken='';expires=0;rows=[];feedback=[];profile=[];control={};jobs=[];runs=[];error='';filter='Zu prüfen';loaded=false;selected='';++seq;document.querySelector('#scout-dialog')?.close()}
+    if(changed){loading=null;writeToken='';expires=0;rows=[];feedback=[];profile=[];control={};jobs=[];runs=[];error='';filter='Zu prüfen';loaded=false;selected='';++seq;document.querySelector('#scout-dialog')?.close()}
     config=c;readToken=token||'';mode=m==='google'||m==='snapshot';session=stored;gis=init;
-    if(config&&mode&&(readToken||session||active()))load();
+    if(config&&mode&&(readToken||session||active()))load(false);
   }
   function matrix(v){const [head,...rest]=v;return rest.map((r,i)=>({...Object.fromEntries(head.map((k,j)=>[k,r[j]??''])),_row:i+1}))}
   function mergeTables(t){
@@ -50,7 +50,16 @@ const scout=(()=>{
     jobs=matrix(t[4]).filter(j=>j.Auftrag_ID);runs=matrix(t[5]).filter(x=>x.Lauf_ID);
     control=Object.fromEntries(t[6].slice(1));loaded=true;
   }
-  async function load(){
+  let loading=null;
+  function load(force=true){
+    if(!config||!mode)return;
+    const source=(active()?writeToken:readToken)||session;
+    if(!force&&loading?.source===source)return loading.promise;
+    const entry={source,promise:fetchResults()};
+    loading=entry;
+    return entry.promise.finally(()=>{if(loading===entry)loading=null});
+  }
+  async function fetchResults(){
     if(!config||!mode)return;
     const run=++seq;
     try{
@@ -361,7 +370,7 @@ const scout=(()=>{
   function decide(form){
     const {key,action}=form.dataset,f=new FormData(form),person=names[Number(f.get('person'))],verdict=f.get('verdict'),why=f.getAll('reason');
     const before=rows.find(x=>x.Treffer_ID===key);
-    change(async()=>{
+    return change(async()=>{
       const ids=await state(),v=await read(['Suchtreffer','Objekte','Angaben','Preise & Kosten','Quellen','Suchfeedback','Mobilität','Suchdetails'],writeToken);
       const h=header(v[0]),r=recordsAt(v[0]).find(x=>x.Treffer_ID===key);
       if(!r||!before||r.Status!==before.Status||r.Objekt_ID!==before.Objekt_ID)throw Error('Treffer hat sich geändert. Bitte aktualisieren.');
@@ -373,7 +382,11 @@ const scout=(()=>{
       if(r.Objekt_ID)throw Error('Bereits übernommen.');
       if(action==='reject'||action==='star'){set('Status',action==='star'?'Vorgemerkt':'Aussortiert');await write(requests);return}
       if(action!=='promote')throw Error('Entscheidung fehlt.');
-      const norm=url=>String(url||'').split(/[?#]/)[0].replace(/\/$/,'');
+      const norm=url=>{
+        const path=String(url||'').split(/[?#]/)[0].replace(/\/+$/,'');
+        const code=/^https?:\/\/(?:[\w-]+\.)*willhaben\.at\/.*?(\d{6,})$/i.exec(path);
+        return code?'wh-'+code[1]:path;
+      };
       const linked=records(v[1]).find(o=>norm(r.Inseratslink)&&norm(o.Inseratslink)===norm(r.Inseratslink));
       if(linked){set('Objekt_ID',linked.Objekt_ID);set('Status','Übernommen');await write(requests);return}
       const oh=header(v[1]),existing=v[1].slice(1).map(x=>String(x[oh.indexOf('Objekt_ID')]||''));
@@ -497,7 +510,7 @@ const scout=(()=>{
   }
   function cover(o){
     const r=rows.find(x=>x.Objekt_ID===o.id),src=r&&urls(r)[0];
-    return src?`<img loading="lazy" referrerpolicy="no-referrer" src="${e(src)}" alt="${e(o.name)}" data-sf-img>`:art(o);
+    return src?`<img decoding="async" loading="lazy" referrerpolicy="no-referrer" src="${e(src)}" alt="${e(o.name)}" data-sf-img>`:art(o);
   }
 
   function previews(r){

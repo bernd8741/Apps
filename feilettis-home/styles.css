@@ -559,11 +559,11 @@ aside{min-width:0;position:sticky;top:85px}
 #val-preview{margin:12px 0}
 @media(max-width:480px){.val-strip{font-size:13px;padding:10px}.val-head strong{font-size:1.12rem}.adjustment{scroll-margin-top:135px}.val-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .price-sharing{padding:12px 14px;background:#e4eee2;color:#1c4337;font-size:.92rem;margin:4px 0 16px;border-radius:9px}
-.price-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.price-actions:not(:empty){margin-top:9px}
-.price-actions button{background:var(--ink);color:white;min-height:44px;padding:8px 12px}
-.price-actions small{display:block;flex-basis:100%}
-#price-notice{margin:8px auto 16px;color:#614720;background:#fff2d6;padding:10px 14px;font-size:.9rem;border-radius:8px;max-width:1120px}
+:is(.price-actions,.visit-actions){display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+:is(.price-actions,.visit-actions):not(:empty){margin-top:9px}
+:is(.price-actions,.visit-actions) button{background:var(--ink);color:white;min-height:44px;padding:8px 12px}
+:is(.price-actions,.visit-actions) small{display:block;flex-basis:100%}
+#price-notice,#check-notice{margin:8px auto 16px;color:#614720;background:#fff2d6;padding:10px 14px;font-size:.9rem;border-radius:8px;max-width:1120px}
 .adjustment :disabled{cursor:default;opacity:.76}
 
 
@@ -649,7 +649,7 @@ aside{min-width:0;position:sticky;top:85px}
 .calc-steps[open]>summary:after{transform:rotate(225deg);margin-bottom:-5px}
 .calc-steps h4{font-weight:650}
 .val-edit .price-sharing{margin-top:12px}
-.price-actions button+button{background:white;color:var(--ink);border:1px solid var(--rule)}
+:is(.price-actions,.visit-actions) button+button{background:white;color:var(--ink);border:1px solid var(--rule)}
 @media(max-width:550px){
  #detailbody .cost-math :is(td,th){padding:10px 5px;font-size:clamp(.77rem,3.54vw,.98rem)}
  #detailbody .cost-math small{font-size:.72rem}
@@ -664,3 +664,21 @@ aside{min-width:0;position:sticky;top:85px}
 .val-edit input[type=text]:invalid{border-color:#9c452c}
 .adjustment .amount-error{font-size:.8rem;color:#873621}
 .amount-error:empty{display:none}
+.visit-tools,.cost-links{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
+.visit-tools label{min-height:44px;display:inline-flex;gap:9px;align-items:center;cursor:pointer}
+.visit-tools input{width:20px;height:20px;accent-color:var(--ink)}
+.visit-task[hidden],#visit-adopt[hidden]{display:none}
+.visit-tools button,.cost-links button{min-height:44px;padding:8px 12px;color:var(--ink);background:#eff4ed}
+.cost-links button{flex:1 1 auto}
+.visit-wrap .price-sharing{margin-top:16px}
+@media(max-width:620px){
+  .visit-actions button,.price-actions button{flex:auto}
+  .visit-task{padding:16px 4px}
+  .sections button{min-height:40px}
+  .cost-links{gap:5px}
+  .cost-links button{padding:7px;font-size:.88rem}
+  .val-edit input{font-size:16px}
+}
+@supports(content-visibility:auto){
+  .card:nth-child(n+5){content-visibility:auto;contain-intrinsic-size:auto 620px}
+}

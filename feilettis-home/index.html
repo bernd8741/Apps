@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Feilettis Home">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Feilettis Home · Kaufprüfung</title><link rel="stylesheet" href="styles.css?v=19">
+<title>Feilettis Home · Kaufprüfung</title><link rel="stylesheet" href="styles.css?v=28">
 <link rel="stylesheet" href="scout.css?v=27"></head><body>
 <header><div class="brand"><img src="./fh.svg?v=9" alt="" width="44" height="36"> Feilettis Home</div><nav id="nav" aria-label="Hauptnavigation"></nav><div class="tools">
 <button id="sheets-connect">Google verbinden</button><button id="sheets-refresh" hidden>Aktualisieren</button>
@@ -22,6 +22,7 @@
 <section class="connection" aria-label="Datenverbindung"><div><span class="connection-dot"></span><span id="sheets-status" role="status" aria-live="polite">Vorschau mit Beispieldaten</span></div>
 </section>
 <div id="price-notice" role="status" hidden></div>
+<div id="check-notice" role="status" hidden></div>
 <dialog id="event-form" aria-label="Kontakteintrag"></dialog>
 <dialog id="floor-view" aria-label="Grundriss vergrößern"></dialog>
 <dialog id="gallery" aria-label="Bildergalerie"></dialog>
@@ -59,7 +60,7 @@
 <div class="origin-row"><code id="origin-text">https://bernd8741.github.io</code><button type="button" id="copy-origin">Kopieren</button></div>
 <p>Nur die Client-ID oben einfügen. Behalte das Client-Secret für dich.</p></li>
 </ol></details>
-<p class="access-info">Die Google-Berechtigung umfasst alle Tabellen, die du lesen kannst. Die App fragt nur die eingetragene Tabelle ab. Nach erfolgreicher Anmeldung merkt sich dieser Browser die Auswahl. Bei aktiviertem Schnellstart bleibt die letzte Ansicht inklusive Bildern, Grundrissen und Kontaktverlauf auf diesem Gerät verfügbar. „Trennen“ löscht diese Kopie. Der Preisvergleich liegt in der gemeinsamen Tabelle. Persönliche Wertungen, Häkchen und noch offene Entwürfe bleiben im Browser bis „Verbindung vergessen“. Der optionale Google-Abgleich erfordert eine eigene Schreibfreigabe. Google-Zugriffstoken bleiben im Arbeitsspeicher.</p>
+<p class="access-info">Die Google-Berechtigung umfasst alle Tabellen, die du lesen kannst. Die App fragt nur die eingetragene Tabelle ab. Nach erfolgreicher Anmeldung merkt sich dieser Browser die Auswahl. Bei aktiviertem Schnellstart bleibt die letzte Ansicht inklusive Bildern, Grundrissen und Kontaktverlauf auf diesem Gerät verfügbar. „Trennen“ löscht diese Kopie. Preisvergleich und Besichtigungschecks können in der gemeinsamen Tabelle gespeichert werden. Noch offene Entwürfe und frühere lokale Häkchen bleiben im Browser bis „Verbindung vergessen“. Der optionale Google-Abgleich erfordert eine eigene Schreibfreigabe. Google-Zugriffstoken bleiben im Arbeitsspeicher.</p>
 <p id="config-error" class="error" role="alert"></p>
 <button class="primary" id="save-config">Google-Konto auswählen</button>
 <button type="button" id="forget-config" hidden>Verbindung vergessen</button>
@@ -70,7 +71,7 @@
 <input type="file" id="xlsx" accept=".xlsx" hidden>
 </dialog>
 <script src="model.js?v=25"></script><script src="workbook.js?v=3"></script>
-<script src="ratings.js?v=8"></script><script src="visits.js?v=10"></script><script src="dossier.js?v=15"></script><script src="scout.js?v=27"></script><script src="stages.js?v=17"></script><script src="price-sync.js?v=19"></script><script src="valuation.js?v=19"></script><script src="compare.js?v=17"></script><script src="app.js?v=26"></script><script src="session.js?v=24"></script><script src="sheets.js?v=24"></script>
+<script src="ratings.js?v=8"></script><script src="visits.js?v=28"></script><script src="dossier.js?v=15"></script><script src="scout.js?v=28"></script><script src="stages.js?v=17"></script><script src="price-sync.js?v=28"></script><script src="valuation.js?v=28"></script><script src="compare.js?v=17"></script><script src="app.js?v=28"></script><script src="session.js?v=28"></script><script src="sheets.js?v=28"></script>
 </body></html>
 
 

@@ -172,7 +172,12 @@ function openObj(k,sectionName){
   if(sectionName==='Kosten')tab=sectionName;
   id=k;page='Detail';route(switching);render();window.scrollTo(0,0);
 }
-function chooseTab(t){tab=t;route(true);render();window.scrollTo(0,0)}
+function chooseTab(t){
+  tab=t;route(true);render();
+  const switcher=document.querySelector('.switcher');
+  if(switcher)switcher.scrollIntoView({block:'start'});else window.scrollTo(0,0);
+  if(t==='Kontakt & Termine')visitSync.poll();
+}
 function backToList(){
   if(history.state?.fh===epoch&&history.state.page==='Detail')history.back();
   else go(origin);
@@ -206,7 +211,8 @@ function render(){
   nav();
   const app=$id('app');
   if(page==='Suchagent')scout.renderPage(app);else if(page==='Rating')ratingSettings(app);else if(page==='Vergleich')comparison(app);else if(page==='Detail')detail(app);else overview(app);
-  priceSync.paint();
+  priceSync.paint();visitSync.paint();
+  if(page==='Detail'&&tab==='Kontakt & Termine')visits.refresh();
 }
 document.addEventListener('click',e=>{
   const menu=$id('settings');
@@ -348,6 +354,11 @@ function acquisitionPanel(o){
   const detail=q.items.map(i=>line(i.name,i.value,i.note)).join('');
   const pending=q.status==='Teilrechnung';
   return `<h2>Kaufkosten</h2>
+  <div class="cost-links" role="group" aria-label="Direkt zu den Kosten">
+    <button onclick="dossier.jump('val-result')">€/m²</button>
+    <button onclick="dossier.jump('cost-extras')">Ausstattung</button>
+    ${detail?`<button onclick="dossier.jump('cost-fees')">Nebenkosten</button>`:''}
+  </div>
   <div class="purchase">
     ${line('Inseratspreis',q.listing)}
     ${q.price!==q.listing||o.priceType==='Vertraglicher Kaufpreis'?line(o.priceType==='Vertraglicher Kaufpreis'?'Vertraglicher Kaufpreis':'Kaufpreis',q.price,'Rechenbasis statt Inserat'):''}
@@ -359,7 +370,7 @@ function acquisitionPanel(o){
   ${q.all==null?'<p class="notice">Für die Berechnung fehlen der Preis oder historische Erwerbskosten.</p>':''}
   ${q.outdated?.length?'<p class="notice">Für den aktuellen Preis neu kalkuliert. Ältere Schätzungen wurden nicht übernommen · '+esc(q.outdated.join(', '))+'.</p>':''}
   ${valuation.panel(o)}
-  ${detail?'<h3>Erwerbsnebenkosten</h3>'+detail:''}
+  ${detail?'<h3 id="cost-fees">Erwerbsnebenkosten</h3>'+detail:''}
   ${q.withoutBroker!=null&&q.withoutBroker!==q.all?line('Falls provisionsfrei · ca.',q.withoutBroker,'Alternative nur bei bestätigter Provisionsfreiheit'):''}
   ${q.status==='Schätzung'?'<p class="muted buy-help">Planung für einen üblichen Kauf in Österreich. Maklervereinbarung, Pflichtzukäufe, Beglaubigung und mögliche Befreiungen prüfen. Die tatsächliche Abrechnung kann abweichen. <a href="https://www.oesterreich.gv.at/de/themen/bauen_und_wohnen/wohnen/8/Seite.210150" target="_blank" rel="noopener noreferrer">Grundlagen ↗</a></p>':''}
   ${q.options.length?'<h3>Separat angebotene Extras</h3>'+q.options.map(i=>line(i.name,i.value)).join('')+(q.withOptions?line('Mit allen Extras · ca.',q.withOptions,'Gleiche Prozentsätze auf den höheren Kaufpreis'):'')+'<p class="muted">Kaufpflicht prüfen. Diese Extras sind im All-in-Preis oben nicht enthalten.</p>':''}
