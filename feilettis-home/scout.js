@@ -2,7 +2,7 @@
 const scout=(()=>{
 
   const reasons=['Preis','Lage','Grundriss','Garten','Privatsphäre','Lärm','Arbeitsweg','Bausubstanz','Sanierung','Architektur','Spazierwege','Bauchgefühl','Sonstiges'];
-  const reasonKeys={'Preis':['budget'],'Lage':['place'],'Grundriss':['area','rooms'],'Garten':['garden'],'Privatsphäre':['privacy'],'Lärm':['quiet','place'],'Architektur':['style','build'],'Spazierwege':['walk'],'Arbeitsweg':['car','transit'],'Bausubstanz':['renovation','type'],'Sanierung':['renovation'],'Sonstiges':[]};
+  const reasonKeys={'Preis':['budget'],'Lage':['place'],'Grundriss':['area','rooms'],'Garten':['garden'],'Privatsphäre':['privacy'],'Lärm':['quiet'],'Architektur':['style','build'],'Spazierwege':['walk'],'Arbeitsweg':['car','transit'],'Bausubstanz':['renovation','type'],'Sanierung':['renovation'],'Sonstiges':[]};
 
   let config=null,readToken='',writeToken='',expires=0,mode=false,rows=[],feedback=[],profile=[],error='',busy=false,seq=0,filter='Zu prüfen',author=0,editing='';
   const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -120,21 +120,26 @@ const scout=(()=>{
   function latest(){
     const m=new Map();
     for(const f of feedback){const k=f.Treffer_ID+'|'+f.Person;if(!m.has(k)||String(f.Zeitpunkt)>String(m.get(k).Zeitpunkt))m.set(k,f)}
-    return [...m.values()];
+    return [...m.values()].filter(x=>x.Person==='Gemeinsam'||!m.has(x.Treffer_ID+'|Gemeinsam'));
   }
   function learned(r,person){
     const f=features(r),map=new Map();let count=0;
     for(const vote of latest()){
-      if(vote.Treffer_ID===r.Treffer_ID||(person&&vote.Person!==person))continue;
+      if(vote.Treffer_ID===r.Treffer_ID||(person&&vote.Person!=='Gemeinsam'&&vote.Person!==person))continue;
       const v=vote.Urteil==='Gefällt'?1:vote.Urteil==='Gefällt nicht'?-1:0;
-      if(!v)continue;
+
       const other=rows.find(x=>x.Treffer_ID===vote.Treffer_ID);if(!other)continue;
-      const of=features(other),why=arr(vote.Gruende_JSON),keys=why.flatMap(x=>reasonKeys[x]||[]);
-      if(why.length&&!keys.length)continue;
+      const of=features(other),weights=new Map();
+      for(const reason of arr(vote.Gruende_JSON)){
+        const part=/^(.+?) (10|[1-9])\/10$/.exec(reason);
+        const weight=part?(Number(part[2])-5.5)/4.5:v;
+        for(const k of reasonKeys[part?part[1]:reason]||[])if(weight)weights.set(k,weight);
+      }
+
       let matched=false;
       for(const [k,val] of Object.entries(f)){
-        if(of[k]!==val||(keys.length&&!keys.includes(k)))continue;
-        const key=k+'|'+val,old=map.get(key)||[0,0];old[0]+=v;old[1]++;map.set(key,old);matched=true;
+        if(of[k]!==val||!weights.has(k))continue;
+        const key=k+'|'+val,old=map.get(key)||[0,0];old[0]+=weights.get(k);old[1]++;map.set(key,old);matched=true;
       }
       if(matched)count++;
     }
@@ -345,35 +350,55 @@ const scout=(()=>{
   function append(sheetId,headers,obj){return {appendCells:{sheetId,rows:[{values:headers.map(h=>cell(obj[h]))}],fields:'userEnteredValue'}}}
   function header(values){const i=values.findIndex(r=>r.some(x=>/_ID$/.test(String(x))));if(i<0)throw Error('Tabellenkopf fehlt.');return values[i]}
 
+  function more(){
+    if(!confirm('Bis zu fünf neue Immobilien für den nächsten Suchlauf anfordern? Bestehende Treffer bleiben erhalten.'))return;
+    change(async()=>{
+      const ids=await state(),[t]=await read(['Suchsteuerung'],writeToken);
+      const i=t.findIndex(r=>r[0]==='Nachschub');
+      if(i>=0&&String(t[i][1]).startsWith('OFFEN'))return;
+      const value='OFFEN '+uuid('NEXT');
+      await write([i<0?append(ids.Suchsteuerung,t[0],{Bereich:'Nachschub',Anweisung:value}):patch(ids.Suchsteuerung,i,1,value)]);
+    });
+  }
   function choose(key,action){
     editing=key;author=0;
     const r=rows.find(x=>x.Treffer_ID===key);if(!r)return;
-    const d=document.getElementById('scout-dialog')||document.body.appendChild(document.createElement('dialog'));
-    d.id='scout-dialog';d.className='';
-    const label={promote:'In die Übersicht übernehmen',star:'Vormerken',reject:'Aussortieren',feedback:'Bewertung speichern'}[action];
-    const old=latest().find(x=>x.Treffer_ID===key&&x.Person===names[0]);
-    d.innerHTML='<form id="scout-feedback-form"><div class="row"><h2>'+label+'</h2><button type="button" data-scout="close">×</button></div><p>'+e(r.Titel)+'</p>'+
-      '<label>Person <select name="person">'+names.map((p,i)=>'<option value="'+i+'">'+e(p)+'</option>').join('')+'</select></label>'+
-      '<label>Urteil <select name="verdict">'+['Gefällt','Vielleicht','Gefällt nicht','Ohne Bewertung'].map(v=>'<option>'+v+'</option>').join('')+'</select></label>'+
-      '<fieldset><legend>Was ist für euch entscheidend?</legend>'+reasons.map(v=>'<label class="check"><input type="checkbox" name="reason" value="'+e(v)+'">'+e(v)+'</label>').join('')+'</fieldset>'+
-      '<label>Notiz <textarea name="note" rows="2"></textarea></label><p class="muted">Die letzte Rückmeldung je Person und Treffer fließt in die Passung ein.</p><button class="primary">'+label+'</button></form><div role="status"></div>';
-    d.showModal();
+    const old=latest().filter(x=>x.Treffer_ID===key).sort((a,b)=>String(b.Zeitpunkt).localeCompare(String(a.Zeitpunkt)))[0];
+    const scores=new Map(arr(old?.Gruende_JSON).map(x=>/^(.+?) (10|[1-9])\/10$/.exec(x)).filter(Boolean).map(m=>[m[1],m[2]]));
+    const labels={promote:'Gefällt mir · Übernehmen',star:'Vormerken',reject:'Gefällt mir nicht · Aussortieren',feedback:'Speichern'};
+    const actions=r.Objekt_ID?['feedback']:action==='feedback'?['promote','star','reject']:[action];
+    const d=dialog(`<form id="scout-feedback-form"><div class="row"><h2>Gemeinsam bewerten</h2>${btn('close','','×')}</div>
+    <p>${e(r.Titel)}</p><p>1 = sehr schlecht · 10 = sehr gut. Nur bewegte Regler zählen.</p>
+    ${reasons.filter(x=>x!=='Sonstiges').map(x=>{
+      const val=scores.get(x),name=x==='Lärm'?'Ruhe':x==='Sanierung'?'Geringer Sanierungsbedarf':x;
+      return `<div style="margin:12px 0"><label style="display:block">${e(name)} <output style="float:right">${val?val+'/10':'offen'}</output>
+      <input type="range" min="1" max="10" step="1" data-topic="${e(x)}" value="${val||5}" style="width:100%;opacity:${val?1:.45}"></label>
+      <input type="hidden" name="reason" value="${val?e(x)+' '+val+'/10':''}"><button type="button" data-clear ${val?'':'hidden'}>Zurücksetzen</button></div>`
+    }).join('')}
+    <label>Notiz für die nächste Suche<textarea name="note" rows="3">${e(old?.Notiz||'')}</textarea></label>
+    <div class="sf-links">${actions.map(x=>'<button type="submit" value="'+x+'" class="primary">'+labels[x]+'</button>').join('')}</div></form>`);
     const form=d.querySelector('form');
-    const prior=()=>{
-      const p=names[Number(form.elements.person.value)],f=latest().find(x=>x.Treffer_ID===key&&x.Person===p);
-      form.elements.verdict.value=({reject:'Gefällt nicht',star:f?.Urteil||'Vielleicht',promote:'Gefällt'})[action]||f?.Urteil||'Vielleicht';form.elements.note.value=f?.Notiz||'';
-      const why=f?.Urteil===form.elements.verdict.value?arr(f?.Gruende_JSON):[];form.querySelectorAll('[name=reason]').forEach(x=>x.checked=why.includes(x.value));
-    };
-    form.dataset.action=action;form.dataset.key=key;form.elements.person.onchange=prior;prior();
+    form.dataset.key=key;form.dataset.previous=old?.Feedback_ID||'';
+    for(const input of form.querySelectorAll('[data-topic]')){
+      const row=input.parentElement.parentElement,clear=row.querySelector('[data-clear]');
+      const update=on=>{
+        input.style.opacity=on?'1':'.45';clear.hidden=!on;
+        row.querySelector('output').value=on?input.value+'/10':'offen';
+        row.querySelector('[name=reason]').value=on?input.dataset.topic+' '+input.value+'/10':'';
+      };
+      input.oninput=()=>update(true);input.onclick=()=>update(true);clear.onclick=()=>{input.value=5;update(false)};
+    }
   }
 
   function decide(form){
-    const {key,action}=form.dataset,f=new FormData(form),person=names[Number(f.get('person'))],verdict=f.get('verdict'),why=f.getAll('reason');
+    const {key,action}=form.dataset,f=new FormData(form),person='Gemeinsam',verdict=({promote:'Gefällt',reject:'Gefällt nicht'})[action]||'Vielleicht',why=f.getAll('reason').filter(Boolean);
     const before=rows.find(x=>x.Treffer_ID===key);
     return change(async()=>{
       const ids=await state(),v=await read(['Suchtreffer','Objekte','Angaben','Preise & Kosten','Quellen','Suchfeedback','Mobilität','Suchdetails'],writeToken);
       const h=header(v[0]),r=recordsAt(v[0]).find(x=>x.Treffer_ID===key);
       if(!r||!before||r.Status!==before.Status||r.Objekt_ID!==before.Objekt_ID)throw Error('Treffer hat sich geändert. Bitte aktualisieren.');
+      const current=recordsAt(v[5]).filter(x=>x.Treffer_ID===key).sort((a,b)=>String(b.Zeitpunkt).localeCompare(String(a.Zeitpunkt)))[0];
+      if((current?.Feedback_ID||'')!==form.dataset.previous)throw Error('Bewertung hat sich geändert. Bitte neu laden.');
       const d=matrix(v[7]).find(x=>x.Treffer_ID===key)||{};
       const requests=[];
       if(verdict!=='Ohne Bewertung'&&person)requests.push(append(ids.Suchfeedback,header(v[5]),{Feedback_ID:uuid('FB'),Treffer_ID:key,Zeitpunkt:new Date().toISOString(),Person:person,Urteil:verdict,Gruende_JSON:JSON.stringify(why),Notiz:String(f.get('note')||'')}));
@@ -610,7 +635,7 @@ const scout=(()=>{
     const show=rows.filter(r=>filter==='Alle'||status(r)===filter).map(r=>{const o=dataObject(r.Objekt_ID);return o?{...r,...fromObject(o)}:r}).sort((a,b)=>rank(b)-rank(a));
     const tabs=(list,cur,action,count)=>list.map(x=>btn(action,x,e(x)+(count?' · '+(x==='Alle'?rows.length:rows.filter(r=>status(r)===x).length):''),x===cur?'sf-current':'')).join('');
     const last=runs.at(-1),next=control['Nächster Lauf'];
-    app.innerHTML=`<section class="sf-page"><div class="sf-toolbar"><div><div class="eyebrow">Bis zu 5 neue Vorschläge pro Lauf</div><h1>Suchagent</h1></div><div class="sf-links">${loaded?btn('settings','','⚙ Sucheinstellungen'):''}${mode?btn('refresh','','↻ Aktualisieren'):''}</div></div>
+    app.innerHTML=`<section class="sf-page"><div class="sf-toolbar"><div><div class="eyebrow">Bis zu 5 neue Vorschläge pro Lauf</div><h1>Suchagent</h1></div><div class="sf-links">${loaded&&mode?(String(control.Nachschub||'').startsWith('OFFEN')?'<span>5 angefordert · nächster Lauf</span>':btn('more','','+ 5 neue anfordern','primary')):''}${loaded?btn('settings','','⚙ Sucheinstellungen'):''}${mode?btn('refresh','','↻ Aktualisieren'):''}</div></div>
       ${error?`<p class="notice" role="alert">${e(error)}</p>`:''}
       ${!mode?'<p class="notice">Bitte die private Google-Tabelle verbinden.</p>':!loaded?'<p>Suchdaten werden geladen …</p>'+btn('connect','','Mit Google verbinden'):`
       <p class="muted">Letzter Lauf · ${e(last?.Zeitpunkt||'offen')} &nbsp; Nächster Lauf · ${e(next||control.Zeitplan||'offen')}</p>
@@ -702,7 +727,8 @@ const scout=(()=>{
   document.addEventListener('click',ev=>{
     const b=ev.target.closest('[data-scout]');if(!b)return;
     const a=b.dataset.scout,k=b.dataset.key;
-    if(a==='connect')connect();else if(a==='unlock')connect(settings);else if(a==='refresh')load();
+    if(a==='more')more();
+    else if(a==='connect')connect();else if(a==='unlock')connect(settings);else if(a==='refresh')load();
     else if(a==='close'){const d=b.closest('dialog');if(d?.dataset.saving==='1')pendingSave.then(()=>{if(!error)d?.close()});else d?.close()}
     else if(a==='unstar')unstar(k);
     else if(a==='scoutHome'){filter='Zu prüfen';go('Suchagent')}
@@ -721,7 +747,7 @@ const scout=(()=>{
   });
   document.addEventListener('submit',ev=>{
     if(!['scout-feedback-form','sf-job'].includes(ev.target.id))return;
-    ev.preventDefault();if(ev.target.id==='sf-job')queue(ev.target);else decide(ev.target)
+    ev.preventDefault();if(ev.target.id==='sf-job')queue(ev.target);else if(ev.submitter?.value){ev.target.dataset.action=ev.submitter.value;decide(ev.target)}
   });
   document.addEventListener('change',ev=>{if(ev.target.closest('#sf-config'))editSetting(ev.target)});
   document.addEventListener('input',ev=>{if(ev.target.matches('#sf-config input[type=range]'))ev.target.nextElementSibling.value=ev.target.value});
