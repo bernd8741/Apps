@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex">
 <title>Kartentest · Feilettis Home · Beispieldaten</title>
 <link rel="stylesheet" href="../styles.css?v=33.1"><link rel="stylesheet" href="../scout.css?v=34">
-<link rel="stylesheet" href="../scout-map.css?v=34">
+<link rel="stylesheet" href="../scout-map.css?v=34.1">
 <style>
  #device{display:block;width:min(390px,100%);height:min(820px,85dvh);margin:auto;border:1px solid #879d91;border-radius:20px}
  #tools{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:10px auto}
@@ -13,7 +13,7 @@
 <body>
 <div id="tools"><strong>Test · erfundene Daten</strong><button id="test">Tests ausführen</button><button id="width">Breite wechseln</button><output id="result"></output></div>
 <main id="app"></main>
-<script src="../model.js?v=25"></script><script src="../scout-map.js?v=34"></script><script src="../scout.js?v=34"></script>
+<script src="../model.js?v=25"></script><script src="../scout-map.js?v=34.1"></script><script src="../scout.js?v=34"></script>
 <script>
 // Standalone UI regression fixture, no OAuth or private spreadsheet.
 const app=document.querySelector('#app'),page='Suchagent',names=['A','B'],data=[];
@@ -40,7 +40,7 @@ async function init(){
    app.append(device);
    $('#width').onclick=()=>device.style.width=device.style.width?'':'100%';
    $('#test').onclick=async()=>{
-     try{await device.contentWindow.checkMap();$('#result').textContent='Alle Tests bestanden'}
+     try{$('#result').textContent='Prüfung läuft …';await device.contentWindow.checkMap();$('#result').textContent='Alle Tests bestanden · '+device.clientWidth+' px'}
      catch(e){$('#result').textContent='Fehler · '+e.message;console.error(e)}
    };
    return;
@@ -65,9 +65,13 @@ async function checkMap(){
  click('fit');await pause();
  assert($('.hm').clientHeight===innerHeight&&$('.hm').clientWidth===innerWidth,'Vollbild');
  assert(document.querySelectorAll('.hm-ref').length===4,'Bezugspunkte');
+ const marked=[...document.querySelectorAll('.hm-ref,.hm-marker')].map(e=>e.getBoundingClientRect());
+ for(const [i,p] of marked.entries())assert(!marked.slice(i+1).some(b=>Math.min(p.right,b.right)-Math.max(p.left,b.left)>2&&Math.min(p.bottom,b.bottom)-Math.max(p.top,b.top)>2),'Überlappende Pins');
  click('layers');$('.hm-option input').click();assert(document.querySelectorAll('.hm-ref').length===3,'Pin ausblenden');$('.hm-option input').click();click('hide');
  click('filter');$('[data-hm=status][data-index="1"]').click();assert($('.hm-count').textContent.includes('1 Immobilie'),'Vorgemerkt');
  click('filter');$('[data-hm=status][data-index="0"]').click();
+ const grouped=$('.hm-group');
+ if(grouped){grouped.click();if(!$('.hm-menu').hidden){click('select');assert($('.hm-quick'),'Gruppenauswahl');click('dismiss')}click('fit')}
  click('results');click('select');assert($('.hm-quick')&&$('.hm-travel'),'Vorschau');
  const first=$('.hm-no').textContent;swipe($('.hm-copy'),-100,0);assert(first!==$('.hm-no').textContent,'Wischen');
  swipe($('.hm-copy'),0,-80);assert($('.hm-details .sf-price'),'Detailansicht');

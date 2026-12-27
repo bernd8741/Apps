@@ -38,6 +38,21 @@ const homeMap=(()=>{
     }
     return groups;
   }
+  // Try the real anchor first, then the closest free space in any direction.
+  const offsets=Array.from({length:41*41},(_,i)=>[(i%41-20)*12,(Math.floor(i/41)-20)*12])
+    .filter(([dx,dy])=>Math.hypot(dx,dy)<=240)
+    .sort(([x,y],[a,b])=>x*x+y*y-a*a-b*b);
+  function placeRef(x,y,name,w,h,occupied){
+    const hw=Math.max(29,name.length*3.7+10),hh=32;
+    const free=([dx,dy])=>{
+      const u=x+dx,v=y+dy-31;
+      return u>=hw+4&&u<=w-hw-4&&v>=hh+4&&v<h-hh-4&&
+        occupied.every(([a,b,r,t])=>Math.abs(u-a)>=r+hw+3||Math.abs(v-b)>=t+hh+3);
+    };
+    const [dx,dy]=offsets.find(free)||[0,0];
+    occupied.push([x+dx,y+dy-31,hw,hh]);
+    return [dx,dy];
+  }
   function label(r,m){
     if(!m)return String(r.no);
     if(m===3)return r.score==null?'–':r.score+' %';
@@ -91,9 +106,10 @@ const homeMap=(()=>{
       const [x,y]=xy(point),side=W()>=820||W()>H()&&H()<=539;
       const left=side?sheet.offsetWidth+48:52,right=W()-72;
       const top=136,bottom=Math.max(top,H()-(side?50:sheet.offsetHeight+55));
-      if(x<left||x>right||y<top||y>bottom){
-        state.center=[point[0]+(W()-left-right)/2/size(state.zoom),point[1]+(H()-top-bottom)/2/size(state.zoom)];
-      }
+      // Move only as far as necessary to clear controls and the preview.
+      const offset=(v,lo,hi)=>v<lo||v>hi?v-clamp(v,lo+Math.min(28,(hi-lo)/2),hi-Math.min(28,(hi-lo)/2)):0;
+      const dx=offset(x,left,right),dy=offset(y,top,bottom);
+      if(dx||dy)state.center=[state.center[0]+dx/size(state.zoom),state.center[1]+dy/size(state.zoom)];
     }
     function setZoom(z,x=W()/2,y=H()/2,dx=0,dy=0){
       const before=size(state.zoom);
@@ -131,6 +147,7 @@ const homeMap=(()=>{
       if(!root.isConnected)return;
       plane.style.transform='';background();
       q('metric span').textContent=metrics[state.metric];
+      q('list').hidden=!!state.zone||!sheet.hidden;
       const out=[],occupied=[];
       const circles=state.zone?[...zones,[...inverse(state.center),state.radius,state.zone]]:zones;
       for(const row of circles){
@@ -153,19 +170,23 @@ const homeMap=(()=>{
         const text=many?icon('layers')+g.items.length:esc(label(r,state.metric));
         out.push(`<button data-hm="point" data-index="${index}" aria-label="${esc(title)}" aria-pressed="${active}" class="hm-marker ${many?'hm-group':'hm-s'+r.status} ${!many&&!exact(r)?'hm-approx':''}" style="${pos(x,y)}">${text}</button>`);
       }
+      const bounds=root.getBoundingClientRect();
+      for(const el of root.querySelectorAll('.hm-top button,.hm-metric,.hm-stack,.hm-list,.hm-sheet,.hm-zone')){
+        if(el.hidden)continue;
+        const b=el.getBoundingClientRect();
+        occupied.push([b.x-bounds.x+b.width/2,b.y-bounds.y+b.height/2,b.width/2,b.height/2]);
+      }
       for(const {r,x,y} of anchors){
-        const width=Math.max(42,r.name.length*3.7+12);
-        let shift=0;
-        for(const offset of [0,-62,62,-124,124,-186,186]){
-          if(occupied.every(([a,b,w,h])=>Math.abs(x-a)>width+w||Math.abs(y+offset-28-b)>h+28)){shift=offset;break}
+        if(x<0||y<0||x>W()||y>H())continue;
+        const [dx,dy]=placeRef(x,y,r.name,W(),H(),occupied);
+        if(dx||dy){
+          const angle=Math.atan2(dy,dx);
+          out.push(`<span class="hm-origin" style="${pos(x,y)}"></span><span class="hm-leader" style="${pos(x,y)};width:${Math.hypot(dx,dy)}px;transform:rotate(${angle}rad)"></span>`);
         }
-        occupied.push([x,y+shift-28,width,30]);
-        if(shift)out.push(`<span class="hm-origin" style="${pos(x,y)}"></span><span class="hm-leader" style="${pos(x,y+Math.min(0,shift))};height:${Math.abs(shift)}px"></span>`);
-        out.push(`<button class="hm-ref" data-hm="ref" data-index="${r.i}" style="${pos(x,y+shift)}"><span>${esc(r.name)}</span><i>${icon(r.glyph)}</i></button>`);
+        out.push(`<button class="hm-ref" data-hm="ref" data-index="${r.i}" style="${pos(x+dx,y+dy)}"><span>${esc(r.name)}</span><i>${icon(r.glyph)}</i></button>`);
       }
       pins.innerHTML=out.join('');
       q('zone').hidden=!state.zone;
-      q('list').hidden=!!state.zone||!sheet.hidden;
       if(state.zone)q('zone').innerHTML=`<span>${esc(state.zone)} · ${state.radius} km</span><button data-hm="save" class="primary">Speichern</button>${button('cancel','Gebiet verwerfen','close')}`;
       root.classList.toggle('hm-editing',!!state.zone);
     }
@@ -402,5 +423,5 @@ const homeMap=(()=>{
       observer.observe(canvas);
     }
   }
-  return {mount,initial,valid,coord,project,inverse,fitPoints,groups,label};
+  return {mount,initial,valid,coord,project,inverse,fitPoints,groups,label,placeRef};
 })();

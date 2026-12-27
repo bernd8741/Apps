@@ -47,7 +47,7 @@ body:has(.hm)>:is(header,.connection,#price-notice){display:none}
 .hm-ref span{border-radius:8px;padding:3px 7px;background:#fffef9f7;box-shadow:var(--shade);font-size:12px;font-weight:750;line-height:1.15}
 .hm-ref i{display:grid;place-items:center;width:34px;height:34px;border-radius:50% 50% 50% 2px;border:2px solid white;background:#123d32;color:white;transform:rotate(-45deg);box-shadow:0 2px 7px #122c2180;margin-bottom:6px}
 .hm-ref svg{transform:rotate(45deg);width:18px}
-.hm .hm-leader{border-left:2px dotted #294b40;transform:none;pointer-events:none}
+.hm .hm-leader{border-top:2px dotted #294b40;transform-origin:0 0;pointer-events:none}
 .hm .hm-ref:hover i{background:#386b52}
 .hm .hm-ref:hover{z-index:4}
 .hm-no,.sf-number{font-size:12px;min-width:26px;height:26px;vertical-align:middle;padding-inline:5px;border-width:1px}
@@ -130,3 +130,6 @@ body:has(.hm)>:is(header,.connection,#price-notice){display:none}
 }
 @media(max-width:360px){.hm-quick{padding:0 10px 10px}.hm-cost b,.hm-actions>*{font-size:12px}.hm-intro{gap:7px}.hm-copy strong{font-size:14px}.hm-head button[data-hm=toggle]{padding:0 2px}}
 .hm .hm-origin{width:7px;height:7px;border-radius:50%;background:#143c33;box-shadow:0 0 0 1px white;pointer-events:none}
+
+.hm .hm-leader,.hm .hm-origin{z-index:-1}
+.hm-points{isolation:isolate}
