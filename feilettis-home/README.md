@@ -155,3 +155,14 @@ Während der Suche enthält die Notiz des letzten Suchlaufs „Läuft · ISO-Zei
 Nach Abschluss erwartet die App „ERLEDIGT“ mit derselben Auftrags-ID und einer Zahl von 0 bis 5. Beim Zurückkehren in die Ansicht werden die Daten abgeglichen. Der aktive Suchagent prüft während eines Auftrags alle 45 Sekunden auf Änderungen. Ein geöffneter Dialog oder aufgeklappter Starttext pausiert den regelmäßigen Abruf. Bei Verbindungsabbrüchen werden nur Leseanfragen automatisch wiederholt.
 
 Die lokalen Tests im App-Verzeichnis laufen mit Node.js 22 oder neuer über `node scout-check.cjs` und `node sync-check.cjs`. Beide verwenden Beispieldaten ohne Netzwerkzugriff.
+
+## Vollbildkarte in Version 34
+
+Über „Karte“ wechselt der Suchagent mit dem aktuellen Statusfilter in die bildschirmfüllende Ansicht. Der Pfeil führt zur vorherigen Ansicht. „Zur Liste“ öffnet die Liste. Nummern bleiben in allen drei Ansichten gleich. Das Blatt Suchdetails enthält in Spalte T je Treffer_ID eine feste positive Karten_Nr. Neue Treffer erhalten beim Suchlauf die nächste Nummer. Fehlen Nummern, verwendet die App vorübergehend die Reihenfolge der noch unnummerierten Treffer nach der höchsten vergebenen Nummer.
+
+- Über die Schaltfläche „Nummer“ lassen sich Inseratspreis, All-in, Passung und die drei Fahrtzeiten einblenden. Die Preise sind auf der Karte gekürzt. In der Vorschau stehen die vollen Beträge.
+- Ein heller Kreis steht für „Zu prüfen“, Gold für „Vorgemerkt“, Dunkelgrün für „Übernommen“, Grau für „Aussortiert“. Das Ebenensymbol mit Zahl fasst benachbarte Angebote zusammen. Gleiche Positionen öffnen eine Auswahlliste. Die Trefferzahl oben öffnet auch Angebote ohne gültige Koordinaten.
+- Ein gestrichelter Rand und ≈ kennzeichnen eine ungefähre Lage. Der Rand stellt keine Entfernungsangabe dar. Kurze gepunktete Linien verbinden versetzte Bezugspunkte mit ihrer Position. Die Hintergrundkarte lädt sichtbare Kacheln bei OpenStreetMap. Die Standortdaten stammen aus der privaten Tabelle.
+- Antippen öffnet die Vorschau. Auf den Objektdaten wechselt seitliches Wischen zwischen Treffern. Im Bild wechselt es zwischen Fotos. Hochwischen oder „Details ansehen“ öffnet die vollständige Karteikarte. Am oberen Rand nach unten wischen verkleinert bzw. schließt sie. Über die Ebenen lassen sich Bezugspunkte und die Platzierung von Suchgebieten steuern.
+
+Der Browser-Test in `tests/map.html` verwendet ausschließlich erfundene Beispiele. Er prüft mobile und breite Layouts ohne Google-Anmeldung oder Datenbankzugriff. Die Hintergrundkarte erfordert Internet.

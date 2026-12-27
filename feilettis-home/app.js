@@ -192,8 +192,11 @@ window.addEventListener('popstate',e=>{
   if(state.plan){dossier.view(state.plan,state.index,true);return}
   if(state.gallery){openGallery(state.photoId,state.photoIndex,true);return}
   if(state.page!==page)rememberPosition();
+  const leavingMap=page==='Suchagent'&&state.page==='Suchagent'&&!state.map;
   ({page,id,tab,origin}=state);
-  render();restorePosition();
+  scout.restoreMap(page==='Suchagent'&&state.map);
+  render();
+  if(leavingMap)window.scrollTo(0,scout.mapScroll());else restorePosition();
 });
 function toggle(k){compareView.toggle(k)}
 function nav(){

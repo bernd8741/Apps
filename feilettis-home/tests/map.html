@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="de-AT">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Kartentest · Feilettis Home · Beispieldaten</title>
+<link rel="stylesheet" href="../styles.css?v=33.1"><link rel="stylesheet" href="../scout.css?v=34">
+<link rel="stylesheet" href="../scout-map.css?v=34">
+<style>
+ #device{display:block;width:min(390px,100%);height:min(820px,85dvh);margin:auto;border:1px solid #879d91;border-radius:20px}
+ #tools{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:10px auto}
+</style>
+<body>
+<div id="tools"><strong>Test · erfundene Daten</strong><button id="test">Tests ausführen</button><button id="width">Breite wechseln</button><output id="result"></output></div>
+<main id="app"></main>
+<script src="../model.js?v=25"></script><script src="../scout-map.js?v=34"></script><script src="../scout.js?v=34"></script>
+<script>
+// Standalone UI regression fixture, no OAuth or private spreadsheet.
+const app=document.querySelector('#app'),page='Suchagent',names=['A','B'],data=[];
+const tags=['Suchtreffer','Suchfeedback','Suchprofil','Suchdetails','Prüfaufträge','Suchlauf','Suchsteuerung'];
+const tables=[
+  [['Treffer_ID','Titel','Ort','Status','Zimmer','Wohnflaeche_m2','Garten_m2','Inserat_EUR','All_in_EUR','Auto_Arbeitsweg_min','OEffi_Stadtziel_min','Objektart','All_in_Status']],
+  [['Feedback_ID']],[['Kriterium','Ziel','Gewicht','Priorität','Typ','Toleranz','Bezeichnung'],['area',120,5,'Wichtig','min',50,'Fläche']],
+  [['Treffer_ID','Breite','Laenge','Genauigkeit','Karten_Nr','Auto_VTU_min','Ortshinweis']],
+  [['Auftrag_ID']],[['Lauf_ID']],[['Bereich','Wert'],['Referenzpunkte',JSON.stringify([['Zuhause',47.066,15.45],['Büro A',47.062,15.48],['Büro B',47.056,15.468],['Jakominiplatz',47.067,15.442]])]]
+];
+const coords=[[47.064,15.425],[47.079,15.477],[47.044,15.447],[47.044,15.447],[47.056,15.499],[47.073,15.406],[47.057,15.448],[47.066,15.449]];
+coords.forEach(([a,b],i)=>{
+  tables[0].push(['T'+i,i?'Haus im Grünen '+(i+1):'Doppelhaushälfte am Park','Graz',i===7?'Vorgemerkt':'Zu prüfen',4,109+i,240,480000+i*3000,535000+i*3000,18+i,35+i,'Haus','Schätzung']);
+  tables[3].push(['T'+i,a,b,i%2?'Ort':'Adresse',i+1,19+i,'Beispieldaten']);
+});
+const homeSheets={scoutData:async()=>({status:200,tables})};
+const sheetWrite={valid:()=>false,current:()=>null};
+function render(){scout.renderPage(app)}
+const $=s=>document.querySelector(s);
+const pause=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+async function init(){
+ if(window===window.top){
+   const device=document.createElement('iframe');device.id='device';device.src='map.html?mobile';device.title='Vorschau der Karte';
+   app.append(device);
+   $('#width').onclick=()=>device.style.width=device.style.width?'':'100%';
+   $('#test').onclick=async()=>{
+     try{await device.contentWindow.checkMap();$('#result').textContent='Alle Tests bestanden'}
+     catch(e){$('#result').textContent='Fehler · '+e.message;console.error(e)}
+   };
+   return;
+ }
+ $('#tools').hidden=true;
+ history.replaceState({page},'');
+ addEventListener('popstate',ev=>{scout.restoreMap(ev.state?.map);render()});
+ scout.bind({sheet:'example',client:'example'},'demo','google');
+ await pause();$('[data-scout=view][data-key=Karte]').click();
+}
+async function checkMap(){
+ const assert=(ok,text)=>{if(!ok)throw Error(text)};
+ const click=key=>{const el=$('[data-hm="'+key+'"]');assert(el,key);el.click()};
+ const swipe=(el,dx,dy)=>{
+    const sheet=$('.hm-sheet');
+    // Synthetic events do not have a browser pointer to capture.
+    const real=sheet.setPointerCapture;sheet.setPointerCapture=()=>{};
+    try{for(const t of ['pointerdown','pointerup'])el.dispatchEvent(new PointerEvent(t,{bubbles:true,isPrimary:true,clientX:t==='pointerup'?dx:0,clientY:t==='pointerup'?dy:0}))}
+    finally{sheet.setPointerCapture=real}
+ };
+ if(!$('.hm'))$('[data-scout=view][data-key=Karte]').click();
+ click('fit');await pause();
+ assert($('.hm').clientHeight===innerHeight&&$('.hm').clientWidth===innerWidth,'Vollbild');
+ assert(document.querySelectorAll('.hm-ref').length===4,'Bezugspunkte');
+ click('layers');$('.hm-option input').click();assert(document.querySelectorAll('.hm-ref').length===3,'Pin ausblenden');$('.hm-option input').click();click('hide');
+ click('filter');$('[data-hm=status][data-index="1"]').click();assert($('.hm-count').textContent.includes('1 Immobilie'),'Vorgemerkt');
+ click('filter');$('[data-hm=status][data-index="0"]').click();
+ click('results');click('select');assert($('.hm-quick')&&$('.hm-travel'),'Vorschau');
+ const first=$('.hm-no').textContent;swipe($('.hm-copy'),-100,0);assert(first!==$('.hm-no').textContent,'Wischen');
+ swipe($('.hm-copy'),0,-80);assert($('.hm-details .sf-price'),'Detailansicht');
+ swipe($('.hm-head'),0,70);swipe($('.hm-copy'),0,70);assert($('.hm-sheet').hidden,'Schließen');
+ for(let i=6;i>=0;i--){click('metric');$('[data-hm=mode][data-index="'+i+'"]').click();assert($('.hm-metric').textContent,'Modus')}
+ click('fit');
+ assert(!$('.hm-sheet:not([hidden])'),'Karte frei');
+ const c=$('.hm-canvas');
+ for(let n=0;n<3;n++)c.dispatchEvent(new KeyboardEvent('keydown',{key:'+',bubbles:true}));
+ click('fit');await pause();
+ click('list');await new Promise(resolve=>setTimeout(resolve,150));
+ assert($('.sf-list .sf-number'),'Zur Liste');$('[data-scout=view][data-key=Karte]').click();
+}
+init();
+</script>
+</body></html>

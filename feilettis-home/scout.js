@@ -42,7 +42,7 @@ const scout=(()=>{
   }
 
   const stagesSearch=['Zu prüfen','Vorgemerkt','Übernommen','Aussortiert'];
-  let view='Kacheln',control={},jobs=[],runs=[],session=null,gis,loaded=false,selected='',profileRaw=[],displayPrice=false;
+  let view='Kacheln',control={},jobs=[],runs=[],session=null,gis,loaded=false,profileRaw=[],previousView='Kacheln',mapState=null,listY=0;
   const parse=(v,f={})=>{try{return JSON.parse(v)||f}catch{return f}};
   const status=r=>r.Objekt_ID?'Übernommen':({'Neu':'Zu prüfen','Zurückgestellt':'Vorgemerkt','Hauptbewertung':'Übernommen'}[r.Status]||r.Status||'Zu prüfen');
   let pendingAuth=false,authEpoch=0,chooseAccount=false;
@@ -51,7 +51,7 @@ const scout=(()=>{
   }
   function bind(c,token,m,stored,init){
     const changed=config?.sheet!==c?.sheet||config?.client!==c?.client;
-    if(changed){resetWrite();loading=null;lastTables=null;writeToken='';rows=[];feedback=[];profile=[];control={};jobs=[];runs=[];error='';filter='Zu prüfen';loaded=false;selected='';++seq;document.querySelector('#scout-dialog')?.close()}
+    if(changed){resetWrite();loading=null;lastTables=null;writeToken='';rows=[];feedback=[];profile=[];control={};jobs=[];runs=[];error='';filter='Zu prüfen';loaded=false;view=previousView='Kacheln';mapState=null;listY=0;++seq;document.querySelector('#scout-dialog')?.close()}
     config=c?{...c}:null;readToken=token||'';mode=m==='google'||m==='snapshot';session=stored;gis=init;
     if(config&&mode&&(readToken||session||active()))load(false);
   }
@@ -59,6 +59,14 @@ const scout=(()=>{
   function mergeTables(t){
     const details=new Map(matrix(t[3]).map(r=>[r.Treffer_ID,r]));
     rows=recordsAt(t[0]).filter(r=>r.Treffer_ID).map(r=>({...r,detail:details.get(r.Treffer_ID)||{}}));
+    // Keep numbers independent of ranking, status and the physical row order.
+    const taken=new Set();
+    for(const r of rows){
+      const no=Number(r.detail.Karten_Nr);
+      if(Number.isSafeInteger(no)&&no>0&&!taken.has(no)){r.mapNo=no;taken.add(no)}
+    }
+    let next=Math.max(0,...taken);
+    for(const r of rows)if(!r.mapNo)r.mapNo=++next;
     feedback=recordsAt(t[1]).filter(r=>r.Feedback_ID);
     profileRaw=t[2];profile=matrix(t[2]).filter(p=>p.Kriterium);
     jobs=matrix(t[4]).filter(j=>j.Auftrag_ID);runs=matrix(t[5]).filter(x=>x.Lauf_ID);
@@ -717,7 +725,7 @@ const scout=(()=>{
     const person=names.map(p=>`${e(p)} · ${pct(fit(o?fromObject(o):r,p))}`).join(' &nbsp; / &nbsp; ');
     const facts=arr(r.Merkmale_JSON);
     return `<article class="sf-card">${previews(r)}<div class="sf-inside">
-      <div class="sf-heading"><div><div class="eyebrow">${e(r.Ort)} · ${e(r.Objektart)}</div><h2>${e(r.Titel)}</h2>${/visualisierung/i.test(d.Bildhinweis||'')?'<small>Projektvisualisierung laut Inserat</small>':''}</div><div class="sf-fit"><strong>${pct(s)}</strong><small>Passung</small></div></div>
+      <div class="sf-heading"><div><div class="eyebrow"><span class="sf-number hm-s${stagesSearch.indexOf(st)}" aria-label="Nr. ${r.mapNo}">${r.mapNo}</span> ${e(r.Ort)} · ${e(r.Objektart)}</div><h2>${e(r.Titel)}</h2>${/visualisierung/i.test(d.Bildhinweis||'')?'<small>Projektvisualisierung laut Inserat</small>':''}</div><div class="sf-fit"><strong>${pct(s)}</strong><small>Passung</small></div></div>
       <div class="sf-price"><span>Inseratspreis</span><b>${cash(listing)}</b><span>All-in beim Kauf <small>${e(q?.status||r.All_in_Status||'offen')}</small></span><b>${cash(all)}</b></div>
       <div class="sf-numbers">${metric('Wohnen',val(r.Wohnflaeche_m2,' m²'))}${metric('Garten',val(r.Garten_m2,' m²'))}${metric('Zimmer',val(r.Zimmer))}${metric('Inserat / m²',n(r.Wohnflaeche_m2)>0&&n(listing)!=null?cash(n(listing)/n(r.Wohnflaeche_m2)):'–')}</div>
       ${travel(r)}
@@ -772,6 +780,7 @@ const scout=(()=>{
   }
   function renderPage(app){
     const show=rows.filter(r=>filter==='Alle'||status(r)===filter).map(r=>{const o=dataObject(r.Objekt_ID);return o?{...r,...fromObject(o)}:r}).sort((a,b)=>rank(b)-rank(a));
+    if(mode&&loaded&&view==='Karte'){mapView(app,show);return}
     const tabs=(list,cur,action,count)=>list.map(x=>btn(action,x,e(x)+(count?' · '+(x==='Alle'?rows.length:rows.filter(r=>status(r)===x).length):''),x===cur?'sf-current':'')).join('');
     const last=runs.at(-1),start=localTime(last?.Zeitpunkt);
     app.innerHTML=`<section class="sf-page"><div class="sf-toolbar"><div><div class="eyebrow">Bis zu 5 neue Vorschläge pro Lauf</div><h1>Suchagent</h1></div><div class="sf-links">${loaded?btn('settings','','⚙ Sucheinstellungen'):''}${mode?btn('refresh','','↻ Aktualisieren'):''}</div></div>
@@ -780,89 +789,49 @@ const scout=(()=>{
       ${searchPanel()}
       <p class="muted sf-dates"><span>Letzter Start · ${e(Number.isFinite(start)?displayDate(start):last?.Zeitpunkt||'offen')}</span><span>Nächster Lauf · ${e(nextRun())}</span></p>
       <div class="sf-toolbar sf-tabs"><div>${tabs([...stagesSearch,'Alle'],filter,'filter',true)}</div><div>${tabs(['Kacheln','Liste','Karte'],view,'view',false)}</div></div>
-      ${view==='Karte'?'<div id="sf-mapview"></div>':show.length?`<div class="sf-grid ${view==='Liste'?'sf-list':''}">${show.map(card).join('')}</div>`:'<p class="notice">Keine Treffer in dieser Auswahl.</p>'}
+      ${show.length?`<div class="sf-grid ${view==='Liste'?'sf-list':''}">${show.map(card).join('')}</div>`:'<p class="notice">Keine Treffer in dieser Auswahl.</p>'}
       <details class="sf-log"><summary>Suchprotokoll und Quellen</summary>${runs.slice(-5).reverse().map(x=>`<p><b>${e(x.Zeitpunkt)} · ${e(x.Neue_Treffer)} neu</b><br>${e(x.Quellen)}<br>${e(x.Fehler||x.Notiz)}</p>`).join('')}<small>Änderungen werden in der verbundenen privaten Tabelle gespeichert. Die Google-Schreibfreigabe gilt für diese Sitzung und synchronisiert auch offene Besichtigungschecks.</small></details>`}</section>`;
-    if(view==='Karte'&&loaded)mapView(app.querySelector('#sf-mapview'),show);
   }
-
-
-  function mapView(root,items){
-    const refs=arr(control.Referenzpunkte),geo=items.filter(r=>n(r.detail.Breite)!=null&&n(r.detail.Laenge)!=null);
-    const points=geo.map(r=>[+r.detail.Breite,+r.detail.Laenge,r]);
-    root.innerHTML=`<div class="sf-toolbar"><div class="sf-links">${btn('price','',displayPrice?'Passung zeigen':'Inseratspreis zeigen')}<label><input id="sf-ref" type="checkbox" checked> Bezugspunkte</label></div>
-      <div class="sf-links"><select id="sf-zone" aria-label="Gebiet markieren"><option value="">Karte erkunden</option><option>Bevorzugt</option><option>Ausschließen</option></select><select id="sf-radius" aria-label="Radius">${[.5,1,2,3,5,10].map(v=>`<option value="${v}">${v} km</option>`).join('')}</select><button id="sf-add" disabled>Kreis um Kartenmitte speichern</button></div></div>
-      <div class="sf-spatial"><div><div class="sf-map" tabindex="0" aria-label="Karte verschieben mit Pfeiltasten"><div class="sf-plane"></div><div class="sf-mapctrl"><button aria-label="Vergrößern">+</button><button aria-label="Verkleinern">−</button><button>Alle</button></div><a class="sf-credit" target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a></div>
-      <small id="sf-mapnote">≈ steht für Straßen- oder Ortsmitte. Die tatsächliche Lage kann abweichen. Beim Kartenaufruf lädt dein Browser Kartenausschnitte von OpenStreetMap.</small><div class="sf-locations"></div></div><div id="sf-focus"></div></div>`;
-    const box=root.querySelector('.sf-map'),plane=box.firstElementChild,ref=root.querySelector('#sf-ref'),zone=root.querySelector('#sf-zone'),radius=root.querySelector('#sf-radius'),add=root.querySelector('#sf-add');
-    const project=(a,b)=>[(+b+180)/360,(1-Math.asinh(Math.tan(Math.max(-85,Math.min(85,a))*Math.PI/180))/Math.PI)/2];
-    const inverse=([x,y])=>[Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI,x*360-180];
-    let center,zoom,drag;
-    const size=()=>256*2**zoom;
-    function fitMap(){
-      const coords=points.map(([a,b])=>project(a,b)).concat((ref.checked||!points.length?refs:[]).map(([,a,b])=>project(a,b)));
-      if(!coords.length){center=[.5,.5];zoom=2;return}
-      const span=i=>{const values=coords.map(p=>p[i]);return [Math.min(...values),Math.max(...values)]};
-      const [x,X]=span(0),[y,Y]=span(1);center=[(x+X)/2,(y+Y)/2];zoom=14;
-      while(zoom>2&&((X-x)*size()>box.clientWidth-140||(Y-y)*size()>box.clientHeight-120))zoom--;
-    }
-    function select(r){
-      if(!r)return;
-      selected=r.Treffer_ID;
-      root.querySelector('#sf-focus').innerHTML=card(r);
-      root.querySelectorAll('[data-loc]').forEach(x=>x.classList.toggle('sf-selected',x.dataset.loc===selected));
-    }
-    function draw(){
-      if(!box.isConnected)return;
-      const w=box.clientWidth,h=box.clientHeight,S=size(),x=center[0]*S-w/2,y=center[1]*S-h/2,xy=(a,b)=>{const [u,v]=project(a,b);return [u*S-x,v*S-y]};
-      const pos=(u,v)=>`left:${u}px;top:${v}px`;
-      const frag=document.createDocumentFragment();
-      for(let i=Math.floor(x/256);i*256<x+w;i++)for(let j=Math.floor(y/256);j*256<y+h;j++){
-        if(i<0||j<0||i>=2**zoom||j>=2**zoom)continue;
-        const img=new Image();img.className='sf-tile';img.alt='';img.draggable=false;img.referrerPolicy='origin';img.style.cssText=pos(i*256-x,j*256-y);
-        img.onerror=()=>{root.querySelector('#sf-mapnote').textContent='Kartenhintergrund teilweise nicht verfügbar. ≈ markiert eine ungefähre Lage.'};
-        img.src=`https://tile.openstreetmap.org/${zoom}/${i}/${j}.png`;frag.append(img);
-      }
-      function overlay(css,a,b,label){
-        const el=document.createElement(label?'button':'div');el.className=css;el.style.cssText=pos(...xy(a,b));el.textContent=label||'';frag.append(el);return el
-      }
-      const circles=zoneList().slice();
-      if(zone.value)circles.push([...inverse(center),+radius.value,zone.value]);
-      for(const [a,b,km,t] of circles){
-        const disk=overlay('sf-disk'+(t==='Ausschließen'?' sf-exclude':''),a,b);
-        disk.style.width=disk.style.height=(2*km*S/40075/Math.cos(a*Math.PI/180))+'px';
-      }
-      if(ref.checked)for(const [l,a,b] of refs)overlay('sf-ref',a,b,l).disabled=true;
-      const used=[];
-      for(const [a,b,r] of points){
-        const approx=r.detail.Genauigkeit!=='Adresse',label=(approx?'≈ ':'')+(displayPrice&&n(r.Inserat_EUR)?Math.round(n(r.Inserat_EUR)/1000)+' T€':pct(fit(r)));
-        const el=overlay('sf-pin sf-'+stagesSearch.indexOf(status(r)),a,b,label);
-        const [u,v]=xy(a,b);let shift=0;
-        while(used.some(([i,j])=>Math.abs(i-u)<78&&Math.abs(j-v-shift)<34))shift+=36;
-        used.push([u,v+shift]);el.style.marginTop=shift+'px';el.dataset.loc=r.Treffer_ID;
-        if(shift)el.style.setProperty('--pin-line',shift+'px');
-        el.title=r.Titel+' · '+r.detail.Ortshinweis;
-        el.onclick=()=>select(r);
-      }
-      plane.replaceChildren(frag);plane.style.transform='';select(items.find(r=>r.Treffer_ID===selected)||items[0]);
-    }
-    const list=root.querySelector('.sf-locations');
-    items.forEach(r=>{
-      const b=document.createElement('button');b.dataset.loc=r.Treffer_ID;b.textContent=(geo.includes(r)?r.detail.Genauigkeit+' · ':'Ohne Koordinaten · ')+(r.detail.Ortshinweis||r.Ort)+' · '+pct(fit(r));
-      b.onclick=()=>{if(geo.includes(r)){center=project(r.detail.Breite,r.detail.Laenge);draw()}select(r)};list.append(b)
-    });
-    function pan(dx,dy){center=[clip(center[0]-dx/size()),clip(center[1]-dy/size())];draw()}
-    box.onpointerdown=ev=>{if(ev.target.closest('button,a'))return;drag=[ev.clientX,ev.clientY];box.setPointerCapture(ev.pointerId)};
-    box.onpointermove=ev=>{if(drag)plane.style.transform=`translate(${ev.clientX-drag[0]}px,${ev.clientY-drag[1]}px)`};
-    box.onpointerup=ev=>{if(drag)pan(ev.clientX-drag[0],ev.clientY-drag[1]);drag=null};
-    box.onpointercancel=()=>{drag=null;plane.style.transform=''};
-    box.onkeydown=ev=>{const d={ArrowRight:[-80,0],ArrowLeft:[80,0],ArrowUp:[0,80],ArrowDown:[0,-80]}[ev.key];if(d){ev.preventDefault();pan(...d)}};
-    box.querySelectorAll('.sf-mapctrl button').forEach((el,i)=>el.onclick=()=>{if(i===2)fitMap();else zoom=Math.max(2,Math.min(18,zoom+(i?-1:1)));draw()});
-    ref.onchange=()=>{fitMap();draw()};zone.onchange=()=>{add.disabled=!zone.value;draw()};radius.onchange=draw;
-    add.onclick=()=>{if(zone.value)storeZones([...zoneList(),[...inverse(center).map(x=>+x.toFixed(5)),+radius.value,zone.value]])};
-    fitMap();draw();
-    if(window.ResizeObserver){const observer=new ResizeObserver(()=>{if(!box.isConnected)observer.disconnect();else draw()});observer.observe(box)}
+  function mapItem(r){
+    const d=detailsOf(r),a=homeMap.coord(d.Breite),b=homeMap.coord(d.Laenge);
+    const o=dataObject(r.Objekt_ID),cost=o?acquisition(o):null;
+    const type=cost?.status||r.All_in_Status;
+    return {
+      row:r,id:r.Treffer_ID,no:r.mapNo,status:stagesSearch.indexOf(status(r)),
+      title:r.Titel||r.Objektart||'Immobilie',place:r.Ort,precision:d.Genauigkeit,hint:d.Ortshinweis,
+      point:homeMap.valid(a,b)?homeMap.project(a,b):null,
+      price:n(cost?.listing??r.Inserat_EUR),total:n(cost?.all??r.All_in_EUR),partial:type==='Teilrechnung',estimated:type==='Schätzung',
+      area:n(r.Wohnflaeche_m2),garden:n(r.Garten_m2),rooms:n(r.Zimmer),score:fit(r).value,
+      minutes:[r.Auto_Arbeitsweg_min,d.Auto_VTU_min,r.OEffi_Stadtziel_min].map(n),pictures:urls(r)
+    };
   }
-
+  function enterMap(){
+    if(!mode||!loaded||view==='Karte')return;
+    if(mapState&&mapState.filter!==filter)mapState=null;
+    previousView=view;listY=window.scrollY||0;view='Karte';
+    if(history.state?.page==='Suchagent')history.pushState({...history.state,map:true},'');
+    render();
+  }
+  function restoreMap(open){
+    if(open&&mode&&loaded)view='Karte';
+    else if(view==='Karte')view=previousView;
+  }
+  function leaveMap(list){
+    if(list){previousView='Liste';listY=0}
+    if(history.state?.map)history.back();
+    else{restoreMap(false);render();window.scrollTo(0,listY)}
+  }
+  function mapView(app,items){
+    mapState??=homeMap.initial();mapState.filter=filter;
+    homeMap.mount(app,{
+      items:items.map(mapItem),stages:stagesSearch,filter,
+      counts:[...stagesSearch.map(s=>rows.filter(r=>status(r)===s).length),rows.length],
+      refs:arr(control.Referenzpunkte),zones:zoneList(),detail:item=>card(item.row),
+      message:error||(pendingAuth?'Google-Freigabe bestätigen …':busy?'Wird gespeichert …':''),
+      saveZone:profile.some(p=>p.Kriterium==='zones')?zone=>storeZones([...zoneList(),zone]):null,
+      exit:leaveMap,selectFilter:s=>{filter=s;listY=0;render()}
+    },mapState);
+  }
 
   document.addEventListener('click',ev=>{
     const b=ev.target.closest('[data-scout]');if(!b)return;
@@ -873,9 +842,8 @@ const scout=(()=>{
     else if(a==='close'){const d=b.closest('dialog');if(d?.dataset.saving==='1')pendingSave.then(()=>{if(!error)d?.close()});else d?.close()}
     else if(a==='unstar')unstar(k);
     else if(a==='scoutHome'){filter='Zu prüfen';go('Suchagent')}
-    else if(a==='view'){view=k;render()}
+    else if(a==='view'){if(k==='Karte')enterMap();else{view=k;render()}}
     else if(a==='filter'){filter=k;render()}
-    else if(a==='price'){displayPrice=!displayPrice;render()}
     else if(a==='settings')settings();
     else if(a==='removeZone'){if(active()&&b.closest('dialog').dataset.saving!=='1')storeZones(zoneList().filter((_,i)=>i!==+k))}
     else if(a==='review')review(k);
@@ -909,6 +877,6 @@ const scout=(()=>{
     if(p&&r)p.querySelector('.sf-image').outerHTML=`<div class="sf-fallback">${linkOut(r.Inseratslink,'Fotos im Inserat')||'Foto nicht verfügbar'}</div>`;
     else if(el.parentElement)el.parentElement.textContent='Foto nicht verfügbar';
   },true);
-  return {bind,syncScout,renderPage,badge,fit,cover,galleryForObject,savedHtml,savedCount};
+  return {bind,syncScout,restoreMap,mapScroll:()=>listY,renderPage,badge,fit,cover,galleryForObject,savedHtml,savedCount};
 
 })();
