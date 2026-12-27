@@ -139,3 +139,13 @@ Eurobeträge der Ausstattung akzeptieren die Schreibweisen 10000, 10.000 und 10.
 Das optionale Blatt „Angebotsvergleich“ enthält in A bis G die Felder Markt_ID, Ort/Gemeinde, Segment, Wohnfläche_m2, Angebot_EUR, Abruf (Text im Format JJJJ-MM-TT) und Original_Link. Eine Zeile je Vergleichsangebot. Ort/Gemeinde entspricht genau dem Objekt, Segment ist Wohnung oder Haus. Für einen neuen Stand alle Angebote eines Orts und Segments mit demselben Abrufdatum ergänzen. Für jede Stichprobe fremde, vergleichbare Angebote auswählen, eigene Inserate und Dubletten ausschließen. Neue Stichproben verlinken auf das konkrete Inserat. Der Suchagent soll pro Lauf die Referenz und aktive Orte und Segmente prüfen, Quellenlücken protokollieren und vollständige Stichproben ergänzen.
 
 Die Skala zeigt Minimum und Maximum aus mindestens drei unterschiedlichen Angeboten des jüngsten vollständigen Stands. Bei Lücken bleibt der letzte brauchbare Stand sichtbar. Ab einem Alter von zwei Wochen erscheint ein Hinweis. Die Markierung verwendet den Inseratspreis, ersatzweise den Kaufpreis, je reiner Wohnfläche. Bei der Referenz wird der historische Kaufpreis per VPI hochgerechnet. Preise außerhalb der Spanne sind beschriftet. Der Datenstand ist eine Stichprobe, keine automatische Live-Abfrage oder Verkehrswertermittlung.
+
+## Suchagent · Version 31
+
+Im privaten Blatt „Suchsteuerung“ muss genau eine Zeile mit „Nachschub“ in A und anfangs „BEREIT“ in B stehen. „Bis zu 5 neue anfordern“ liest den aktuellen Stand und ersetzt nur den zuvor gelesenen Wert in dieser Zelle durch OFFEN und eine zufällige Auftrags-ID. Mehrere Geräte können denselben Auftrag öffnen.
+
+„In ChatGPT starten“ öffnet eine vorbereitete Nachricht. Falls nötig dort absenden oder „Auftrag kopieren“ verwenden. Dazu das ChatGPT-Konto mit der bestehenden Immobiliensuche und Zugriff auf die private Tabelle verwenden. Der Link enthält den Starttext mit der zufälligen ID. Tabellenlink, Profil, Adressen, Inserate und Google-Zugangsdaten bleiben außerhalb des Links. Die App verschickt keine E-Mail. Ohne manuellen Start bleibt der Auftrag für den nächsten planmäßigen Lauf vorgemerkt.
+
+Erst die Notiz „Läuft“ im letzten Suchlauf löst die Fortschrittsanzeige aus. Nach Abschluss erwartet die App „ERLEDIGT“ mit derselben ID und einer Zahl von 0 bis 5. Beim Zurückkehren in die Ansicht werden die Daten abgeglichen. In der offenen Liste oder Kachelansicht prüft die App während eines Auftrags alle 45 Sekunden auf Änderungen, solange keine Details, Fehler oder Dialoge offen sind. Nach einer unterbrochenen Übertragung werden nur Leseanfragen automatisch wiederholt.
+
+Lokaler Test mit Node.js 22 oder neuer im App-Verzeichnis über `node scout-check.cjs`. Der Test verwendet Beispieldaten ohne Netzwerkzugriff.

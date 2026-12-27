@@ -151,3 +151,9 @@
  .sf-module summary span:first-child,.sf-label span:first-child{hyphens:auto}
 }
 #scout-dialog .sf-module label.sf-label{display:flex;width:100%;cursor:pointer}
+
+.sf-request{display:grid;gap:8px;margin:12px 0;padding:14px 16px;border:1px solid #c6d9cd;border-radius:14px;background:#edf5ee;color:#214d3c;line-height:1.45;overflow-wrap:anywhere}
+.sf-request .sf-links{align-items:center;gap:10px}
+.sf-request .sf-links a.sf-start{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 16px;background:#214d3c;color:white;border-radius:12px;text-decoration:none;font-weight:650}
+.sf-request summary{cursor:pointer;font-size:.88rem}
+.sf-request details p{user-select:all;white-space:normal}

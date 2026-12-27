@@ -22,7 +22,7 @@ const scout=(()=>{
   async function req(path,token,options={}){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
     try{
-    const res=await fetch(api()+path,{...options,signal:controller.signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',credentials:'omit'});
+    const res=await (options.method?fetch:homeSheets.get)(api()+path,{...options,signal:controller.signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',credentials:'omit',redirect:'error'});
     if((res.status===401||res.status===403)&&token===writeToken){
       resetWrite();chooseAccount=res.status===403;
       throw Error(chooseAccount?'Kein Zugriff. Beim nächsten Versuch ein berechtigtes Konto wählen.':'Google-Sitzung abgelaufen. Bitte erneut speichern.');
@@ -51,8 +51,8 @@ const scout=(()=>{
   }
   function bind(c,token,m,stored,init){
     const changed=config?.sheet!==c?.sheet||config?.client!==c?.client;
-    if(changed){resetWrite();loading=null;writeToken='';expires=0;rows=[];feedback=[];profile=[];control={};jobs=[];runs=[];error='';filter='Zu prüfen';loaded=false;selected='';++seq;document.querySelector('#scout-dialog')?.close()}
-    config=c;readToken=token||'';mode=m==='google'||m==='snapshot';session=stored;gis=init;
+    if(changed){resetWrite();loading=null;lastTables=null;writeToken='';expires=0;rows=[];feedback=[];profile=[];control={};jobs=[];runs=[];error='';filter='Zu prüfen';loaded=false;selected='';++seq;document.querySelector('#scout-dialog')?.close()}
+    config=c?{...c}:null;readToken=token||'';mode=m==='google'||m==='snapshot';session=stored;gis=init;
     if(config&&mode&&(readToken||session||active()))load(false);
   }
   function matrix(v){const [head,...rest]=v;return rest.map((r,i)=>({...Object.fromEntries(head.map((k,j)=>[k,r[j]??''])),_row:i+1}))}
@@ -64,16 +64,16 @@ const scout=(()=>{
     jobs=matrix(t[4]).filter(j=>j.Auftrag_ID);runs=matrix(t[5]).filter(x=>x.Lauf_ID);
     control=Object.fromEntries(t[6].slice(1));loaded=true;
   }
-  let loading=null;
-  function load(force=true){
+  let loading=null,lastTables=null;
+  function load(force=true,passive=false){
     if(!config||!mode)return;
     const source=(active()?writeToken:readToken)||session;
     if(!force&&loading?.source===source)return loading.promise;
-    const entry={source,promise:fetchResults()};
+    const entry={source,promise:fetchResults(passive)};
     loading=entry;
     return entry.promise.finally(()=>{if(loading===entry)loading=null});
   }
-  async function fetchResults(){
+  async function fetchResults(passive){
     if(!config||!mode)return;
     const run=++seq;
     try{
@@ -85,11 +85,27 @@ const scout=(()=>{
         if(readToken&&readToken!==used)res=await homeSheets.scoutData(config.sheet,readToken);
         if(run!==seq)return;
       }
-      if(res.status!==200)throw Error('Bitte die Google-Tabelle erneut verbinden.');
+      if([0,401,403].includes(res.status))throw Error('Bitte die Google-Tabelle erneut verbinden.');
+      if(res.status!==200)throw Error('Google Sheets ist vorübergehend nicht erreichbar. Bitte aktualisieren.');
+      if(res.tables?.length!==7||res.tables.some(t=>!Array.isArray(t)||!t.length))throw Error('Google-Antwort unvollständig. Bitte aktualisieren.');
+      if(passive&&(busy||pendingAuth||document.querySelector('dialog[open]')))return;
+      if(passive&&!error&&lastTables&&JSON.stringify(res.tables)===JSON.stringify(lastTables))return;
+      lastTables=res.tables;
       mergeTables(res.tables);error='';
-    }catch(err){if(run!==seq)return;error='Suchdaten konnten nicht geladen werden. '+err.message}
+    }catch(err){if(run!==seq)return;error='Suchdaten konnten nicht geladen werden. '+(err instanceof TypeError||err.name==='AbortError'?'Verbindung unterbrochen. Bitte aktualisieren.':err.message)}
     paint();
   }
+  function syncScout(){
+    if(!mode||!config||page!=='Suchagent'||document.hidden||busy||pendingAuth||loading||document.querySelector('dialog[open]'))return;
+    if(active()||readToken||session)load(false,true);
+  }
+  window.addEventListener('online',syncScout);
+  document.addEventListener('visibilitychange',syncScout);
+  window.addEventListener('pageshow',ev=>{if(ev.persisted)syncScout()});
+  setInterval(()=>{
+    const {running,open}=requestInfo();
+    if((running||open)&&view!=='Karte'&&!document.querySelector('.sf-page details[open]')&&!error)syncScout();
+  },45000);
   function paint(){
     if(page==='Suchagent')render();
     else {
@@ -254,20 +270,21 @@ const scout=(()=>{
   }
   function notice(msg){error=msg;paint();const el=document.querySelector('#scout-dialog[open] [role=status]');if(el)el.textContent=msg}
   async function connect(done){
-    if(!config||pendingAuth)return;
+    if(!config||pendingAuth||busy)return;
     if(active())return done?done():load();
-    pendingAuth=true;
+    pendingAuth=true;paint();
     const epoch=++authEpoch;
-    const fail=msg=>{if(epoch===authEpoch){pendingAuth=false;notice(msg)}};
+    const fail=msg=>{if(epoch===authEpoch&&pendingAuth){++authEpoch;pendingAuth=false;notice(msg)}};
+    setTimeout(()=>fail('Google-Freigabe abgelaufen. Bitte erneut versuchen.'),120000);
     try{
       if(!window.google?.accounts?.oauth2)await gis();
       if(epoch!==authEpoch)return;
       const scope='https://www.googleapis.com/auth/spreadsheets';
       const client=google.accounts.oauth2.initTokenClient({client_id:config.client,scope,include_granted_scopes:false,callback:r=>{
         if(epoch!==authEpoch)return;
-        pendingAuth=false;
+        if(!pendingAuth)return;
         if(!r.access_token||!(Number(r.expires_in)>30)||!google.accounts.oauth2.hasGrantedAllScopes(r,scope)){fail('Schreibzugriff fehlt.');return}
-        chooseAccount=false;writeToken=r.access_token;expires=Date.now()+Math.min(Number(r.expires_in),3600)*1000-30000;
+        pendingAuth=false;chooseAccount=false;writeToken=r.access_token;expires=Date.now()+Math.min(Number(r.expires_in),3600)*1000-30000;
         if(done)done();else load();
       },error_callback:e=>fail(e?.type==='popup_failed_to_open'?'Google-Fenster blockiert. Pop-ups für die App erlauben.':'Anmeldung abgebrochen. Erneut verbinden.')});
       client.requestAccessToken({prompt:chooseAccount?'select_account':''});
@@ -276,7 +293,7 @@ const scout=(()=>{
   async function change(action){
     if(!active()){connect(()=>change(action));return}
     if(busy)return;
-    busy=true;error='';
+    busy=true;error='';paint();
     try{await action();document.getElementById('scout-dialog')?.close();await load()}
     catch(err){notice(err.message||'Speichern fehlgeschlagen.')}
     finally{busy=false;paint()}
@@ -375,14 +392,68 @@ const scout=(()=>{
   function append(sheetId,headers,obj){return {appendCells:{sheetId,rows:[{values:headers.map(h=>cell(obj[h]))}],fields:'userEnteredValue'}}}
   function header(values){const i=values.findIndex(r=>r.some(x=>/_ID$/.test(String(x))));if(i<0)throw Error('Tabellenkopf fehlt.');return values[i]}
 
+  // Only an opaque, app-generated request ID can enter the external start link.
+  const ticket=/^NEXT-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+  function requestInfo(){
+    const [state,key,count]=String(control.Nachschub||'').trim().split(/\s+/);
+    const last=runs.at(-1);
+    const running=state==='LÄUFT'||/^läuft(?:$|[ .…·])/i.test(String(last?.Notiz||'').trim());
+    return {running,open:state==='OFFEN',done:state==='ERLEDIGT',key:ticket.test(key)?key:'',count:/^[0-5]$/.test(count)?Number(count):null};
+  }
+  function startText(key){
+    return 'Starte jetzt einmal meine bestehende Aufgabe „Feilettis Home – Immobiliensuche“ für bis zu fünf neue Vorschläge. Prüfe vorher in der zugehörigen privaten Google-Tabelle, ob Suchsteuerung → Nachschub noch exakt „OFFEN '+key+'“ ist und kein Suchlauf läuft. Nur dann ausführen. Bei fehlendem Zugriff oder unklarem Status stoppen. Zeitplan unverändert lassen. Keine E-Mails senden.';
+  }
+  function searchPanel(){
+    const {running,open,done,key,count}=requestInfo();
+    const box=(title,body)=>'<div class="sf-request"><strong role="status">'+title+'</strong>'+body+'</div>';
+    if(pendingAuth)return box('Google-Freigabe ausständig','Bitte das Anmeldefenster abschließen.');
+    if(busy)return box('Änderung wird gespeichert …','');
+    if(error.startsWith('Suchdaten konnten'))return box('Stand unbestätigt','Bitte aktualisieren oder Google erneut verbinden.');
+    if(running)return box('Suche läuft …','Neue Treffer erscheinen nach dem Abgleich unter „Zu prüfen“.');
+    if(open){
+      if(!key)return box('Auftrag vorgemerkt','Der nächste planmäßige Suchlauf prüft den Auftrag.');
+      const text=startText(key);
+      return box('Auftrag vorgemerkt',`<span>Jetzt in ChatGPT starten oder auf den nächsten Termin warten. Falls nötig, die vorbereitete Nachricht dort absenden.</span>
+        <div class="sf-links"><a class="sf-start" href="https://chatgpt.com/?q=${encodeURIComponent(text)}" target="_blank" rel="noopener noreferrer">In ChatGPT starten ↗</a>
+        ${btn('copyStart','','Auftrag kopieren')}</div>
+        <details><summary>Starttext anzeigen</summary><p>${e(text)}</p></details>`);
+    }
+    const label=done?(count===0?'Letzter Auftrag ohne neue passende Treffer':count===null?'Letzter Auftrag abgeschlossen':count+' neue '+(count===1?'Immobilie':'Immobilien')+' beim letzten Auftrag'):'';
+    return box(label||'Weitere Immobilien suchen',`<div class="sf-links">${btn('more','','Bis zu 5 neue anfordern','primary')}<small>Danach in ChatGPT starten oder den nächsten Lauf abwarten.</small></div>`);
+  }
+  async function copyStart(b){
+    const {open,key,running}=requestInfo();
+    if(!open||!key||running)return;
+    try{await navigator.clipboard.writeText(startText(key));b.textContent='✓ Kopiert'}
+    catch{b.closest('.sf-request').querySelector('details').open=true;b.textContent='Bitte Text unten kopieren'}
+  }
   function more(){
-    if(busy||pendingAuth||String(control.Nachschub||'').startsWith('OFFEN'))return;
+    const {running,open}=requestInfo();
+    if(!mode||!loaded||busy||pendingAuth||running||open)return;
+    const before=control.Nachschub,sheet=config.sheet;
     change(async()=>{
-      const ids=await state(),[t]=await read(['Suchsteuerung'],writeToken);
-      const i=t.findIndex(r=>r[0]==='Nachschub');
-      if(i>=0&&String(t[i][1]).startsWith('OFFEN'))return;
+      const token=writeToken;
+      const ids=await state();
+      if(!Number.isInteger(ids.Suchsteuerung))throw Error('Suchsteuerung fehlt. Bitte Tabelle prüfen.');
+      if(sheet!==config?.sheet||token!==writeToken)throw Error('Verbindung gewechselt. Bitte aktualisieren.');
+      const [t,log]=await read(['Suchsteuerung','Suchlauf'],token);
+      if(sheet!==config?.sheet||token!==writeToken)throw Error('Verbindung gewechselt. Bitte aktualisieren.');
+      const matches=t.flatMap((r,i)=>r[0]==='Nachschub'?[i]:[]);
+      if(matches.length!==1)throw Error('In Suchsteuerung muss genau eine Zeile „Nachschub“ stehen. Startwert „BEREIT“.');
+      const i=matches[0],current=t[i][1];
+      if(current!==before||/^OFFEN|^LÄUFT/.test(current)||matrix(log).at(-1)?.Lauf_ID!==runs.at(-1)?.Lauf_ID)return;
+      if(!/^(BEREIT|ERLEDIGT\s+.+)$/.test(current))throw Error('Auftragsstatus unklar. Bitte Suchsteuerung prüfen.');
+      // A conditional cell replacement lets only one of two simultaneous devices win.
       const value='OFFEN '+uuid('NEXT');
-      await write([i<0?append(ids.Suchsteuerung,t[0],{Bereich:'Nachschub',Anweisung:value}):patch(ids.Suchsteuerung,i,1,value)]);
+      try{
+        await write([{findReplace:{range:{sheetId:ids.Suchsteuerung,startRowIndex:i,endRowIndex:i+1,startColumnIndex:1,endColumnIndex:2},
+          find:current,replacement:value,matchEntireCell:true,matchCase:true,searchByRegex:false,includeFormulas:false}}]);
+      }catch(err){
+        // The reply may have been lost after a successful write. Never replay a POST.
+        if(token!==writeToken||config?.sheet!==sheet)throw err;
+        const [check]=await read(['Suchsteuerung'],token).catch(()=>[]);
+        if(check?.[i]?.[1]!==value)throw err;
+      }
     });
   }
   function choose(key,action){
@@ -660,9 +731,10 @@ const scout=(()=>{
     const show=rows.filter(r=>filter==='Alle'||status(r)===filter).map(r=>{const o=dataObject(r.Objekt_ID);return o?{...r,...fromObject(o)}:r}).sort((a,b)=>rank(b)-rank(a));
     const tabs=(list,cur,action,count)=>list.map(x=>btn(action,x,e(x)+(count?' · '+(x==='Alle'?rows.length:rows.filter(r=>status(r)===x).length):''),x===cur?'sf-current':'')).join('');
     const last=runs.at(-1),next=control['Nächster Lauf'];
-    app.innerHTML=`<section class="sf-page"><div class="sf-toolbar"><div><div class="eyebrow">Bis zu 5 neue Vorschläge pro Lauf</div><h1>Suchagent</h1></div><div class="sf-links">${loaded&&mode?(String(control.Nachschub||'').startsWith('OFFEN')?'<span>Bis zu 5 angefordert · nächster Lauf</span>':btn('more','','Bis zu 5 neue anfordern · nächster Lauf','primary')):''}${loaded?btn('settings','','⚙ Sucheinstellungen'):''}${mode?btn('refresh','','↻ Aktualisieren'):''}</div></div>
+    app.innerHTML=`<section class="sf-page"><div class="sf-toolbar"><div><div class="eyebrow">Bis zu 5 neue Vorschläge pro Lauf</div><h1>Suchagent</h1></div><div class="sf-links">${loaded?btn('settings','','⚙ Sucheinstellungen'):''}${mode?btn('refresh','','↻ Aktualisieren'):''}</div></div>
       ${error?`<p class="notice" role="alert">${e(error)}</p>`:''}
       ${!mode?'<p class="notice">Bitte die private Google-Tabelle verbinden.</p>':!loaded?'<p>Suchdaten werden geladen …</p>'+btn('connect','','Mit Google verbinden'):`
+      ${searchPanel()}
       <p class="muted">Letzter Lauf · ${e(last?.Zeitpunkt||'offen')} &nbsp; Nächster Lauf · ${e(next||control.Zeitplan||'offen')}</p>
       <div class="sf-toolbar sf-tabs"><div>${tabs([...stagesSearch,'Alle'],filter,'filter',true)}</div><div>${tabs(['Kacheln','Liste','Karte'],view,'view',false)}</div></div>
       ${view==='Karte'?'<div id="sf-mapview"></div>':show.length?`<div class="sf-grid ${view==='Liste'?'sf-list':''}">${show.map(card).join('')}</div>`:'<p class="notice">Keine Treffer in dieser Auswahl.</p>'}
@@ -753,6 +825,7 @@ const scout=(()=>{
     const b=ev.target.closest('[data-scout]');if(!b)return;
     const a=b.dataset.scout,k=b.dataset.key;
     if(a==='more')more();
+    else if(a==='copyStart')copyStart(b);
     else if(a==='connect')connect();else if(a==='unlock')connect(settings);else if(a==='refresh')load();
     else if(a==='close'){const d=b.closest('dialog');if(d?.dataset.saving==='1')pendingSave.then(()=>{if(!error)d?.close()});else d?.close()}
     else if(a==='unstar')unstar(k);

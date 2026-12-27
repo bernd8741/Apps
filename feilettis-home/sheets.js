@@ -20,7 +20,7 @@
     const t=String(s).trim();const m=t.match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]+)/);
     return m?m[1]:/^[A-Za-z0-9_-]{20,}$/.test(t)?t:'';
   }
-  let generation=0,controller=null;
+  let generation=0,controller=null,login=0;
   // Public OAuth web identifier. Never include a secret or a spreadsheet ID in this file.
   const defaultClient='513068578286-qhp3kpp18s782e9ppd5en319ku072qa5.apps.googleusercontent.com';
   const saved=readConfig()||{};
@@ -200,7 +200,7 @@
     status();
   }
   function stop(){
-    ++generation;controller?.abort();token='';expires=0;client=null;busy=false;
+    login=0;++generation;controller?.abort();token='';expires=0;client=null;busy=false;
     clearTimeout(expiryTimer);
   }
   function disconnect(fromStorage=false){
@@ -240,6 +240,7 @@
     return !draftChanges||confirm('Beim Aktualisieren gehen nicht gespeicherte Änderungen verloren. Fortfahren?');
   }
   async function refresh(auto=false,resume=false){
+    if(login)return;
     if(!resume&&((!token&&!session)||expires<=Date.now())){
       fallBack();
       if(!auto)connect();
@@ -271,7 +272,7 @@
       if(result.until){expires=result.until;watchExpiry()}
       if(expires<=Date.now()){fallBack();return}
       if($('event-form').open||$('floor-view').open){status();return}
-      if(auto&&(draftChanges||$('gallery').open||$('sheets-config').open||document.activeElement?.matches('input:not([type=checkbox]),select,textarea'))){
+      if(auto&&(draftChanges||document.querySelector('#scout-dialog[open]')||$('gallery').open||$('sheets-config').open||document.activeElement?.matches('input:not([type=checkbox]),select,textarea'))){
         status();return;
       }
       const tables=compact(result.tables);
@@ -301,10 +302,16 @@
     }
   }
   async function connect(choose=false){
+    if(login||busy)return;
     if(!config.sheet){setup();return}
     if(keep.checked)homeSheets.prepare();
     const current=++generation;
     controller?.abort();busy=false;
+    login=current;
+    const finish=()=>{if(login===current)login=0};
+    setTimeout(()=>{
+      if(login===current){finish();++generation;message('Anmeldung nicht abgeschlossen. Bitte erneut verbinden.',true)}
+    },120000);
     const known=same(readConfig(),config);
     let loading=false;
     try{
@@ -317,17 +324,17 @@
 
       client=google.accounts.oauth2.initTokenClient({client_id:config.client,scope,include_granted_scopes:false,
         callback:r=>{
-          if(current!==generation)return;
+          finish();if(current!==generation)return;
           if(r.error){message(handleError(r.error),true);return}
           if(!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,scope)){message('Leseberechtigung fehlt. Ansicht unverändert.',true);return}
           const ttl=Number(r.expires_in);
           if(!Number.isFinite(ttl)||ttl<=0){message('Anmeldung abgelaufen. Bitte erneut verbinden.',true);return}
           token=r.access_token;expires=Date.now()+Math.min(ttl*1000,3600000);
           watchExpiry();refresh();
-        },error_callback:e=>{if(current===generation)message(handleError(e.type),true)}});
+        },error_callback:e=>{finish();if(current===generation)message(handleError(e.type),true)}});
       message('Google-Anmeldung ausstehend …');
       client.requestAccessToken({prompt:choose||!known?'select_account':''});
-    }catch(e){if(current===generation)message(loading?'Google-Anmeldung nicht geladen. Netzwerk und Browser-Einstellungen prüfen.':'Google-Anmeldung fehlgeschlagen. Verbindung und Client-ID prüfen.',true)}
+    }catch(e){finish();if(current===generation)message(loading?'Google-Anmeldung nicht geladen. Netzwerk und Browser-Einstellungen prüfen.':'Google-Anmeldung fehlgeschlagen. Verbindung und Client-ID prüfen.',true)}
   }
   function updateExport(){
     const sid=sheetId($('sheet-url').value);
@@ -379,7 +386,7 @@
     if(!sid){configError('Bitte den vollständigen Link zur Google-Tabelle einfügen.');return}
     if(!validClient(clientId)){$('setup-steps').open=true;configError('Bitte ausschließlich die Web-Client-ID mit der Endung .apps.googleusercontent.com eintragen.');return}
     if(!promptRefresh())return;
-    if(liveMode||session)disconnect();
+    if(liveMode||session)disconnect();else if(login)stop();
     Object.assign(config,{client:clientId,sheet:sid});
     if(!$('welcome').hidden)$('welcome-table').href=tableURL(sid)+'/edit';
     $('sheets-config').close();connect(true);
@@ -404,7 +411,7 @@
     if(Date.now()-lastAttempt>=60000)refresh(true);
   }
   document.addEventListener('visibilitychange',onReturn);
-  window.addEventListener('online',onReturn);
+  window.addEventListener('online',()=>{lastAttempt=0;onReturn()});
   window.addEventListener('pageshow',e=>{
     if(!e.persisted)return;
     if(session&&session.key!==storedView()?.key)disconnect(true);
