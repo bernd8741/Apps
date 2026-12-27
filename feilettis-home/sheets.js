@@ -194,7 +194,7 @@
       rememberPosition();render();restorePosition();
     }else{
       $('editor').close();$('editor').replaceChildren();$('sheets-config').close();
-      selected=new Set(data.slice(0,4).map(o=>o.id));filter='';phase='Alle';person='Person A';id=null;
+      selected=compareView.initial(data);filter='';phase='Alle';person='Person A';id=null;
       go('Übersicht',true);
     }
     status();

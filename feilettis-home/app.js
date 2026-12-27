@@ -13,7 +13,7 @@ function localData(){
   try{local=JSON.parse(localStorage.getItem('fh-demo-v1'))}catch{}
   return {result:local?.data||clone(seed),newPrefs:local?.prefs||{'Person A':[...weights],'Person B':[...weights]},names:['Person A','Person B']};
 }
-data=localData().result.map(stages.apply);prefs=localData().newPrefs;selected=new Set(data.slice(0,4).map(o=>o.id));
+data=localData().result.map(stages.apply);prefs=localData().newPrefs;selected=compareView.initial(data);
 let draftChanges=false;
 function save(){if(liveMode){draftChanges=true;window.dispatchEvent(new Event('fh-draft'));return}try{localStorage.setItem('fh-demo-v1',JSON.stringify({data,prefs}))}catch(e){alert('Lokales Speichern nicht möglich. Bitte exportieren.')} }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -121,7 +121,7 @@ function art(o){
 }
 
 const $id=k=>document.getElementById(k);
-let favorites=new Set(),onlyDiff=false,section='Alles',sortBy='Standard',origin='Übersicht';
+let favorites=new Set(),sortBy='Standard',origin='Übersicht';
 let positions={},epoch=0,photoIndex=0,photoId=null;
 const icons={
   Übersicht:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -143,7 +143,7 @@ function favorite(k){
 }
 function resetNavigation(ids=[]){
   epoch++;positions={};favorites=new Set(Array.isArray(ids)?ids:[]);
-  onlyDiff=false;section='Alles';sortBy='Standard';origin='Übersicht';
+  compareView.reset();sortBy='Standard';origin='Übersicht';
   $id('gallery').close();$id('gallery').replaceChildren();$id('settings').open=false;
 }
 function rememberPosition(){
@@ -195,12 +195,7 @@ window.addEventListener('popstate',e=>{
   ({page,id,tab,origin}=state);
   render();restorePosition();
 });
-function toggle(k){
-  if(selected.has(k))selected.delete(k);
-  else if(selected.size<4)selected.add(k);
-  else{alert('Bis zu vier Objekte sind möglich. Bitte eines abwählen.');render();return}
-  render();
-}
+function toggle(k){compareView.toggle(k)}
 function nav(){
   $id('nav').innerHTML=['Übersicht','Suchagent','Merkliste','Vergleich'].map(p=>{
     const active=(page==='Detail'?origin:page)===p;
@@ -209,7 +204,7 @@ function nav(){
   }).join('');
 }
 function render(){
-  nav();
+  compareView.layout();nav();
   const app=$id('app');
   if(page==='Suchagent')scout.renderPage(app);else if(page==='Rating')ratingSettings(app);else if(page==='Vergleich')comparison(app);else if(page==='Detail')detail(app);else overview(app);
   priceSync.paint();visitSync.paint();
@@ -468,7 +463,7 @@ function addRisk(e){e.preventDefault();obj().risks??=[];obj().risks.push(new For
 function formatScore(o,p){let s=score(o,p);return s?s.value.toFixed(1).replace('.',',')+' / 10 · '+Math.round(s.coverage*100)+' % gewichtet erfasst':'Noch offen'}
 function edit(k){if(liveMode)return;let o=data.find(x=>x.id===k)||{},d=document.getElementById('editor');d.innerHTML=`<div class="row"><h2>${k?'Objekt bearbeiten':'Neue Immobilie'}</h2><button onclick="document.getElementById('editor').close()">×</button></div><form id="editform"><div class="fields">${[['name','Name'],['type','Objektart'],['price','Kaufpreis (€)'],['knapp','KNAPP Auto (min)'],['jako','Jakominiplatz Öffis (min)'],['source','Quelle']].map(([n,l])=>`<label class="field">${l}<input name="${n}" ${['price','knapp','jako'].includes(n)?'type="number" min="0" step="any"':''} ${n==='name'?'required':''} value="${esc(o[n])}"></label>`).join('')}<label class="field">Status<select name="status">${(o.status==='Referenz'?['Referenz']:stages.choices).map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></label></div><label class="field">Notizen<textarea name="notes">${esc(o.notes)}</textarea></label><p><button class="primary">Speichern</button></p></form>`;d.showModal();document.getElementById('editform').onsubmit=e=>{e.preventDefault();let v=Object.fromEntries(new FormData(e.target));for(let n of ['price','knapp','jako'])v[n]=v[n]===''?null:Number(v[n]);if(k)Object.assign(o,v);else{let max=Math.max(0,...data.map(x=>/^H\d+$/.test(x.id)?Number(x.id.slice(1)):0));data.push({...v,id:'H'+String(max+1).padStart(3,'0'),scores:{},risks:[],checks:{}})}save();d.close();render()}}
 function exportData(){if(liveMode)return;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({data,prefs},null,2)],{type:'application/json'}));a.download='feilettis-home-daten.json';a.click();URL.revokeObjectURL(a.href)}
-async function importData(f){if(!f)return;try{let s=JSON.parse(await f.text());if(!Array.isArray(s.data)||!s.data.every(o=>/^([RH]\d+)$/.test(o.id)&&typeof o.name==='string')||new Set(s.data.map(o=>o.id)).size!==s.data.length)throw Error();if(liveMode)return;if(confirm('Lokalen Bestand durch Import ersetzen?')){data=s.data.map(({photos,...o})=>stages.apply(o));favorites.clear();if(s.prefs?.['Person A']?.length===6&&s.prefs?.['Person B']?.length===6)prefs=s.prefs;selected=new Set();save();render()}}catch(e){alert('Ungültige Datendatei.')}}
+async function importData(f){if(!f)return;try{let s=JSON.parse(await f.text());if(!Array.isArray(s.data)||!s.data.every(o=>/^([RH]\d+)$/.test(o.id)&&typeof o.name==='string')||new Set(s.data.map(o=>o.id)).size!==s.data.length)throw Error();if(liveMode)return;if(confirm('Lokalen Bestand durch Import ersetzen?')){data=s.data.map(({photos,...o})=>stages.apply(o));favorites.clear();if(s.prefs?.['Person A']?.length===6&&s.prefs?.['Person B']?.length===6)prefs=s.prefs;compareView.reset();selected=compareView.initial(data);save();render()}}catch(e){alert('Ungültige Datendatei.')}}
 route(true);
 render();
 
