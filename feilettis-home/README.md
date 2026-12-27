@@ -64,7 +64,7 @@ Vor dem Schreiben prüft die App die beiden Tabellenblätter, die eindeutige Zuo
 - Vor dem Termin im Feld „Prüfpunkte“ (I) konkrete Aufgaben eintragen, eine pro Zeile. „Kurztitel · Aufgabe“ zeigt eine eigene Überschrift. Ohne eigene Liste leitet die App Vorschläge aus offenen Fragen, Minuspunkten, Flächen und Zimmern ab.
 - Nach dem Termin den HTTPS-Link zum fertigen Besichtigungsbericht in „Bericht_Link“ (J) hinterlegen und den Terminstatus aktualisieren. Die App erkennt außerdem Besichtigungsberichte und Besichtigungsprotokolle aus dem Blatt „Quellen“ anhand von Titel oder Quellentyp. Vorbereitungsunterlagen sind kein Abschlussbericht.
 - „Besichtigungschecks“ enthält in A bis G Check_ID, Objekt_ID, Prüfpunkt_ID, Erledigt (Wahrheitswert), Einheit, Zeitpunkt_UTC und Vorgänger_ID. Die Prüfpunkt_ID leitet sich aus Objekt, Termin und Prüftext ab. Geänderte Fragen gelten als neue Punkte.
-- „Gemeinsam bearbeiten“ oder „Für beide speichern“ fordert für die Checkliste separat Schreibzugriff an. Danach werden Änderungen während der Freigabe automatisch angehängt. Die geöffnete Liste gleicht sich im Vordergrund alle 30 Sekunden ab. Beide Google-Konten brauchen Tabellenzugriff und gegebenenfalls OAuth-Testzugang. Alte lokale Häkchen lassen sich auf Wunsch für bisher unbearbeitete Punkte übernehmen.
+- Unter „Kontakt & Termine“ zeigt die Besichtigung nur den Entwurf des aktuellen Objekts. „Jetzt synchronisieren“ gleicht offene Häkchen ab. Sobald die App Schreibzugriff erhält, prüft sie offene Besichtigungschecks aller Objekte dieser Tabelle und synchronisiert sie automatisch. Danach werden Änderungen während der Freigabe automatisch angehängt. Die geöffnete Liste gleicht sich im Vordergrund alle 30 Sekunden ab. Beide Google-Konten brauchen Tabellenzugriff und gegebenenfalls OAuth-Testzugang. Alte lokale Häkchen lassen sich auf Wunsch für bisher unbearbeitete Punkte übernehmen.
 - Die Links bleiben in der privaten Datenbank. Die Berechtigungen der Dokumente gelten unverändert.
 
 ## App-Symbol
@@ -79,7 +79,7 @@ Die vier zusätzlichen Blätter werden über die Objekt_ID zugeordnet. Beim Einp
 - „Grundrisse“ enthält pro Ebene eine Grundriss_ID, Objekt_ID, Reihenfolge, Ebene, Planstand, Original_Link und vier ausgeblendete JPEG-Spalten. Nur Originalpläne der richtigen Einheit aus dem Exposé oder den Vertragsunterlagen verwenden. Als korrekt ausgerichtete JPEG-Vorschau ohne Metadaten exportieren und den Base64-Inhalt in bis zu vier Teile mit je maximal 46.000 Zeichen aufteilen. Bei fehlender Vorschau bleibt der Dokumentlink sichtbar.
 - „Kontakte“ enthält die Kontakt_ID, Objekt_ID, Kontaktname, Firma, Rolle, Telefon und E-Mail. Mehrere Kontakte pro Objekt sind möglich. Die optionale Kontaktkarte ist nur für die Tabellenansicht.
 - „Kontaktverlauf“ enthält je Vorgang eine Verlauf_ID, Objekt_ID, Datum (JJJJ-MM-TT), Uhrzeit (HH:MM), Kanal, Richtung, Kurztext, Kontaktstatus, Nächster Schritt, Quelle_Link und Kontakt_ID. Bei weitergeleiteten E-Mails den Zeitpunkt der ursprünglichen Nachricht nehmen. Keine vollständigen Mailtexte übernehmen. Die App fügt Besichtigungen aus dem Terminblatt hinzu.
-- „+ Eintrag“ benötigt einmalig pro Speichervorgang die Google-Schreibfreigabe. Die App prüft die Spalten und hängt nur einen Datensatz im gewählten Kontaktverlauf an. Die Freigabe umfasst alle zugänglichen Tabellen. Sie wird für diesen Vorgang getrennt vom Rating eingeholt. Keine Nachricht wird versendet. Der Kontaktstatus ändert weder Kaufentscheidung noch Besichtigungstermine.
+- „+ Eintrag“ nutzt die gemeinsame Google-Schreibfreigabe. Die App prüft die Spalten und hängt nur einen Datensatz im gewählten Kontaktverlauf an. Die Freigabe umfasst alle zugänglichen Tabellen. Keine Nachricht wird versendet. Der Kontaktstatus ändert weder Kaufentscheidung noch Besichtigungstermine.
 
 
 ## Kaufkosten · Version 11
@@ -140,12 +140,18 @@ Das optionale Blatt „Angebotsvergleich“ enthält in A bis G die Felder Markt
 
 Die Skala zeigt Minimum und Maximum aus mindestens drei unterschiedlichen Angeboten des jüngsten vollständigen Stands. Bei Lücken bleibt der letzte brauchbare Stand sichtbar. Ab einem Alter von zwei Wochen erscheint ein Hinweis. Die Markierung verwendet den Inseratspreis, ersatzweise den Kaufpreis, je reiner Wohnfläche. Bei der Referenz wird der historische Kaufpreis per VPI hochgerechnet. Preise außerhalb der Spanne sind beschriftet. Der Datenstand ist eine Stichprobe, keine automatische Live-Abfrage oder Verkehrswertermittlung.
 
-## Suchagent · Version 31
+## Schreibfreigabe in Version 32
+
+Die App fragt beim Verbinden zunächst Lesezugriff an. Bei einer Bearbeitung teilen sich Suchagent, Preise, Besichtigungschecks, Bewertungen, Kontaktverlauf und Objektstatus eine gültige Schreibfreigabe für dieselbe Tabelle und Client-ID im selben Tab. Die Freigabe endet bei Trennung, Neuanmeldung, Neuladen oder Ablauf. Die App speichert sie ausschließlich im Arbeitsspeicher. Den Abgleich persönlicher Bewertungen aktiviert ihr weiterhin separat.
+
+## Suchagent in Version 32
 
 Im privaten Blatt „Suchsteuerung“ muss genau eine Zeile mit „Nachschub“ in A und anfangs „BEREIT“ in B stehen. „Bis zu 5 neue anfordern“ liest den aktuellen Stand und ersetzt nur den zuvor gelesenen Wert in dieser Zelle durch OFFEN und eine zufällige Auftrags-ID. Mehrere Geräte können denselben Auftrag öffnen.
 
 „In ChatGPT starten“ öffnet eine vorbereitete Nachricht. Falls nötig dort absenden oder „Auftrag kopieren“ verwenden. Dazu das ChatGPT-Konto mit der bestehenden Immobiliensuche und Zugriff auf die private Tabelle verwenden. Der Link enthält den Starttext mit der zufälligen ID. Tabellenlink, Profil, Adressen, Inserate und Google-Zugangsdaten bleiben außerhalb des Links. Die App verschickt keine E-Mail. Ohne manuellen Start bleibt der Auftrag für den nächsten planmäßigen Lauf vorgemerkt.
 
-Erst die Notiz „Läuft“ im letzten Suchlauf löst die Fortschrittsanzeige aus. Nach Abschluss erwartet die App „ERLEDIGT“ mit derselben ID und einer Zahl von 0 bis 5. Beim Zurückkehren in die Ansicht werden die Daten abgeglichen. In der offenen Liste oder Kachelansicht prüft die App während eines Auftrags alle 45 Sekunden auf Änderungen, solange keine Details, Fehler oder Dialoge offen sind. Nach einer unterbrochenen Übertragung werden nur Leseanfragen automatisch wiederholt.
+Während der Suche enthält die Notiz des letzten Suchlaufs „Läuft · ISO-Zeit in UTC · Arbeitsschritt“. In „Suchdetails“ ordnet die Lauf_ID gespeicherte Treffer zu. Nach 30 Minuten ohne Fortschritt oder bei „Unterbrochen“ lässt sich der bestehende Lauf über ChatGPT prüfen und fortsetzen. Die App erstellt dabei keinen zweiten Auftrag. Bei älteren Läufen ohne Zeitstempel in der Notiz gilt der Startzeitpunkt in Wien, ersatzweise die Beobachtungszeit im geöffneten Tab.
 
-Lokaler Test mit Node.js 22 oder neuer im App-Verzeichnis über `node scout-check.cjs`. Der Test verwendet Beispieldaten ohne Netzwerkzugriff.
+Nach Abschluss erwartet die App „ERLEDIGT“ mit derselben Auftrags-ID und einer Zahl von 0 bis 5. Beim Zurückkehren in die Ansicht werden die Daten abgeglichen. Der aktive Suchagent prüft während eines Auftrags alle 45 Sekunden auf Änderungen. Ein geöffneter Dialog oder aufgeklappter Starttext pausiert den regelmäßigen Abruf. Bei Verbindungsabbrüchen werden nur Leseanfragen automatisch wiederholt.
+
+Die lokalen Tests im App-Verzeichnis laufen mit Node.js 22 oder neuer über `node scout-check.cjs` und `node sync-check.cjs`. Beide verwenden Beispieldaten ohne Netzwerkzugriff.

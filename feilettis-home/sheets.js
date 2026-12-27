@@ -200,6 +200,7 @@
     status();
   }
   function stop(){
+    sheetWrite.clear();
     login=0;++generation;controller?.abort();token='';expires=0;client=null;busy=false;
     clearTimeout(expiryTimer);
   }
@@ -329,6 +330,7 @@
           if(!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,scope)){message('Leseberechtigung fehlt. Ansicht unverändert.',true);return}
           const ttl=Number(r.expires_in);
           if(!Number.isFinite(ttl)||ttl<=0){message('Anmeldung abgelaufen. Bitte erneut verbinden.',true);return}
+          sheetWrite.clear();
           token=r.access_token;expires=Date.now()+Math.min(ttl*1000,3600000);
           watchExpiry();refresh();
         },error_callback:e=>{finish();if(current===generation)message(handleError(e.type),true)}});

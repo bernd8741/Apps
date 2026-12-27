@@ -164,6 +164,7 @@ function go(p,reset=false){
   const same=page===p;
   if(same)delete positions[p];
   page=p;tab='Überblick';route(reset||same);render();restorePosition();
+  if(p==='Suchagent')scout.syncScout();
 }
 function openObj(k,sectionName){
   if(!data.some(o=>o.id===k))return;

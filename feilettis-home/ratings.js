@@ -1,6 +1,5 @@
 // Device-first edits. Storage is partitioned by database, profile, category and (for ratings) property.
 const ratings=(()=>{
-  const scope='https://www.googleapis.com/auth/spreadsheets';
   const scoreSheet='Bewertungen',weightSheet='Bewertungseinstellungen';
   const keyOf=(name,cat,object)=>JSON.stringify([name,cat,object]);
   const keyFor=sid=>'fh-ratings-v1:'+sid;
@@ -81,7 +80,7 @@ const ratings=(()=>{
     persist(s);schedule(s);paint();
   }
   function pending(s){return [...s.items].filter(([,v])=>!v.done)}
-  function active(s){return !!s.token&&s.until>Date.now()}
+  function active(s){return sheetWrite.valid(s,s.token)}
   function label(){
     const s=db;
     if(!s)return '';
@@ -97,7 +96,7 @@ const ratings=(()=>{
     return '<div class="autosave"><div role="status" id="rating-state" aria-live="polite"></div>'+
       '<details><summary>Speicherort und Google-Abgleich</summary>'+
       '<p>Wertungen und Gewichte bleiben für jedes Profil in diesem Browser erhalten, auch ohne Schnellstart. „Verbindung vergessen“ entfernt die lokalen Werte.</p>'+
-      '<p>Für den Wechsel zwischen Geräten kannst du den Google-Abgleich für diese Sitzung aktivieren. Dann werden ausstehende und neue Änderungen beider Profile in die ausgewählte Tabelle geschrieben. Google verlangt dafür Bearbeitungszugriff auf alle deine Tabellen. Die App schreibt nur in Bewertungen und Bewertungseinstellungen.</p>'+
+      '<p>Für den Wechsel zwischen Geräten kannst du den Google-Abgleich für diese Sitzung aktivieren. Dann werden ausstehende und neue Änderungen beider Profile in die ausgewählte Tabelle geschrieben. Google verlangt dafür Bearbeitungszugriff auf alle deine Tabellen. Offene Besichtigungschecks werden bei Schreibfreigabe ebenfalls synchronisiert.</p>'+
       '<button id="rating-sync" onclick="ratings.connect()">Google-Abgleich aktivieren</button>'+
       '<button id="rating-off" onclick="ratings.pause()">Abgleich beenden</button>'+
       '<button id="rating-reset" onclick="ratings.restore()">Tabellenstand übernehmen</button></details></div>';
@@ -129,19 +128,17 @@ const ratings=(()=>{
     if(!s||s.busy||s.authorizing)return;
     if(active(s)){s.error='';schedule(s);paint();return}
     const auth=window.google?.accounts?.oauth2;
-    if(!auth){s.error='Google ist gerade nicht erreichbar. Die Werte bleiben lokal.';paint();return}
+    if(!auth&&!sheetWrite.current(s)){s.error='Google ist gerade nicht erreichbar. Die Werte bleiben lokal.';paint();return}
     s.authorizing=true;s.error='';paint();
     const denied=()=>{if(db===s){s.authorizing=false;s.error='Keine Schreibfreigabe. Die Werte bleiben lokal.';paint()}};
     try{
-      auth.initTokenClient({client_id:s.client,scope,include_granted_scopes:false,error_callback:denied,callback:r=>{
+      sheetWrite.authorize(s,{error_callback:denied,callback:r=>{
         if(db!==s)return;
-        if(!r.access_token||!(Number(r.expires_in)>0)||!auth.hasGrantedAllScopes(r,scope)){denied();return}
-        s.chooseAccount=false;s.token=r.access_token;s.authorizing=false;s.error='';
-        const lifetime=Math.min(3600,Number(r.expires_in))*1000;
-        s.until=Date.now()+lifetime;
+        s.token=r.access_token;s.authorizing=false;s.error='';
+        const lifetime=r.until-Date.now();clearTimeout(s.expiry);
         s.expiry=setTimeout(()=>{if(s===db)pause()},lifetime);
         schedule(s);paint();
-      }}).requestAccessToken({prompt:s.chooseAccount?'select_account':''});
+      }});
     }catch{denied()}
   }
   function schedule(s){
@@ -205,7 +202,7 @@ const ratings=(()=>{
       if(db!==s||!active(s))throw Error('expired');
       const response=await fetch(url,{headers:{Authorization:'Bearer '+s.token,...(body?{'Content-Type':'application/json'}:{})},
         method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,signal:abort.signal,cache:'no-store',credentials:'omit',redirect:'error'});
-      if(response.status===403)s.chooseAccount=true;
+      sheetWrite.check(response,s.token);
       if(!response.ok)throw Error(String(response.status));
       return response.json();
     }
@@ -233,6 +230,7 @@ const ratings=(()=>{
       if(db===s){if(!s.error)schedule(s);paint()}
     }
   }
+  sheetWrite.onChange(()=>{if(db)paint()});
   window.addEventListener('online',()=>{if(db&&active(db))schedule(db)});
   return {bind,change,panel,paint,connect,pause,restore,stop,
     reading(){readStarted=Date.now()},

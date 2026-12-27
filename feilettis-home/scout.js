@@ -4,7 +4,7 @@ const scout=(()=>{
   const reasons=['Preis','Lage','Grundriss','Garten','Privatsphäre','Lärm','Arbeitsweg','Bausubstanz','Sanierung','Architektur','Spazierwege','Bauchgefühl','Sonstiges'];
   const reasonKeys={'Preis':['budget'],'Lage':['place'],'Grundriss':['area','rooms'],'Garten':['garden'],'Privatsphäre':['privacy'],'Lärm':['quiet'],'Architektur':['style','build'],'Spazierwege':['walk'],'Arbeitsweg':['car','transit'],'Bausubstanz':['renovation','type'],'Sanierung':['renovation'],'Sonstiges':[]};
 
-  let config=null,readToken='',writeToken='',expires=0,mode=false,rows=[],feedback=[],profile=[],error='',busy=false,seq=0,filter='Zu prüfen',author=0,editing='';
+  let config=null,readToken='',writeToken='',mode=false,rows=[],feedback=[],profile=[],error='',busy=false,seq=0,filter='Zu prüfen',author=0,editing='';
   const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const n=v=>typeof v==='number'&&Number.isFinite(v)?v:number(v);
   const clip=x=>Math.max(0,Math.min(1,x));
@@ -12,7 +12,7 @@ const scout=(()=>{
   const safeURL=v=>{try{const u=new URL(v);return u.protocol==='https:'?u.href:''}catch{return ''}};
   const id=()=>crypto.randomUUID();
   const api=()=> 'https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(config.sheet);
-  const active=()=>!!writeToken&&expires>Date.now();
+  const active=()=>sheetWrite.valid(config,writeToken);
   function recordsAt(values){
     const hi=values.findIndex(r=>r.includes('Treffer_ID')||r.includes('Feedback_ID'));
     if(hi<0)return [];
@@ -24,7 +24,7 @@ const scout=(()=>{
     try{
     const res=await (options.method?fetch:homeSheets.get)(api()+path,{...options,signal:controller.signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',credentials:'omit',redirect:'error'});
     if((res.status===401||res.status===403)&&token===writeToken){
-      resetWrite();chooseAccount=res.status===403;
+      sheetWrite.check(res,writeToken);resetWrite();chooseAccount=res.status===403;
       throw Error(chooseAccount?'Kein Zugriff. Beim nächsten Versuch ein berechtigtes Konto wählen.':'Google-Sitzung abgelaufen. Bitte erneut speichern.');
     }
     if(!res.ok)throw Error('Google Sheets meldet HTTP '+res.status+'. Verbindung und Freigabe prüfen.');
@@ -47,11 +47,11 @@ const scout=(()=>{
   const status=r=>r.Objekt_ID?'Übernommen':({'Neu':'Zu prüfen','Zurückgestellt':'Vorgemerkt','Hauptbewertung':'Übernommen'}[r.Status]||r.Status||'Zu prüfen');
   let pendingAuth=false,authEpoch=0,chooseAccount=false;
   function resetWrite(){
-    ++authEpoch;pendingAuth=false;writeToken='';expires=0;chooseAccount=false;
+    ++authEpoch;pendingAuth=false;writeToken='';chooseAccount=false;
   }
   function bind(c,token,m,stored,init){
     const changed=config?.sheet!==c?.sheet||config?.client!==c?.client;
-    if(changed){resetWrite();loading=null;lastTables=null;writeToken='';expires=0;rows=[];feedback=[];profile=[];control={};jobs=[];runs=[];error='';filter='Zu prüfen';loaded=false;selected='';++seq;document.querySelector('#scout-dialog')?.close()}
+    if(changed){resetWrite();loading=null;lastTables=null;writeToken='';rows=[];feedback=[];profile=[];control={};jobs=[];runs=[];error='';filter='Zu prüfen';loaded=false;selected='';++seq;document.querySelector('#scout-dialog')?.close()}
     config=c?{...c}:null;readToken=token||'';mode=m==='google'||m==='snapshot';session=stored;gis=init;
     if(config&&mode&&(readToken||session||active()))load(false);
   }
@@ -64,7 +64,7 @@ const scout=(()=>{
     jobs=matrix(t[4]).filter(j=>j.Auftrag_ID);runs=matrix(t[5]).filter(x=>x.Lauf_ID);
     control=Object.fromEntries(t[6].slice(1));loaded=true;
   }
-  let loading=null,lastTables=null;
+  let loading=null,lastTables=null,shownStale=false;
   function load(force=true,passive=false){
     if(!config||!mode)return;
     const source=(active()?writeToken:readToken)||session;
@@ -81,7 +81,7 @@ const scout=(()=>{
       let res=active()||readToken?await homeSheets.scoutData(config.sheet,active()?writeToken:readToken):await homeSheets.request(session,'scout');
       if(run!==seq)return;
       if([401,403].includes(res.status)&&used&&used===writeToken){
-        resetWrite();chooseAccount=res.status===403;
+        sheetWrite.check(res,writeToken);resetWrite();chooseAccount=res.status===403;
         if(readToken&&readToken!==used)res=await homeSheets.scoutData(config.sheet,readToken);
         if(run!==seq)return;
       }
@@ -89,7 +89,7 @@ const scout=(()=>{
       if(res.status!==200)throw Error('Google Sheets ist vorübergehend nicht erreichbar. Bitte aktualisieren.');
       if(res.tables?.length!==7||res.tables.some(t=>!Array.isArray(t)||!t.length))throw Error('Google-Antwort unvollständig. Bitte aktualisieren.');
       if(passive&&(busy||pendingAuth||document.querySelector('dialog[open]')))return;
-      if(passive&&!error&&lastTables&&JSON.stringify(res.tables)===JSON.stringify(lastTables))return;
+      if(passive&&!error&&lastTables&&JSON.stringify(res.tables)===JSON.stringify(lastTables)&&shownStale===requestInfo().stale)return;
       lastTables=res.tables;
       mergeTables(res.tables);error='';
     }catch(err){if(run!==seq)return;error='Suchdaten konnten nicht geladen werden. '+(err instanceof TypeError||err.name==='AbortError'?'Verbindung unterbrochen. Bitte aktualisieren.':err.message)}
@@ -104,7 +104,7 @@ const scout=(()=>{
   window.addEventListener('pageshow',ev=>{if(ev.persisted)syncScout()});
   setInterval(()=>{
     const {running,open}=requestInfo();
-    if((running||open)&&view!=='Karte'&&!document.querySelector('.sf-page details[open]')&&!error)syncScout();
+    if((running||open)&&!document.querySelector('.sf-request details[open]'))syncScout();
   },45000);
   function paint(){
     if(page==='Suchagent')render();
@@ -277,17 +277,14 @@ const scout=(()=>{
     const fail=msg=>{if(epoch===authEpoch&&pendingAuth){++authEpoch;pendingAuth=false;notice(msg)}};
     setTimeout(()=>fail('Google-Freigabe abgelaufen. Bitte erneut versuchen.'),120000);
     try{
-      if(!window.google?.accounts?.oauth2)await gis();
+      if(!sheetWrite.current(config)&&!window.google?.accounts?.oauth2)await gis();
       if(epoch!==authEpoch)return;
-      const scope='https://www.googleapis.com/auth/spreadsheets';
-      const client=google.accounts.oauth2.initTokenClient({client_id:config.client,scope,include_granted_scopes:false,callback:r=>{
-        if(epoch!==authEpoch)return;
-        if(!pendingAuth)return;
-        if(!r.access_token||!(Number(r.expires_in)>30)||!google.accounts.oauth2.hasGrantedAllScopes(r,scope)){fail('Schreibzugriff fehlt.');return}
-        pendingAuth=false;chooseAccount=false;writeToken=r.access_token;expires=Date.now()+Math.min(Number(r.expires_in),3600)*1000-30000;
+      sheetWrite.authorize(config,{callback:r=>{
+        if(epoch!==authEpoch||!pendingAuth)return;
+        pendingAuth=false;chooseAccount=false;writeToken=r.access_token;
         if(done)done();else load();
-      },error_callback:e=>fail(e?.type==='popup_failed_to_open'?'Google-Fenster blockiert. Pop-ups für die App erlauben.':'Anmeldung abgebrochen. Erneut verbinden.')});
-      client.requestAccessToken({prompt:chooseAccount?'select_account':''});
+      },error_callback:e=>fail(e?.type==='popup_failed_to_open'?'Google-Fenster blockiert. Pop-ups für die App erlauben.':
+        e?.type==='missing_scope'?'Schreibzugriff fehlt.':'Anmeldung abgebrochen. Erneut verbinden.')});
     }catch{fail('Bitte Google verbinden und Pop-ups erlauben.')}
   }
   async function change(action){
@@ -353,7 +350,7 @@ const scout=(()=>{
       ${preflight(o,p)}
       <div class="sf-selection"><b>${editable?'Module auswählen':'Module'}</b>${editable?'<div>'+btn('scope','all','Alle')+btn('scope','open','Nur unfertige')+btn('scope','none','Keine')+'</div>':''}</div>
       <div class="sf-modules">${p.list.map(m=>moduleRow(m,editable,selected(m))).join('')}</div>
-      ${mode?'<small>Aufträge werden beim Suchlauf bearbeitet. '+e(control['Nächster Lauf']?'Nächster Lauf · '+control['Nächster Lauf']:control.Zeitplan||'')+' Für neue Berichte die Google-Daten der App aktualisieren.</small>':''}
+      ${mode?'<small>Aufträge werden beim Suchlauf bearbeitet. '+e('Nächster Lauf · '+nextRun())+' Für neue Berichte die Google-Daten der App aktualisieren.</small>':''}
       ${editable?'<div class="sf-submit"><button type="submit" class="primary">Prüfung anfordern</button></div>':''}</form>`,true);
     d.classList.add('sf-review');
     const form=d.querySelector('#sf-job');
@@ -384,7 +381,7 @@ const scout=(()=>{
   }
   const cell=v=>({userEnteredValue:typeof v==='number'&&Number.isFinite(v)?{numberValue:v}:{stringValue:String(v??'')}});
   const uuid=p=>p+'-'+id();
-  async function write(requests){await req(':batchUpdate',writeToken,{method:'POST',body:JSON.stringify({requests})})}
+  async function write(requests){if(!active())throw Error('Schreibfreigabe abgelaufen. Bitte erneut versuchen.');await req(':batchUpdate',writeToken,{method:'POST',body:JSON.stringify({requests})})}
   async function state(){
     const meta=await req('?fields=sheets.properties',writeToken);
     return Object.fromEntries(meta.sheets.map(s=>[s.properties.title,s.properties.sheetId]));
@@ -394,37 +391,82 @@ const scout=(()=>{
 
   // Only an opaque, app-generated request ID can enter the external start link.
   const ticket=/^NEXT-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+  const vienna=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Vienna',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  function localTime(value){
+    const t=String(value||'').trim();
+    if(!/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d$/.test(t))return NaN;
+    // Old logs store Vienna wall time. During the October change prefer the later hour.
+    for(const offset of ['+01:00','+02:00']){
+      const ms=Date.parse(t.replace(' ','T')+offset);
+      if(Number.isFinite(ms)&&vienna.format(ms)===t.replace('T',' '))return ms;
+    }
+    return NaN;
+  }
+  function displayDate(t){
+    if(!Number.isFinite(t))return 'offen';
+    const [day,time]=vienna.format(t).split(' ');
+    return day.split('-').reverse().join('.')+' · '+time+' Uhr';
+  }
+  function nextRun(){
+    const t=localTime(control['Nächster Lauf']);
+    if(!Number.isFinite(t))return control.Zeitplan||'offen';
+    return t>Date.now()?displayDate(t):'Termin noch nicht aktualisiert';
+  }
+  let observed='',since=0;
   function requestInfo(){
     const [state,key,count]=String(control.Nachschub||'').trim().split(/\s+/);
-    const last=runs.at(-1);
-    const running=state==='LÄUFT'||/^läuft(?:$|[ .…·])/i.test(String(last?.Notiz||'').trim());
-    return {running,open:state==='OFFEN',done:state==='ERLEDIGT',key:ticket.test(key)?key:'',count:/^[0-5]$/.test(count)?Number(count):null};
+    const last=runs.at(-1),note=String(last?.Notiz||'').trim();
+    const paused=/^Unterbrochen\b/i.test(note);
+    const running=state==='LÄUFT'||paused||/^läuft(?:$|[ .…·])/i.test(note);
+    const parts=note.split(/\s*·\s*/);
+    const stamp=/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?Z$/.test(parts[1])?Date.parse(parts[1]):NaN;
+    const updated=Number.isFinite(stamp)?stamp:localTime(last?.Zeitpunkt);
+    const saved=last?rows.filter(r=>r.detail.Lauf_ID===last.Lauf_ID).length:0;
+    const mark=JSON.stringify([last?.Lauf_ID,note,key,saved]);
+    if(mark!==observed){observed=mark;since=Date.now()}
+    const age=Date.now()-(Number.isFinite(updated)?Math.min(since,updated):since);
+    const stale=running&&(paused||age>=30*60000);
+    const phase=Number.isFinite(stamp)?parts.slice(2).join(' · ').slice(0,120):'';
+    return {running,stale,paused,phase,updated,saved,open:state==='OFFEN',done:state==='ERLEDIGT',key:ticket.test(key)?key:'',count:/^[0-5]$/.test(count)?Number(count):null};
   }
   function startText(key){
     return 'Starte jetzt einmal meine bestehende Aufgabe „Feilettis Home – Immobiliensuche“ für bis zu fünf neue Vorschläge. Prüfe vorher in der zugehörigen privaten Google-Tabelle, ob Suchsteuerung → Nachschub noch exakt „OFFEN '+key+'“ ist und kein Suchlauf läuft. Nur dann ausführen. Bei fehlendem Zugriff oder unklarem Status stoppen. Zeitplan unverändert lassen. Keine E-Mails senden.';
   }
+  function resumeText(info){
+    const check=info.key&&(info.open||String(control.Nachschub).startsWith('LÄUFT '))?' mit der Auftrags-ID '+info.key:'';
+    const start=localTime(runs.at(-1)?.Zeitpunkt);
+    const when=Number.isFinite(start)?' vom '+displayDate(start)+' (Wien)':'';
+    return 'Prüfe in meiner bestehenden Aufgabe „Feilettis Home – Immobiliensuche“ den letzten Suchlauf'+when+check+'. Lies die private Tabelle frisch. Nur wenn genau dieser Lauf als unterbrochen markiert ist oder seit mindestens 30 Minuten keinen Fortschritt hat und sicher kein anderer Lauf arbeitet, setze ihn unter derselben Lauf-ID fort. Prüfe Teilstände, ergänze insgesamt auf höchstens fünf neue Angebote und schließe den Auftrag ab. Bei Unklarheit oder bereits erfolgtem Abschluss nichts verändern. Keine zweite Suche, keine E-Mails, Zeitplan unverändert lassen.';
+  }
+  function startActions(text,label){
+    return `<div class="sf-links"><a class="sf-start" href="https://chatgpt.com/?q=${encodeURIComponent(text)}" target="_blank" rel="noopener noreferrer">${label} ↗</a>
+      ${btn('copyStart','','Auftrag kopieren')}</div>
+      <details><summary>Starttext anzeigen</summary><p>${e(text)}</p></details>`;
+  }
   function searchPanel(){
-    const {running,open,done,key,count}=requestInfo();
+    const info=requestInfo(),{running,open,done,key,count,stale,phase,updated,saved}=info;
+    shownStale=stale;
     const box=(title,body)=>'<div class="sf-request"><strong role="status">'+title+'</strong>'+body+'</div>';
     if(pendingAuth)return box('Google-Freigabe ausständig','Bitte das Anmeldefenster abschließen.');
     if(busy)return box('Änderung wird gespeichert …','');
     if(error.startsWith('Suchdaten konnten'))return box('Stand unbestätigt','Bitte aktualisieren oder Google erneut verbinden.');
-    if(running)return box('Suche läuft …','Neue Treffer erscheinen nach dem Abgleich unter „Zu prüfen“.');
+    if(running){
+      const progress=[phase,Number.isFinite(updated)?'Letzter Stand am '+displayDate(updated):'','Gespeicherte Treffer · '+saved+' von maximal 5'].filter(Boolean).map(e).join('<br>');
+      if(stale)return box(info.paused?'Suche unterbrochen':'Seit mindestens 30 Minuten kein neuer Stand',
+        '<span>'+progress+'</span><span>Den bestehenden Lauf in ChatGPT prüfen und die vorbereitete Nachricht absenden.</span>'+startActions(resumeText(info),'In ChatGPT fortsetzen'));
+      return box('Suche läuft …','<span>'+progress+'</span><small>Neue Treffer erscheinen unter „Zu prüfen“.</small>');
+    }
     if(open){
       if(!key)return box('Auftrag vorgemerkt','Der nächste planmäßige Suchlauf prüft den Auftrag.');
-      const text=startText(key);
-      return box('Auftrag vorgemerkt',`<span>Jetzt in ChatGPT starten oder auf den nächsten Termin warten. Falls nötig, die vorbereitete Nachricht dort absenden.</span>
-        <div class="sf-links"><a class="sf-start" href="https://chatgpt.com/?q=${encodeURIComponent(text)}" target="_blank" rel="noopener noreferrer">In ChatGPT starten ↗</a>
-        ${btn('copyStart','','Auftrag kopieren')}</div>
-        <details><summary>Starttext anzeigen</summary><p>${e(text)}</p></details>`);
+      return box('Auftrag vorgemerkt','<span>Öffne ChatGPT und sende die vorbereitete Nachricht ab. Sonst übernimmt der nächste automatische Lauf.</span>'+startActions(startText(key),'In ChatGPT starten'));
     }
     const label=done?(count===0?'Letzter Auftrag ohne neue passende Treffer':count===null?'Letzter Auftrag abgeschlossen':count+' neue '+(count===1?'Immobilie':'Immobilien')+' beim letzten Auftrag'):'';
     return box(label||'Weitere Immobilien suchen',`<div class="sf-links">${btn('more','','Bis zu 5 neue anfordern','primary')}<small>Danach in ChatGPT starten oder den nächsten Lauf abwarten.</small></div>`);
   }
   async function copyStart(b){
-    const {open,key,running}=requestInfo();
-    if(!open||!key||running)return;
-    try{await navigator.clipboard.writeText(startText(key));b.textContent='✓ Kopiert'}
+    const info=requestInfo();
+    if(!info.stale&&(!info.open||!info.key||info.running))return;
+    try{await navigator.clipboard.writeText(info.stale?resumeText(info):startText(info.key));b.textContent='✓ Kopiert'}
     catch{b.closest('.sf-request').querySelector('details').open=true;b.textContent='Bitte Text unten kopieren'}
   }
   function more(){
@@ -441,7 +483,8 @@ const scout=(()=>{
       const matches=t.flatMap((r,i)=>r[0]==='Nachschub'?[i]:[]);
       if(matches.length!==1)throw Error('In Suchsteuerung muss genau eine Zeile „Nachschub“ stehen. Startwert „BEREIT“.');
       const i=matches[0],current=t[i][1];
-      if(current!==before||/^OFFEN|^LÄUFT/.test(current)||matrix(log).at(-1)?.Lauf_ID!==runs.at(-1)?.Lauf_ID)return;
+      const latest=matrix(log).filter(x=>x.Lauf_ID).at(-1);
+      if(current!==before||/^(OFFEN|LÄUFT)/.test(current)||latest?.Lauf_ID!==runs.at(-1)?.Lauf_ID||/^\s*(?:Läuft|Unterbrochen)\b/i.test(latest?.Notiz||''))return;
       if(!/^(BEREIT|ERLEDIGT\s+.+)$/.test(current))throw Error('Auftragsstatus unklar. Bitte Suchsteuerung prüfen.');
       // A conditional cell replacement lets only one of two simultaneous devices win.
       const value='OFFEN '+uuid('NEXT');
@@ -674,7 +717,7 @@ const scout=(()=>{
     const person=names.map(p=>`${e(p)} · ${pct(fit(o?fromObject(o):r,p))}`).join(' &nbsp; / &nbsp; ');
     const facts=arr(r.Merkmale_JSON);
     return `<article class="sf-card">${previews(r)}<div class="sf-inside">
-      <div class="sf-heading"><div><div class="eyebrow">${e(r.Ort)} · ${e(r.Objektart)}</div><h2>${e(r.Titel)}</h2></div><div class="sf-fit"><strong>${pct(s)}</strong><small>Passung</small></div></div>
+      <div class="sf-heading"><div><div class="eyebrow">${e(r.Ort)} · ${e(r.Objektart)}</div><h2>${e(r.Titel)}</h2>${/visualisierung/i.test(d.Bildhinweis||'')?'<small>Projektvisualisierung laut Inserat</small>':''}</div><div class="sf-fit"><strong>${pct(s)}</strong><small>Passung</small></div></div>
       <div class="sf-price"><span>Inseratspreis</span><b>${cash(listing)}</b><span>All-in beim Kauf <small>${e(q?.status||r.All_in_Status||'offen')}</small></span><b>${cash(all)}</b></div>
       <div class="sf-numbers">${metric('Wohnen',val(r.Wohnflaeche_m2,' m²'))}${metric('Garten',val(r.Garten_m2,' m²'))}${metric('Zimmer',val(r.Zimmer))}${metric('Inserat / m²',n(r.Wohnflaeche_m2)>0&&n(listing)!=null?cash(n(listing)/n(r.Wohnflaeche_m2)):'–')}</div>
       ${travel(r)}
@@ -730,15 +773,15 @@ const scout=(()=>{
   function renderPage(app){
     const show=rows.filter(r=>filter==='Alle'||status(r)===filter).map(r=>{const o=dataObject(r.Objekt_ID);return o?{...r,...fromObject(o)}:r}).sort((a,b)=>rank(b)-rank(a));
     const tabs=(list,cur,action,count)=>list.map(x=>btn(action,x,e(x)+(count?' · '+(x==='Alle'?rows.length:rows.filter(r=>status(r)===x).length):''),x===cur?'sf-current':'')).join('');
-    const last=runs.at(-1),next=control['Nächster Lauf'];
+    const last=runs.at(-1),start=localTime(last?.Zeitpunkt);
     app.innerHTML=`<section class="sf-page"><div class="sf-toolbar"><div><div class="eyebrow">Bis zu 5 neue Vorschläge pro Lauf</div><h1>Suchagent</h1></div><div class="sf-links">${loaded?btn('settings','','⚙ Sucheinstellungen'):''}${mode?btn('refresh','','↻ Aktualisieren'):''}</div></div>
       ${error?`<p class="notice" role="alert">${e(error)}</p>`:''}
       ${!mode?'<p class="notice">Bitte die private Google-Tabelle verbinden.</p>':!loaded?'<p>Suchdaten werden geladen …</p>'+btn('connect','','Mit Google verbinden'):`
       ${searchPanel()}
-      <p class="muted">Letzter Lauf · ${e(last?.Zeitpunkt||'offen')} &nbsp; Nächster Lauf · ${e(next||control.Zeitplan||'offen')}</p>
+      <p class="muted sf-dates"><span>Letzter Start · ${e(Number.isFinite(start)?displayDate(start):last?.Zeitpunkt||'offen')}</span><span>Nächster Lauf · ${e(nextRun())}</span></p>
       <div class="sf-toolbar sf-tabs"><div>${tabs([...stagesSearch,'Alle'],filter,'filter',true)}</div><div>${tabs(['Kacheln','Liste','Karte'],view,'view',false)}</div></div>
       ${view==='Karte'?'<div id="sf-mapview"></div>':show.length?`<div class="sf-grid ${view==='Liste'?'sf-list':''}">${show.map(card).join('')}</div>`:'<p class="notice">Keine Treffer in dieser Auswahl.</p>'}
-      <details class="sf-log"><summary>Suchprotokoll und Quellen</summary>${runs.slice(-5).reverse().map(x=>`<p><b>${e(x.Zeitpunkt)} · ${e(x.Neue_Treffer)} neu</b><br>${e(x.Quellen)}<br>${e(x.Fehler||x.Notiz)}</p>`).join('')}<small>Änderungen werden in der verbundenen privaten Tabelle gespeichert. Die erste Änderung benötigt Google-Schreibzugriff.</small></details>`}</section>`;
+      <details class="sf-log"><summary>Suchprotokoll und Quellen</summary>${runs.slice(-5).reverse().map(x=>`<p><b>${e(x.Zeitpunkt)} · ${e(x.Neue_Treffer)} neu</b><br>${e(x.Quellen)}<br>${e(x.Fehler||x.Notiz)}</p>`).join('')}<small>Änderungen werden in der verbundenen privaten Tabelle gespeichert. Die Google-Schreibfreigabe gilt für diese Sitzung und synchronisiert auch offene Besichtigungschecks.</small></details>`}</section>`;
     if(view==='Karte'&&loaded)mapView(app.querySelector('#sf-mapview'),show);
   }
 
@@ -866,6 +909,6 @@ const scout=(()=>{
     if(p&&r)p.querySelector('.sf-image').outerHTML=`<div class="sf-fallback">${linkOut(r.Inseratslink,'Fotos im Inserat')||'Foto nicht verfügbar'}</div>`;
     else if(el.parentElement)el.parentElement.textContent='Foto nicht verfügbar';
   },true);
-  return {bind,renderPage,badge,fit,cover,galleryForObject,savedHtml,savedCount};
+  return {bind,syncScout,renderPage,badge,fit,cover,galleryForObject,savedHtml,savedCount};
 
 })();

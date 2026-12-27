@@ -48,7 +48,7 @@ function client(){
     render:()=>vm.runInContext('scout.renderPage(app)',c)});
   c.google=c.window.google={accounts:{oauth2:{hasGrantedAllScopes:()=>true,
     initTokenClient:opts=>({requestAccessToken:()=>auth.push(opts)})}}};
-  for(const name of ['model','session','scout'])vm.runInContext(readFileSync(__dirname+'/'+name+'.js','utf8'),c);
+  for(const name of ['model','session','write-access','scout'])vm.runInContext(readFileSync(__dirname+'/'+name+'.js','utf8'),c);
   vm.runInContext("scout.bind({sheet:'private_test_sheet',client:'client'},'read','google')",c);
   return {app,auth,handlers,click:a=>handlers.click({target:{closest:()=>({dataset:{scout:a}})}}),
     grant:()=>auth.shift().callback({access_token:'write',expires_in:3600})};
@@ -69,6 +69,18 @@ function client(){
   console.log('OK: double click, two devices, lost reply, same ChatGPT request');
   db.Suchlauf.push(['test','today','','','','Läuft']);a.handlers.visibilitychange();await tick();
   assert.match(a.app.innerHTML,/Suche läuft/);assert.doesNotMatch(a.app.innerHTML,/chatgpt.com/);
+  db.Suchlauf.at(-1)[1]='2020-12-27 07:21';
+  db.Suchlauf.at(-1)[5]='Läuft · '+new Date().toISOString()+' · Prüfe <b>Quellen</b>';
+  a.handlers.visibilitychange();await tick();
+  assert.match(a.app.innerHTML,/Prüfe &lt;b&gt;Quellen/);assert.doesNotMatch(a.app.innerHTML,/fortsetzen/);
+  db.Suchlauf.at(-1)[5]='Läuft';
+  a.handlers.visibilitychange();await tick();
+  assert.match(a.app.innerHTML,/30 Minuten/);assert.match(a.app.innerHTML,/In ChatGPT fortsetzen/);
+  assert.match(decodeURIComponent(a.app.innerHTML),/derselben Lauf-ID/);
+  a.click('more');await tick();assert.equal(won,1);
+  db.Suchlauf.at(-1)[5]='Unterbrochen · Prüfen';
+  a.handlers.visibilitychange();await tick();assert.match(a.app.innerHTML,/Suche unterbrochen/);
+  console.log('OK: timestamp, escaped progress, stale legacy run, interrupted run, no duplicate');
   const completed=next[1].replace('OFFEN','ERLEDIGT');
   next[1]=completed+' 0';db.Suchlauf.at(-1)[5]='Fertig';db.Suchlauf.at(-1)[3]=0;
   faults.push(503);a.handlers.online();await tick();
@@ -97,7 +109,7 @@ async function checkLogin(){
   const c={location:{hash:''},localStorage:{getItem:k=>k.includes('config')?'{"sheet":"test_login_123456789012345"}':null},
     document:{getElementById,addEventListener(){},body:{dataset:{}}},google,liveMode:false,
     window:{google,addEventListener(){}},URLSearchParams,art:()=>'',setInterval(){},setTimeout(){},clearTimeout(){}};
-  vm.runInNewContext(readFileSync(__dirname+'/sheets.js','utf8'),c);
+  vm.runInNewContext(readFileSync(__dirname+'/write-access.js','utf8')+readFileSync(__dirname+'/sheets.js','utf8'),c);
   const connect=nodes['welcome-connect'].onclick;
   await Promise.all([connect(),connect()]);
   assert.equal(auth.length,1);
