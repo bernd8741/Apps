@@ -51,7 +51,7 @@ async function boot(i){
     window.google={accounts:{oauth2:{hasGrantedAllScopes:()=>true,initTokenClient:opts=>({requestAccessToken:()=>window.approve=()=>{window.approve=null;opts.callback({access_token:'synthetic',expires_in:3600})}})}}};
   <\/script>
   <script src="../model.js?v=35"><\/script><script src="../session.js?v=35"><\/script>
-  <script src="../write-access.js?v=35"><\/script><script src="../scout.js?v=36"><\/script>
+  <script src="../write-access.js?v=35"><\/script><script src="../scout.js?v=36.1"><\/script>
   <script>const cfg={sheet:'test_sheet',client:'client'};sheetWrite.bind(cfg,()=>{});scout.bind(cfg,'read','google');<\/script>`;
   await ready;
   const $=s=>f.contentDocument.querySelector(s),field='[data-topic="Weitblick"]',click=k=>$('[data-scout="'+k+'"]').click();

@@ -183,4 +183,12 @@ async function feedbackTest(){
   assert.equal(a.score('Garten'),7);assert.equal(JSON.stringify(db.Suchtreffer),rows);assert.equal(JSON.stringify(db.Objekte),objects);
   assert(db.Suchfeedback.slice(start).every(x=>x[3]==='Gemeinsam'&&x[4]==='Offen'&&x[0].startsWith('AUTO-')));
   console.log('OK: lost reply, retry without duplication, clear note, reset slider and untouched status');
+  a.note('Nach Neustart');a.close();faults.push(401);
+  a=phone(localA);await tick();
+  assert.match(a.app.innerHTML,/erneut verbinden/);assert(localA.size);
+  a.click('voteAuth');a.grant();await tick();await tick();
+  assert.equal(localA.size,0);
+  b=phone(localB);await tick();b.open();assert.equal(b.text(),'Nach Neustart');
+  assert.equal(JSON.stringify(db.Suchtreffer),rows);
+  console.log('OK: restored queue with expired read and write sessions');
 }

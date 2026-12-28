@@ -76,7 +76,7 @@ const scout=(()=>{
     if(t[1])feedback=recordsAt(t[1]).filter(r=>r.Feedback_ID);
     profileRaw=t[2];profile=matrix(t[2]).filter(p=>p.Kriterium);
     jobs=matrix(t[4]).filter(j=>j.Auftrag_ID);runs=matrix(t[5]).filter(x=>x.Lauf_ID);
-    control=Object.fromEntries(t[6].slice(1));loaded=true;votes.loaded();
+    control=Object.fromEntries(t[6].slice(1));loaded=true;votes.afterLoad();
   }
   let loading=null,lastTables=null,shownStale=false;
   function load(force=true,passive=false){
@@ -108,7 +108,7 @@ const scout=(()=>{
       lastTables=res.tables;
       mergeTables(res.tables);error='';
     }catch(err){if(run!==seq)return;error='Suchdaten konnten nicht geladen werden. '+(err instanceof TypeError||err.name==='AbortError'?'Verbindung unterbrochen. Bitte aktualisieren.':err.message)}
-    paint();
+    votes.show();paint();
   }
   function syncScout(){
     if(!mode||!config||(page!=='Suchagent'&&!isMap())||document.hidden||busy||pendingAuth||loading||document.querySelector('dialog[open]'))return;
@@ -236,6 +236,7 @@ const scout=(()=>{
       const pending=(global=false)=>{
         const local=s.volatile?'Nur im Arbeitsspeicher. Bitte geöffnet lassen.':'Auf diesem Gerät vorgemerkt.';
         if(s.flight&&active())return 'Wird für beide gespeichert …';
+        if(!loaded&&active()&&error)return local+' '+btn('voteRetry','','Erneut laden');
         if(!active())return local+' '+(s.problem?e(s.problem)+' ':'Schreibfreigabe fehlt. ')+btn('voteAuth','','Google freigeben');
         if(s.problem)return local+' '+e(s.problem)+' '+btn('voteRetry','','Erneut versuchen');
         return global?'Abgleich ausstehend …':'Wird gespeichert …';
@@ -326,6 +327,10 @@ const scout=(()=>{
       }
       if(ctx===s){
         feedback=log;lastTables=null;s.problem='';
+        document.querySelectorAll?.('[data-saved-notes]').forEach(node=>{
+          const row=rows.find(r=>r.Treffer_ID===node.dataset.savedNotes);
+          if(row)node.innerHTML=savedNotes(row);
+        });
         const form=document.getElementById('scout-feedback-form');
         if(form)refreshForm(form);
       }
@@ -335,6 +340,7 @@ const scout=(()=>{
       if(!s)return Promise.resolve();
       if(s.flight)return s.flight;
       if(!valid(s)||!s.queue.size){show();return Promise.resolve()}
+      if(!loaded)return load(false)||Promise.resolve();
       clearTimeout(s.timer);s.problem='';
       s.flight=send(s).catch(err=>{
         if(ctx===s)s.problem=active()?(err.message.includes('Spalten')?err.message:'Google hat noch nicht bestätigt.'):'Schreibfreigabe abgelaufen.';
@@ -372,20 +378,24 @@ const scout=(()=>{
         feedback=decode(table);lastTables=null;confirm(s,feedback);refreshForm(form);show();
       }catch{if(ctx===s)show()}finally{s.reading=false}
     }
-    function loaded(){
+    function afterLoad(){
       if(!ctx)return;
       confirm(ctx,feedback);
       if(active())schedule(0);
     }
     function access(){
       if(!ctx)return;
-      show();if(active())schedule(0);
+      show();
+      if(!active()||!ctx.queue.size)return;
+      // A cold start can restore drafts even when the previous read session has expired.
+      if(!loaded){load(false);return}
+      schedule(0);
     }
     window.addEventListener('online',access);
     window.addEventListener('pagehide',flush);
     document.addEventListener('visibilitychange',()=>document.hidden?flush():refresh());
     setInterval(refresh,20000);
-    return {reduce,display,current,edit,bind,forget,flush,loaded,access,refresh,show,
+    return {reduce,display,current,edit,bind,forget,flush,afterLoad,access,refresh,show,
       pending:key=>!!ctx?.queue.has(key)};
   })();
 
@@ -1060,7 +1070,7 @@ const scout=(()=>{
       <div class="sf-numbers">${metric('Zimmer',val(r.Zimmer))}${metric('Wohnfläche',val(r.Wohnflaeche_m2,' m²'))}${metric('Garten',val(r.Garten_m2,' m²'))}</div>
       ${travel(r)}
       ${highlights(r,facts)}
-      ${saved?'<details><summary>Unsere Notizen</summary>'+saved+'</details>':''}
+      ${st==='Vorgemerkt'?'<details><summary>Unsere Notizen</summary><div data-saved-notes="'+e(key)+'">'+(saved||'Noch keine Notiz.')+'</div></details>':''}
       <details><summary>${s.coverage} % belegt · So entsteht die Passung</summary>
       <p>${person}</p>${factors(o?fromObject(o):r).map(([k,l,w,x,prio])=>`<div class="sf-factor"><span>${e(l)} · ${e(prio)}</span><b>${x==null?'Offen':Math.round(x*100)+' %'}</b></div>`).join('')}
       <p>Unbekannte Werte bleiben offen. ${s.count} ähnliche Bewertungen · ${s.delta.toFixed(1)} Prozentpunkte. Maximal ±15 Punkte.</p>
