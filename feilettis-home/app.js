@@ -1,17 +1,20 @@
 let liveMode=false;
 
-const cats=['Preis & Wirtschaftlichkeit','Lage & Mobilität','Bausubstanz & Energie','Grundriss & Wohnkomfort','Garten & Außenbereich','Umgebung & Lebensqualität'];
-const weights=[25,25,20,15,10,5];
+const cats=['Preis & Wirtschaftlichkeit','Lage & Mobilität','Bausubstanz & Energie','Grundriss & Wohnkomfort','Garten & Außenbereich','Umgebung & Lebensqualität','Weitblick'];
+const weights=[25,25,20,15,10,5,0];
 const seed=[
 {id:'R001',name:'Wohnung am Stadtpark',type:'Eigentumswohnung',status:'Referenz',price:210000,rooms:3,area:72,garden:40,terrace:18,notes:'Erfundene Referenz für den Vergleich.',risks:[],source:'Demodaten',scores:{},checks:{},fees:15000,renovation:0},
 {id:'H001',name:'Haus am Waldrand',type:'Doppelhaushälfte',status:'Offen',price:480000,rooms:4,area:112,garden:260,notes:'Beispiel für einen Kaufkandidaten.',risks:['Gartenruhe prüfen','Nutzungsrechte klären'],source:'Demodaten',scores:{},checks:{},fees:null,renovation:null}
 ];
 const clone=x=>JSON.parse(JSON.stringify(x));let data=clone(seed),prefs={'Person A':[...weights],'Person B':[...weights]},selected=new Set(['R001','H001']),page='Übersicht',id=null,tab='Überblick',filter='',phase='Alle',person='Person A';
 let names=['Person A','Person B'];
+function completePrefs(raw){
+  return Object.fromEntries(['Person A','Person B'].map(p=>[p,weights.map((w,i)=>raw?.[p]?.[i]??w)]));
+}
 function localData(){
   let local;
   try{local=JSON.parse(localStorage.getItem('fh-demo-v1'))}catch{}
-  return {result:local?.data||clone(seed),newPrefs:local?.prefs||{'Person A':[...weights],'Person B':[...weights]},names:['Person A','Person B']};
+  return {result:local?.data||clone(seed),newPrefs:completePrefs(local?.prefs),names:['Person A','Person B']};
 }
 data=localData().result.map(stages.apply);prefs=localData().newPrefs;selected=compareView.initial(data);
 let draftChanges=false;
@@ -401,7 +404,7 @@ function detail(app){
   if(tab==='Kosten'&&!liveMode)b.innerHTML=`${acquisitionPanel(o)}<h3>Eigene Werte im Beispiel</h3><div class="fields">${[['fees','Erwerbsnebenkosten']].map(([k,l])=>`<label class="field">${l} (€)<input type="number" min="0" value="${esc(o[k])}" onchange="setNum('${k}',this.value);render()"></label>`).join('')}</div><p class="muted">Nur bestätigte Nullkosten mit 0 angeben. Ohne eigene Nebenkosten gilt die Schätzung.</p>`;
 if(tab==='Risiken'&&!liveMode)b.innerHTML=`<h2>Offene Risiken</h2>${(o.risks||[]).map(r=>`<div class="risk">${esc(r)}</div>`).join('')||'<p class="muted">Keine erfasst. Prüfung offen.</p>'}<form onsubmit="addRisk(event)"><input name="risk" required placeholder="Risiko oder Prüffrage"><button>Hinzufügen</button></form>`;
 if(tab==='Kontakt & Termine')b.innerHTML=dossier.contact(o);
-if(tab==='Bewertungen')b.innerHTML=`<h2>Persönliche Bewertung</h2>${ratings.panel(true)}${profileTabs()}${valuation.suggestion(o)}<div class="scoreSummary" id="scoreSummary">${scoreLabel()}</div>${cats.map((c,i)=>{let v=o.scores?.[person]?.[i];return `<div class="scoreline"><span>${c}</span><input aria-label="${esc(c)}" type="range" min="1" max="10" value="${esc(v??5)}" onclick="setScore(${i},this.value);this.nextElementSibling.textContent=this.value" oninput="setScore(${i},this.value);this.nextElementSibling.textContent=this.value"><span>${esc(v??'–')}</span><button aria-label="${esc(c)} zurücksetzen" onclick="clearScore(${i})">×</button></div>`}).join('')}<p class="muted">Tippen oder schieben zum Bewerten. Mit × entfernst du eine Wertung.</p><button class="rating-link" onclick="openRating()">Gewichtung für alle Immobilien →</button>`;
+if(tab==='Bewertungen')b.innerHTML=`<h2>Persönliche Bewertung</h2>${ratings.panel(true)}${profileTabs()}${valuation.suggestion(o)}<div class="scoreSummary" id="scoreSummary">${scoreLabel()}</div>${cats.map((c,i)=>{let v=o.scores?.[person]?.[i];return `<div class="scoreline"><span>${c}</span><input aria-label="${esc(c)}" type="range" min="1" max="10" value="${esc(v??5)}" onclick="setScore(${i},this.value);this.nextElementSibling.textContent=this.value" oninput="setScore(${i},this.value);this.nextElementSibling.textContent=this.value"><span>${esc(v??'–')}</span><button aria-label="${esc(c)} zurücksetzen" onclick="clearScore(${i})">×</button></div>`}).join('')}<p class="muted">Tippen oder schieben zum Bewerten. Mit × entfernst du eine Wertung. ${prefs[person][6]?'':'Weitblick zählt für die Gesamtnote, sobald du ein Gewicht dafür wählst.'}</p><button class="rating-link" onclick="openRating()">Gewichtung für alle Immobilien →</button>`;
 if(tab==='Bewertungen')ratings.paint();
 }
 function obj(){return data.find(o=>o.id===id)}
@@ -469,7 +472,7 @@ function addRisk(e){e.preventDefault();obj().risks??=[];obj().risks.push(new For
 function formatScore(o,p){let s=score(o,p);return s?s.value.toFixed(1).replace('.',',')+' / 10 · '+Math.round(s.coverage*100)+' % gewichtet erfasst':'Noch offen'}
 function edit(k){if(liveMode)return;let o=data.find(x=>x.id===k)||{},d=document.getElementById('editor');d.innerHTML=`<div class="row"><h2>${k?'Objekt bearbeiten':'Neue Immobilie'}</h2><button onclick="document.getElementById('editor').close()">×</button></div><form id="editform"><div class="fields">${[['name','Name'],['type','Objektart'],['price','Kaufpreis (€)'],['knapp','KNAPP Auto (min)'],['jako','Jakominiplatz Öffis (min)'],['source','Quelle']].map(([n,l])=>`<label class="field">${l}<input name="${n}" ${['price','knapp','jako'].includes(n)?'type="number" min="0" step="any"':''} ${n==='name'?'required':''} value="${esc(o[n])}"></label>`).join('')}<label class="field">Status<select name="status">${(o.status==='Referenz'?['Referenz']:stages.choices).map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></label></div><label class="field">Notizen<textarea name="notes">${esc(o.notes)}</textarea></label><p><button class="primary">Speichern</button></p></form>`;d.showModal();document.getElementById('editform').onsubmit=e=>{e.preventDefault();let v=Object.fromEntries(new FormData(e.target));for(let n of ['price','knapp','jako'])v[n]=v[n]===''?null:Number(v[n]);if(k)Object.assign(o,v);else{let max=Math.max(0,...data.map(x=>/^H\d+$/.test(x.id)?Number(x.id.slice(1)):0));data.push({...v,id:'H'+String(max+1).padStart(3,'0'),scores:{},risks:[],checks:{}})}save();d.close();render()}}
 function exportData(){if(liveMode)return;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({data,prefs},null,2)],{type:'application/json'}));a.download='feilettis-home-daten.json';a.click();URL.revokeObjectURL(a.href)}
-async function importData(f){if(!f)return;try{let s=JSON.parse(await f.text());if(!Array.isArray(s.data)||!s.data.every(o=>/^([RH]\d+)$/.test(o.id)&&typeof o.name==='string')||new Set(s.data.map(o=>o.id)).size!==s.data.length)throw Error();if(liveMode)return;if(confirm('Lokalen Bestand durch Import ersetzen?')){data=s.data.map(({photos,...o})=>stages.apply(o));favorites.clear();if(s.prefs?.['Person A']?.length===6&&s.prefs?.['Person B']?.length===6)prefs=s.prefs;compareView.reset();selected=compareView.initial(data);save();render()}}catch(e){alert('Ungültige Datendatei.')}}
+async function importData(f){if(!f)return;try{let s=JSON.parse(await f.text());if(!Array.isArray(s.data)||!s.data.every(o=>/^([RH]\d+)$/.test(o.id)&&typeof o.name==='string')||new Set(s.data.map(o=>o.id)).size!==s.data.length)throw Error();if(liveMode)return;if(confirm('Lokalen Bestand durch Import ersetzen?')){data=s.data.map(({photos,...o})=>stages.apply(o));favorites.clear();if(['Person A','Person B'].every(p=>[6,cats.length].includes(s.prefs?.[p]?.length)))prefs=completePrefs(s.prefs);compareView.reset();selected=compareView.initial(data);save();render()}}catch(e){alert('Ungültige Datendatei.')}}
 route(true);
 render();
 

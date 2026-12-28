@@ -174,3 +174,11 @@ Der Browser-Test in `tests/map.html` verwendet ausschließlich erfundene Beispie
 - „Suchdetails“ kann in U „Grundriss_Links_JSON“ enthalten. Pro Treffer ein JSON-Array direkter HTTPS-Links auf echte Grundrisse hinterlegen. Bei übernommenen Objekten haben die Pläne aus „Grundrisse“ Vorrang.
 - „Angaben“ unterstützt „Standortstatus“, „Breite“ und „Länge“. Bei vorhandenem Standortstatus öffnet nur „Exakt bestätigt“ mit Hausnummer den Maps-Link. Die Genauigkeit des Pins ist unabhängig davon.
 - Die persönlichen Profile bleiben getrennt. Bei Konflikten in Kosten und Checklisten zwischen Tabellenwert und eigenem Entwurf wählen. Zugriffstoken werden nie in Entwürfen abgelegt.
+
+## Änderungen ab Version 36
+
+- Regler und Notizen im Suchagent werden pro Treffer gemeinsam gespeichert. Beim Schließen mit × wird der Abgleich sofort angestoßen. Bis zur Bestätigung bleiben Entwürfe auf diesem Gerät. Nur die ausdrückliche Auswahl von Übernehmen, Vormerken oder Aussortieren ändert den Status.
+- Im Blatt „Suchfeedback“ steht in H1 „Felder_JSON“. Ältere Zeilen ohne Feldliste sind vollständige Bewertungen. Neue AUTO-Zeilen enthalten den Stand zum Schreibzeitpunkt und in H die geänderten Felder. Zum Zusammenführen in Anfügereihenfolge nur diese Felder anwenden, doppelte Feedback_ID ignorieren und das Urteil bei AUTO-Zeilen beibehalten. Bei konkurrierenden Änderungen desselben Felds zählt der zuletzt angehängte Wert. Die vorherigen Einträge bleiben erhalten.
+- „Weitblick“ ist im Suchagent gemeinsam. Bei den Objekten erhält jede Person einen eigenen Regler und in „Bewertungseinstellungen“ eine eigene Zeile mit Gewichtsvorschlag 0.
+- Die Kurzansicht zeigt Fotos, Preise, Zimmer, Flächen und drei Wege. Bei unbekannter Dauer den Routenlink aufklappen. Der Startpunkt kann ein Näherungswert sein.
+- Der Browser-Test unter tests/feedback.html simuliert zwei Ansichten, Google-Schreibfreigabe und Tabellenantworten. Auf beiden echten Geräten anschließend denselben Treffer bewerten, sofort mit × schließen, nach der Speicherbestätigung neu laden und in beide Richtungen prüfen. Bei abgelaufener Freigabe den lokalen Entwurf und nach erneuter Freigabe die Bestätigung prüfen.

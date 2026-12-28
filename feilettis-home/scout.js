@@ -1,8 +1,8 @@
 // Private search results and feedback are read from the selected Google spreadsheet.
 const scout=(()=>{
 
-  const reasons=['Preis','Lage','Grundriss','Garten','Privatsphäre','Lärm','Arbeitsweg','Bausubstanz','Sanierung','Architektur','Spazierwege','Bauchgefühl','Sonstiges'];
-  const reasonKeys={'Preis':['budget'],'Lage':['place'],'Grundriss':['area','rooms'],'Garten':['garden'],'Privatsphäre':['privacy'],'Lärm':['quiet'],'Architektur':['style','build'],'Spazierwege':['walk'],'Arbeitsweg':['car','transit'],'Bausubstanz':['renovation','type'],'Sanierung':['renovation'],'Sonstiges':[]};
+  const reasons=['Preis','Lage','Grundriss','Garten','Privatsphäre','Lärm','Arbeitsweg','Bausubstanz','Sanierung','Architektur','Spazierwege','Weitblick','Bauchgefühl','Sonstiges'];
+  const reasonKeys={'Preis':['budget'],'Lage':['place'],'Grundriss':['area','rooms'],'Garten':['garden'],'Privatsphäre':['privacy'],'Lärm':['quiet'],'Architektur':['style','build'],'Spazierwege':['walk'],'Arbeitsweg':['car','transit'],'Bausubstanz':['renovation','type'],'Sanierung':['renovation'],'Weitblick':['weitblick','view'],'Sonstiges':[]};
 
   let config=null,readToken='',writeToken='',mode=false,rows=[],feedback=[],profile=[],error='',busy=false,seq=0,filter='Zu prüfen',author=0,editing='';
   const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -54,6 +54,7 @@ const scout=(()=>{
     if(changed){resetWrite();loading=null;lastTables=null;writeToken='';rows=[];feedback=[];profile=[];control={};jobs=[];runs=[];error='';filter='Zu prüfen';loaded=false;view=previousView='Immobilien';mapState=null;listY=0;++seq;document.querySelector('#scout-dialog')?.close()}
     config=c?{...c}:null;readToken=token||'';mode=m==='google'||m==='snapshot';session=stored;gis=init;
     if(changed){
+      votes.bind(config?.sheet);writeToken=sheetWrite.current(config)?.access_token||'';
       queuedAction=null;profileQueue=[];storageWarning=false;
       if(config)try{profileQueue=JSON.parse(localStorage.getItem(draftKey(config.sheet))||'[]');if(!Array.isArray(profileQueue))profileQueue=[]}catch{storageWarning=true}
       profileNotice();
@@ -72,10 +73,10 @@ const scout=(()=>{
     }
     let next=Math.max(0,...taken);
     for(const r of rows)if(!r.mapNo)r.mapNo=++next;
-    feedback=recordsAt(t[1]).filter(r=>r.Feedback_ID);
+    if(t[1])feedback=recordsAt(t[1]).filter(r=>r.Feedback_ID);
     profileRaw=t[2];profile=matrix(t[2]).filter(p=>p.Kriterium);
     jobs=matrix(t[4]).filter(j=>j.Auftrag_ID);runs=matrix(t[5]).filter(x=>x.Lauf_ID);
-    control=Object.fromEntries(t[6].slice(1));loaded=true;
+    control=Object.fromEntries(t[6].slice(1));loaded=true;votes.loaded();
   }
   let loading=null,lastTables=null,shownStale=false;
   function load(force=true,passive=false){
@@ -88,7 +89,7 @@ const scout=(()=>{
   }
   async function fetchResults(passive){
     if(!config||!mode)return;
-    const run=++seq;
+    const run=++seq,priorFeedback=feedback;
     try{
       const used=active()?writeToken:readToken;
       let res=active()||readToken?await homeSheets.scoutData(config.sheet,active()?writeToken:readToken):await homeSheets.request(session,'scout');
@@ -103,6 +104,7 @@ const scout=(()=>{
       if(res.tables?.length!==7||res.tables.some(t=>!Array.isArray(t)||!t.length))throw Error('Google-Antwort unvollständig. Bitte aktualisieren.');
       if(passive&&(busy||pendingAuth||document.querySelector('dialog[open]')))return;
       if(passive&&!error&&lastTables&&JSON.stringify(res.tables)===JSON.stringify(lastTables)&&shownStale===requestInfo().stale)return;
+      if(priorFeedback!==feedback)res.tables[1]=null;
       lastTables=res.tables;
       mergeTables(res.tables);error='';
     }catch(err){if(run!==seq)return;error='Suchdaten konnten nicht geladen werden. '+(err instanceof TypeError||err.name==='AbortError'?'Verbindung unterbrochen. Bitte aktualisieren.':err.message)}
@@ -166,10 +168,230 @@ const scout=(()=>{
       type:r.Objektart,place:r.Ort,privacy:r.Garten_Privatsphaere,renovation:r.Sanierung};
     return Object.fromEntries(Object.entries(raw).filter(([,v])=>v&&String(v).toLowerCase()!=='unklar').map(([k,v])=>[k,String(v).trim().toLowerCase()]));
   }
-  function latest(){
-    const m=new Map();
-    for(const f of feedback){const k=f.Treffer_ID+'|'+f.Person;if(!m.has(k)||String(f.Zeitpunkt)>String(m.get(k).Zeitpunkt))m.set(k,f)}
-    return [...m.values()].filter(x=>x.Person==='Gemeinsam'||!m.has(x.Treffer_ID+'|Gemeinsam'));
+  // A feedback edit can append to Suchfeedback only. Decisions have a separate path.
+  const votes=(()=>{
+    const columns=['Feedback_ID','Treffer_ID','Zeitpunkt','Person','Urteil','Gruende_JSON','Notiz','Felder_JSON'];
+    const storage=sheet=>'fh-scout-votes-v1:'+sheet;
+    const topic=x=>/^(.+?) (10|[1-9])\/10$/.exec(x)?.[1];
+    const validField=k=>k==='Notiz'||reasons.includes(k);
+    let ctx=null;
+    function scores(record){
+      return new Map(arr(record?.Gruende_JSON).map(x=>[topic(x),x]).filter(x=>x[0]));
+    }
+    function apply(base,changes){
+      const parts=arr(base?.Gruende_JSON).filter(x=>!Object.hasOwn(changes,topic(x)));
+      for(const [k,v] of Object.entries(changes)){
+        if(k!=='Notiz'&&validField(k)&&Number.isInteger(v)&&v>=1&&v<=10)parts.push(k+' '+v+'/10');
+      }
+      return {Gruende_JSON:JSON.stringify(parts),Notiz:changes.Notiz??base?.Notiz??''};
+    }
+    // Replay patches by append order, independent of the clocks of the two devices.
+    let cachedLog,cachedRecords;
+    function reduce(log){
+      if(log===cachedLog)return cachedRecords;
+      const out=new Map(),seen=new Set(),legacy=new Map();
+      for(const f of log){
+        if(!f.Feedback_ID||seen.has(f.Feedback_ID)||!f.Treffer_ID)continue;
+        seen.add(f.Feedback_ID);
+        const key=f.Treffer_ID+'|'+f.Person,base=out.get(key)||legacy.get(f.Treffer_ID);
+        if(f.Person!=='Gemeinsam'||!f.Felder_JSON){
+          if(f.Person!=='Gemeinsam')legacy.set(f.Treffer_ID,f);
+          out.set(key,f);continue;
+        }
+        const values=scores(f),changes={};
+        for(const k of arr(f.Felder_JSON)){
+          if(validField(k))changes[k]=k==='Notiz'?f.Notiz:(values.has(k)?Number(values.get(k).match(/(\d+)\/10$/)[1]):null);
+        }
+        out.set(key,{...f,...apply(base,changes),Urteil:f.Feedback_ID.startsWith('AUTO-')?base?.Urteil||'Offen':f.Urteil});
+      }
+      cachedLog=log;
+      return cachedRecords=[...out.values()].filter(x=>x.Person==='Gemeinsam'||!out.has(x.Treffer_ID+'|Gemeinsam'));
+    }
+    function current(key,log=feedback){
+      return reduce(log).filter(x=>x.Treffer_ID===key).at(-1);
+    }
+    function display(key){
+      const record=current(key),changes=ctx?.queue.get(key)?.changes;
+      return changes?{...record,...apply(record,changes)}:record;
+    }
+    function remember(s){
+      try{
+        if(s.queue.size){
+          const raw=JSON.stringify([...s.queue]);
+          localStorage.setItem(storage(s.sheet),raw);
+          s.stored=raw;
+        }else if(s.stored&&s.stored===localStorage.getItem(storage(s.sheet))){
+          localStorage.removeItem(storage(s.sheet));s.stored=null;
+        }
+        s.volatile=false;
+      }catch{s.volatile=true}
+    }
+    function forget(sheet){
+      try{localStorage.removeItem(storage(sheet));return true}catch{return false}
+    }
+    function show(){
+      const s=ctx,form=document.getElementById('scout-feedback-form'),key=form?.dataset.key;
+      const global=document.getElementById('vote-notice');
+      const count=s?.queue.size||0;
+      const pending=(global=false)=>{
+        const local=s.volatile?'Nur im Arbeitsspeicher. Bitte geöffnet lassen.':'Auf diesem Gerät vorgemerkt.';
+        if(s.flight&&active())return 'Wird für beide gespeichert …';
+        if(!active())return local+' '+(s.problem?e(s.problem)+' ':'Schreibfreigabe fehlt. ')+btn('voteAuth','','Google freigeben');
+        if(s.problem)return local+' '+e(s.problem)+' '+btn('voteRetry','','Erneut versuchen');
+        return global?'Abgleich ausstehend …':'Wird gespeichert …';
+      };
+      if(global){
+        global.hidden=!count;
+        global.innerHTML=count?'Suchagent · '+count+' offen · '+pending(true):'';
+      }
+      const label=form?.querySelector('[data-vote-state]');
+      if(label)label.innerHTML=s?.queue.has(key)?pending():current(key)?'✓ Für beide gespeichert':'Gemeinsam · automatische Speicherung';
+      document.querySelectorAll?.('[data-vote-for]').forEach(node=>{
+        const k=node.dataset.voteFor;
+        node.textContent=s?.queue.has(k)?'Abgleich offen':current(k)?'✓ Für beide gespeichert':'';
+      });
+    }
+    function bind(sheet){
+      if(ctx?.sheet===sheet)return;
+      clearTimeout(ctx?.timer);
+      ctx=sheet?{sheet,queue:new Map(),problem:'',asked:false}:null;
+      if(ctx)try{
+        ctx.stored=localStorage.getItem(storage(sheet));
+        const pending=JSON.parse(ctx.stored||'[]');
+        for(const [key,item] of pending)if(typeof key==='string'&&/^AUTO-/.test(item.id)&&item.changes&&
+          Object.keys(item.changes).every(validField))ctx.queue.set(key,item);
+      }catch{ctx.volatile=true}
+      show();
+    }
+    function schedule(delay=600){
+      const s=ctx;
+      if(!s)return;
+      clearTimeout(s.timer);
+      if(loaded&&!s.flight&&s.queue.size&&active())s.timer=setTimeout(()=>{if(s===ctx)flush()},delay);
+    }
+    function edit(key,field,value){
+      const s=ctx;
+      if(!s||!validField(field)||!rows.some(r=>r.Treffer_ID===key))return;
+      const prev=s.queue.get(key);
+      if(prev&&prev.changes[field]===value)return;
+      const changes={...prev?.changes,[field]:value};
+      s.queue.set(key,{id:'AUTO-'+id(),changes});s.problem='';
+      remember(s);show();schedule();
+      if(!active()&&!s.asked&&navigator.onLine!==false){
+        s.asked=true;sheetWrite.renew();
+      }
+    }
+    function valid(s){return ctx===s&&config?.sheet===s.sheet&&active()}
+    function decode(table){
+      if(!columns.every((h,i)=>table[0]?.[i]===h))throw Error('Spalten in Suchfeedback prüfen.');
+      return recordsAt(table).filter(f=>f.Feedback_ID);
+    }
+    function confirm(s,log){
+      if(!s||s!==ctx)return;
+      const ids=new Map(log.map(f=>[f.Feedback_ID,f]));
+      for(const [key,item] of s.queue){
+        const row=ids.get(item.id);
+        if(!row||row.Treffer_ID!==key||row.Person!=='Gemeinsam')continue;
+        const values=scores(row);
+        if(Object.entries(item.changes).every(([k,v])=>k==='Notiz'?String(row.Notiz)===String(v):
+          v==null?!values.has(k):values.get(k)===k+' '+v+'/10'))s.queue.delete(key);
+      }
+      remember(s);show();
+    }
+    async function send(s){
+      if(!valid(s)||!loaded)return;
+      const [table]=await read(['Suchfeedback'],writeToken);
+      if(!valid(s))return;
+      let log=decode(table);
+      confirm(s,log);
+      if(s.queue.size){
+        const ids=await state();
+        if(!valid(s))return;
+        if(!Number.isInteger(ids.Suchfeedback))throw Error('Suchfeedback fehlt.');
+        const requests=[];
+        for(const [key,item] of s.queue){
+          if(!rows.some(r=>r.Treffer_ID===key))continue;
+          if(log.some(r=>r.Feedback_ID===item.id))throw Error('Eintrag prüfen.');
+          const base=current(key,log);
+          const rec={Feedback_ID:item.id,Treffer_ID:key,Zeitpunkt:new Date().toISOString(),Person:'Gemeinsam',
+            Urteil:base?.Urteil||'Offen',...apply(base,item.changes),Felder_JSON:JSON.stringify(Object.keys(item.changes))};
+          requests.push(append(ids.Suchfeedback,columns,rec));
+        }
+        if(!requests.length)throw Error('Treffer fehlt. Bitte aktualisieren.');
+        await write(requests);
+        if(!valid(s))return;
+        const [check]=await read(['Suchfeedback'],writeToken);
+        if(!valid(s))return;
+        log=decode(check);confirm(s,log);
+      }
+      if(ctx===s){
+        feedback=log;lastTables=null;s.problem='';
+        const form=document.getElementById('scout-feedback-form');
+        if(form)refreshForm(form);
+      }
+    }
+    function flush(){
+      const s=ctx;
+      if(!s)return Promise.resolve();
+      if(s.flight)return s.flight;
+      if(!valid(s)||!s.queue.size){show();return Promise.resolve()}
+      clearTimeout(s.timer);s.problem='';
+      s.flight=send(s).catch(err=>{
+        if(ctx===s)s.problem=active()?(err.message.includes('Spalten')?err.message:'Google hat noch nicht bestätigt.'):'Schreibfreigabe abgelaufen.';
+      }).finally(()=>{
+        s.flight=null;
+        if(ctx!==s)return;
+        show();schedule(s.problem?15000:250);
+      });
+      show();return s.flight;
+    }
+    function refreshForm(form){
+      const key=form.dataset.key,record=display(key),vals=scores(record);
+      for(const input of form.querySelectorAll('[data-topic]')){
+        const k=input.dataset.topic;
+        if(ctx?.queue.get(key)?.changes&&Object.hasOwn(ctx.queue.get(key).changes,k))continue;
+        const row=input.parentElement.parentElement,val=vals.get(k);
+        input.value=val?val.match(/(\d+)\/10$/)[1]:5;
+        input.style.opacity=val?'1':'.45';
+        row.querySelector('output').value=val?input.value+'/10':'offen';
+        row.querySelector('[data-clear]').hidden=!val;
+        row.querySelector('[name=reason]').value=val||'';
+      }
+      const note=form.querySelector('textarea');
+      if(note&&note!==document.activeElement&&!Object.hasOwn(ctx?.queue.get(key)?.changes||{},'Notiz'))note.value=record?.Notiz||'';
+
+    }
+    async function refresh(){
+      const s=ctx,form=document.getElementById('scout-feedback-form');
+      if(!s||!form||!form.closest('dialog')?.open||s.flight||s.reading||busy||document.hidden)return;
+      const epoch=feedback;
+      s.reading=true;
+      try{
+        const [table]=active()||readToken?await read(['Suchfeedback'],active()?writeToken:readToken):[(await homeSheets.request(session,'scout')).tables[1]];
+        if(ctx!==s||s.flight||epoch!==feedback||form!==document.getElementById('scout-feedback-form'))return;
+        feedback=decode(table);lastTables=null;confirm(s,feedback);refreshForm(form);show();
+      }catch{if(ctx===s)show()}finally{s.reading=false}
+    }
+    function loaded(){
+      if(!ctx)return;
+      confirm(ctx,feedback);
+      if(active())schedule(0);
+    }
+    function access(){
+      if(!ctx)return;
+      show();if(active())schedule(0);
+    }
+    window.addEventListener('online',access);
+    window.addEventListener('pagehide',flush);
+    document.addEventListener('visibilitychange',()=>document.hidden?flush():refresh());
+    setInterval(refresh,20000);
+    return {reduce,display,current,edit,bind,forget,flush,loaded,access,refresh,show,
+      pending:key=>!!ctx?.queue.has(key)};
+  })();
+
+  function latest(){return votes.reduce(feedback)}
+  function lastDecision(key,log=feedback){
+    return log.findLast(f=>f.Treffer_ID===key&&!String(f.Feedback_ID).startsWith('AUTO-'))?.Feedback_ID||'';
   }
   function learned(r,person){
     const f=features(r),map=new Map();let count=0;
@@ -207,7 +429,7 @@ const scout=(()=>{
   }
 
   const pct=s=>s.value==null?'Offen':s.value+' %';
-  const btn=(a,k,t,cls='')=>`<button type="button" class="${cls}" data-scout="${a}" data-key="${e(k)}" ${busy?'disabled':''}>${t}</button>`;
+  const btn=(a,k,t,cls='')=>`<button type="button" class="${cls}" data-scout="${a}" ${a==='next'?'aria-label="Nächstes Foto"':a==='prev'?'aria-label="Vorheriges Foto"':''} data-key="${e(k)}" ${busy?'disabled':''}>${t}</button>`;
   const linkOut=(url,label)=>safeURL(url)?`<a href="${e(safeURL(url))}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`:'';
   const modules=["Überblick","Umgebung","Mobilität","Wohnruhe","Naturgefahren","Lageentwicklung","Widmung","Sonne","Grundriss","Technik","Kosten","Verhandlung","Gesamtbericht"];
   const codes=['','01','02','03','04','','05','06','07','08','09','09B','10'];
@@ -301,7 +523,7 @@ const scout=(()=>{
     }catch{fail('Bitte Google verbinden und Pop-ups erlauben.')}
   }
   async function change(action){
-    if(!active()){if(queuedAction&&queuedAction!==action){notice("Zuerst die ausstehende Aktion abschließen.");return}queuedAction=action;profileNotice();connect(()=>{queuedAction=null;profileNotice();change(action)});return}
+    if(!active()){if(queuedAction&&queuedAction!==action){notice("Zuerst die ausstehende Aktion abschließen.");return}queuedAction=action;profileNotice();connect(()=>{if(queuedAction!==action)return;queuedAction=null;profileNotice();change(action)});return}
     if(busy)return;
     busy=true;error='';paint();
     try{await action();document.getElementById('scout-dialog')?.close();await load()}
@@ -317,6 +539,7 @@ const scout=(()=>{
   function patch(id,row,col,v){return {updateCells:{start:{sheetId:id,rowIndex:row,columnIndex:col},rows:[{values:[cell(v)]}],fields:'userEnteredValue'}}}
   function dialog(html,wide=false){
     const d=document.getElementById('scout-dialog')||document.body.appendChild(document.createElement('dialog'));
+    d.oncancel=d.onclose=null;
     d.id='scout-dialog';d.dataset.saving='0';d.className=wide?'sf-wide':'';d.innerHTML=html+'<div role="status" aria-live="polite"></div>';
     if(!d.open)d.showModal();return d
   }
@@ -521,11 +744,11 @@ const scout=(()=>{
   function choose(key,action){
     editing=key;author=0;
     const r=rows.find(x=>x.Treffer_ID===key);if(!r)return;
-    const old=latest().filter(x=>x.Treffer_ID===key).sort((a,b)=>String(b.Zeitpunkt).localeCompare(String(a.Zeitpunkt)))[0];
+    const old=votes.display(key);
     const scores=new Map(arr(old?.Gruende_JSON).map(x=>/^(.+?) (10|[1-9])\/10$/.exec(x)).filter(Boolean).map(m=>[m[1],m[2]]));
-    const labels={promote:'Gefällt mir · Übernehmen',star:'Vormerken',reject:'Gefällt mir nicht · Aussortieren',feedback:'Speichern'};
-    const actions=r.Objekt_ID?['feedback']:action==='feedback'?['promote','star','reject']:[action];
-    const d=dialog(`<form id="scout-feedback-form"><div class="row"><h2>Gemeinsam bewerten</h2>${btn('close','','×')}</div>
+    const labels={promote:'Gefällt mir · Übernehmen',star:'Vormerken',reject:'Gefällt mir nicht · Aussortieren'};
+    const actions=r.Objekt_ID?[]:action==='feedback'?['promote','star','reject']:[action];
+    const d=dialog(`<form id="scout-feedback-form"><div class="sf-feedback-head"><div class="row"><h2>Gemeinsam bewerten</h2><button type="button" data-scout="close" aria-label="Schließen">×</button></div><div data-vote-state aria-live="polite"></div></div>
     <p>${e(r.Titel)}</p>${propertyInfo(dataObject(r.Objekt_ID),detailsOf(r),r.Ort,r.Zimmer)}<p>1 = sehr schlecht · 10 = sehr gut. Nur bewegte Regler zählen.</p>
     ${reasons.filter(x=>x!=='Sonstiges').map(x=>{
       const val=scores.get(x),name=x==='Lärm'?'Ruhe':x==='Sanierung'?'Geringer Sanierungsbedarf':x;
@@ -533,35 +756,43 @@ const scout=(()=>{
       <input type="range" min="1" max="10" step="1" data-topic="${e(x)}" value="${val||5}" style="width:100%;opacity:${val?1:.45}"></label>
       <input type="hidden" name="reason" value="${val?e(x)+' '+val+'/10':''}"><button type="button" data-clear ${val?'':'hidden'}>Zurücksetzen</button></div>`
     }).join('')}
-    <label>Notiz für die nächste Suche<textarea name="note" rows="3">${e(old?.Notiz||'')}</textarea></label>
-    <div class="sf-links">${actions.map(x=>'<button type="submit" value="'+x+'" class="primary">'+labels[x]+'</button>').join('')}</div></form>`);
+    <label>Notiz für die nächste Suche<textarea name="note" maxlength="4000" rows="3">${e(old?.Notiz||'')}</textarea></label>
+    <div class="sf-links">${actions.length?actions.map(x=>'<button type="submit" value="'+x+'" class="primary">'+labels[x]+'</button>').join(''):btn('close','','Fertig')}</div></form>`);
     const form=d.querySelector('form');
-    form.dataset.key=key;form.dataset.previous=old?.Feedback_ID||'';
+    form.dataset.key=key;form.dataset.decision=lastDecision(key);
+    form.querySelector('textarea').oninput=ev=>votes.edit(key,'Notiz',ev.target.value);
+    form.onkeydown=ev=>{if(ev.key==='Enter'&&ev.target.matches('input[type=range]'))ev.preventDefault()};
+    d.oncancel=()=>{queuedAction=null;profileNotice();votes.flush()};
+    d.onclose=()=>votes.flush();
+    votes.show();votes.refresh();
     for(const input of form.querySelectorAll('[data-topic]')){
       const row=input.parentElement.parentElement,clear=row.querySelector('[data-clear]');
       const update=on=>{
         input.style.opacity=on?'1':'.45';clear.hidden=!on;
         row.querySelector('output').value=on?input.value+'/10':'offen';
         row.querySelector('[name=reason]').value=on?input.dataset.topic+' '+input.value+'/10':'';
+        votes.edit(key,input.dataset.topic,on?Number(input.value):null);
       };
-      input.oninput=()=>update(true);input.onclick=()=>update(true);clear.onclick=()=>{input.value=5;update(false)};
+      input.oninput=()=>update(true);input.onclick=()=>{if(clear.hidden)update(true)};clear.onclick=()=>{input.value=5;update(false)};
     }
   }
 
   function decide(form){
     const {key,action}=form.dataset,f=new FormData(form),person='Gemeinsam',verdict=({promote:'Gefällt',reject:'Gefällt nicht'})[action]||'Vielleicht',why=f.getAll('reason').filter(Boolean);
+    if(!['star','promote','reject'].includes(action))return;
     const before=rows.find(x=>x.Treffer_ID===key);
     return change(async()=>{
+      for(let i=0;i<2&&votes.pending(key);i++)await votes.flush();
+      if(votes.pending(key))throw Error('Zuerst die Bewertung synchronisieren.');
       const ids=await state(),v=await read(['Suchtreffer','Objekte','Angaben','Preise & Kosten','Quellen','Suchfeedback','Mobilität','Suchdetails'],writeToken);
       const h=header(v[0]),r=recordsAt(v[0]).find(x=>x.Treffer_ID===key);
       if(!r||!before||r.Status!==before.Status||r.Objekt_ID!==before.Objekt_ID)throw Error('Treffer hat sich geändert. Bitte aktualisieren.');
-      const current=recordsAt(v[5]).filter(x=>x.Treffer_ID===key).sort((a,b)=>String(b.Zeitpunkt).localeCompare(String(a.Zeitpunkt)))[0];
-      if((current?.Feedback_ID||'')!==form.dataset.previous)throw Error('Bewertung hat sich geändert. Bitte neu laden.');
+      const log=recordsAt(v[5]),current=votes.current(key,log);
+      if(lastDecision(key,log)!==form.dataset.decision)throw Error('Entscheidung hat sich geändert. Bitte neu laden.');
       const d=matrix(v[7]).find(x=>x.Treffer_ID===key)||{};
       const requests=[];
-      if(verdict!=='Ohne Bewertung'&&person)requests.push(append(ids.Suchfeedback,header(v[5]),{Feedback_ID:uuid('FB'),Treffer_ID:key,Zeitpunkt:new Date().toISOString(),Person:person,Urteil:verdict,Gruende_JSON:JSON.stringify(why),Notiz:String(f.get('note')||'')}));
+      if(verdict!=='Ohne Bewertung'&&person)requests.push(append(ids.Suchfeedback,header(v[5]),{Feedback_ID:uuid('FB'),Treffer_ID:key,Zeitpunkt:new Date().toISOString(),Person:person,Urteil:verdict,Gruende_JSON:current?.Gruende_JSON??JSON.stringify(why),Notiz:current?.Notiz??String(f.get('note')||''),Felder_JSON:current?'[]':''}));
       const set=(name,value)=>requests.push(patch(ids.Suchtreffer,r._row,h.indexOf(name),value));
-      if(action==='feedback'){if(!requests.length)throw Error('Bitte ein Urteil auswählen.');await write(requests);return}
       if(r.Objekt_ID)throw Error('Bereits übernommen.');
       if(action==='reject'||action==='star'){set('Status',action==='star'?'Vorgemerkt':'Aussortiert');await write(requests);return}
       if(action!=='promote')throw Error('Entscheidung fehlt.');
@@ -624,7 +855,7 @@ const scout=(()=>{
   let pendingSave=Promise.resolve(),draft=null,profileQueue=[],storageWarning=false,queuedAction=null;
   const draftKey=sheet=>'fh-search-profile-v1:'+sheet;
   function forget(sheet){
-    try{localStorage.removeItem(draftKey(sheet));return true}catch{return false}
+    try{localStorage.removeItem(draftKey(sheet));return votes.forget(sheet)}catch{return false}
   }
   function keepProfile(){
     try{
@@ -679,8 +910,8 @@ const scout=(()=>{
   sheetWrite.onChange(()=>{
     if(!config)return;
     const grant=sheetWrite.current(config);
-    if(!grant){writeToken='';profileNotice();return}
-    writeToken=grant.access_token;
+    if(!grant){writeToken='';votes.access();profileNotice();return}
+    writeToken=grant.access_token;votes.access();
     if(queuedAction&&!busy){const retry=queuedAction;queuedAction=null;change(retry)}
     syncProfile();
   });
@@ -755,20 +986,22 @@ const scout=(()=>{
   }
 
   function previews(r){
-    const pics=urls(r).slice(0,4);
-    if(pics.length<2)return photo(r);
-    return `<div class="sf-mosaic sf-mosaic-${pics.length}" data-tid="${e(r.Treffer_ID)}">
-      ${pics.map((src,i)=>`<button type="button" class="sf-tile-photo" data-scout="zoom" data-key="${e(r.Treffer_ID)}" data-index="${i}" aria-label="Foto ${i+1} vergrößern · ${e(r.Titel)}"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" data-preview src="${e(src)}" alt="${e(r.Titel)} · Foto ${i+1}"></button>`).join('')}
-      <span class="sf-pill sf-${stagesSearch.indexOf(status(r))}">${e(status(r))}</span>
-      <span class="sf-count">${urls(r).length} Fotos</span></div>`;
+    return photo(r);
+  }
+  function directions(d,place,index){
+    const ref=arr(control.Referenzpunkte).find(p=>Array.isArray(p)&&[/^KNAPP\b/i,/^VTU\b/i,/^Jakomini/i][index].test(p[0]));
+    if(!ref||!ref.slice(1,3).every(Number.isFinite))return '';
+    const a=n(d.Breite),b=n(d.Laenge),origin=a!=null&&b!=null?a+','+b:place;
+    if(!origin)return '';
+    return 'https://www.google.com/maps/dir/?'+new URLSearchParams({api:1,origin,destination:ref[1]+','+ref[2],travelmode:index===2?'transit':'driving'});
   }
   function travel(r){
     const d=detailsOf(r),routes=arr(d.Routen_JSON);
     const times=[r.Auto_Arbeitsweg_min,d.Auto_VTU_min,r.OEffi_Stadtziel_min];
     const labels=['Auto · KNAPP','Auto · VTU','Öffis · Jakomini'];
-    return `<details class="sf-trip"><summary><span class="sf-routes">${times.map((t,i)=>`<span><small>${labels[i]}</small><b>${n(t)==null?'Offen':'≈ '+val(t,' min')}</b></span>`).join('')}</span><span class="sf-trip-note">Bezugspunkt und Verbindungen</span></summary>
+    return `<details class="sf-trip"><summary><span class="sf-routes">${times.map((t,i)=>`<span><small>${labels[i]}</small><b>${n(t)==null?'Offen':'≈ '+val(t,' min')}</b></span>`).join('')}</span><span class="sf-trip-note">Routen ansehen</span></summary>
       <p>${e(d.Fahrzeit_Hinweis||'Richtwerte aus den vorhandenen Mobilitätsangaben. Genaue Verbindung vor der Besichtigung prüfen.')}</p>
-      <div class="sf-links">${routes.slice(0,3).map((u,i)=>linkOut(u,labels[i])).join(' ')}</div></details>`;
+      <div class="sf-links">${labels.map((label,i)=>linkOut(safeURL(routes[i])||directions(d,r.Ort,i),label)).join(' ')}</div></details>`;
   }
   function galleryForObject(k){
     const r=rows.find(x=>x.Objekt_ID===k);
@@ -780,7 +1013,8 @@ const scout=(()=>{
     return `<div class="sf-photo ${big?'sf-big':''}" data-index="${i||0}" data-tid="${e(key)}">
     ${z?`<button class="sf-image" data-scout="${big?'close':'zoom'}" data-key="${e(key)}"><img data-sf-img decoding="async" loading="lazy" referrerpolicy="no-referrer" src="${e(list[i])}" alt="${e(r.Titel)} · Foto ${i+1}"></button>`:`<div class="sf-fallback">${linkOut(r.Inseratslink,'Fotos im Inserat')||'Kein Bild verfügbar'}</div>`}
     ${z>1?btn('prev',key,'‹','sf-prev')+btn('next',key,'›','sf-next'):''}
-    ${z?`<span class="sf-count">${i+1} / ${z} · ${e(detailsOf(r).Bildhinweis||r.Quelle)}</span>`:''}
+    ${z?`<span class="sf-count">${i+1} / ${z}${big?' · '+e(detailsOf(r).Bildhinweis||r.Quelle):''}</span>`:''}
+    ${z===1&&!big?'<span class="sf-more-pics">'+linkOut(r.Inseratslink,'Fotos im Inserat')+'</span>':''}
     ${big?btn('close','','Schließen','sf-exit'):`<span class="sf-pill sf-${stagesSearch.indexOf(status(r))}">${e(status(r))}</span>`}</div>`;
   }
   function slidePhoto(el,step){
@@ -795,25 +1029,44 @@ const scout=(()=>{
       links.map((url,i)=>'<a target="_blank" rel="noopener noreferrer" href="'+e(url)+'">Grundriss'+(links.length>1?' '+(i+1):'')+' ↗</a>').join('');
     return '<div class="fh-plans">'+(buttons||'<button type="button" disabled>Grundriss · nicht verfügbar</button>')+'</div>';
   }
+  function highlights(r,facts){
+    const clean=t=>String(t||'').trim().replace(/ +laut (?:Text|Inserat|Anbieter|Beschreibung)$/i,'').replace(/\.$/,'');
+    const costs=/GrESt|Grundbuch|Vertragserrichtung|Notar|Kaufnebenkosten|Finanzierung|All[- ]in|Provision (?:inkl|zzgl)|Eingabegebühr/i;
+    const caution=/\b(kein(?:e|en)?|ohne|nur außen|optional|unklar|offen|geplant\w*|prüfen|zusätzlich|klein\w*|fehlt|unsicher|widersprüchlich)\b|sanierungsbed|renovierungsbed|belagsfertig|ölheizung|lärm|hwb\s*[1-9]\d\d|€/i;
+    const important=/modernis|ausbau|belagsfertig|sanier|dachkredit|autobahn|straßen|fluglärm|über zielbudget|energieklasse|pflicht|zusätzlich|preis|restschuld/i;
+    const useful=facts.map(clean).filter(x=>x&&x.length<=95&&!costs.test(x)&&!/^(\d+[,.]?\d* (Zimmer|m² (Garten|Wohnfläche))|Garten ca\.|HWB\b|Baujahr\b|\d+ Einheiten$)/i.test(x));
+    const gaps=String(r.Datenluecken||'').split(/[;\n]|(?<!\bca)(?<!\bbzw)\.(?=\s+[A-ZÄÖÜ])/u).map(clean).filter(x=>x&&!costs.test(x));
+    const risks=[...gaps,...useful.filter(t=>caution.test(t))].sort((a,b)=>Number(important.test(b))-Number(important.test(a)));
+    const positives=useful.filter(t=>!caution.test(t)&&!(/WC/i.test(t)&&gaps.some(g=>/WC/i.test(g)))&&!(/Carport|Stellpl/i.test(t)&&gaps.some(g=>/carportpreis|stellplatzpflicht|stellplätze optional/i.test(g))));
+    const group=(title,items,limit,cls)=>{
+      const list=[...new Set(items)].slice(0,limit);
+      return list.length?'<div class="sf-key '+cls+'"><b>'+title+'</b><ul>'+list.map(x=>'<li>'+e(x)+'</li>').join('')+'</ul></div>':'';
+    };
+    return group('Stärken',positives,3,'sf-plus')+group('Zu prüfen',risks,2,'sf-risk');
+  }
   function card(r){
     const d=detailsOf(r),key=r.Treffer_ID,st=status(r),o=dataObject(r.Objekt_ID);if(o)r={...r,...fromObject(o)};const s=fit(r);
     const q=o?acquisition(o):null,listing=q?.listing??r.Inserat_EUR,all=q?.all??r.All_in_EUR;
     const metric=(k,v)=>`<div><small>${k}</small><b>${e(v)}</b></div>`;
     const person=names.map(p=>`${e(p)} · ${pct(fit(o?fromObject(o):r,p))}`).join(' &nbsp; / &nbsp; ');
     const facts=arr(r.Merkmale_JSON);
-    return `<article class="sf-card">${previews(r)}${planButtons(r,o)}<div class="sf-inside">${propertyInfo(o,d,r.Ort,r.Zimmer)}
-      <div class="sf-heading"><div><div class="eyebrow"><span class="sf-number hm-s${stagesSearch.indexOf(st)}" aria-label="Kennung ${e(o?.id||r.mapNo)}">${e(o?.id||r.mapNo)}</span> ${e(r.Ort)} · ${e(r.Objektart)}</div><h2>${e(r.Titel)}</h2>${/visualisierung/i.test(d.Bildhinweis||'')?'<small>Projektvisualisierung laut Inserat</small>':''}</div><div class="sf-fit"><strong>${pct(s)}</strong><small>Passung</small></div></div>
-      <div class="sf-price"><span>Inseratspreis</span><b>${cash(listing)}</b><span>All-in beim Kauf <small>${e(q?.status||r.All_in_Status||'offen')}</small></span><b>${cash(all)}</b></div>
-      <div class="sf-numbers">${metric('Wohnen',val(r.Wohnflaeche_m2,' m²'))}${metric('Garten',val(r.Garten_m2,' m²'))}${metric('Zimmer',val(r.Zimmer))}${metric('Inserat / m²',n(r.Wohnflaeche_m2)>0&&n(listing)!=null?cash(n(listing)/n(r.Wohnflaeche_m2)):'–')}</div>
+    const type=q?.status||r.All_in_Status,allLabel=type==='Teilrechnung'?'All-in · teilweise':type==='Schätzung'?'All-in · geschätzt':'All-in';
+    const title=r.Titel||[r.Ort,r.Objektart].filter(Boolean).join(' · ');
+    const subline=[r.Ort,r.Objektart].filter(x=>x&&!title.toLowerCase().includes(String(x).toLowerCase())).join(' · ');
+    const saved=st==='Vorgemerkt'?savedNotes(r):'';
+    return `<article class="sf-card sf-quick">${previews(r)}${planButtons(r,o)}<div class="sf-inside">
+      <div class="sf-heading"><div><div class="eyebrow"><span class="sf-number hm-s${stagesSearch.indexOf(st)}" aria-label="Kennung ${e(o?.id||r.mapNo)}">${e(o?.id||r.mapNo)}</span> ${e(subline)}</div><h2>${e(title)}</h2>${addressInfo(o,d,r.Ort)}${/visualisierung/i.test(d.Bildhinweis||'')?'<small> · Visualisierung</small>':''}</div><div class="sf-fit"><strong>${pct(s)}</strong><small>Passung</small></div></div>
+      <div class="sf-totals">${metric('Kaufpreis',cash(listing))}${metric(allLabel,cash(all))}</div>
+      <div class="sf-numbers">${metric('Zimmer',val(r.Zimmer))}${metric('Wohnfläche',val(r.Wohnflaeche_m2,' m²'))}${metric('Garten',val(r.Garten_m2,' m²'))}</div>
       ${travel(r)}
-      ${st==='Vorgemerkt'?savedNotes(r):''}
-      <p class="sf-line">${e([d.Baujahr&&'BJ '+d.Baujahr,d.Heizung,d.Terrasse_m2&&d.Terrasse_m2+' m² Terrasse',...facts.slice(0,2)].filter(Boolean).join(' · '))}</p>
-      <p>${e(r.Kurzfazit)}</p>${r.Datenluecken?`<p class="sf-open"><b>Offen</b> · ${e(r.Datenluecken)}</p>`:''}
+      ${highlights(r,facts)}
+      ${saved?'<details><summary>Unsere Notizen</summary>'+saved+'</details>':''}
       <details><summary>${s.coverage} % belegt · So entsteht die Passung</summary>
       <p>${person}</p>${factors(o?fromObject(o):r).map(([k,l,w,x,prio])=>`<div class="sf-factor"><span>${e(l)} · ${e(prio)}</span><b>${x==null?'Offen':Math.round(x*100)+' %'}</b></div>`).join('')}
       <p>Unbekannte Werte bleiben offen. ${s.count} ähnliche Bewertungen · ${s.delta.toFixed(1)} Prozentpunkte. Maximal ±15 Punkte.</p>
-      <p>${e(facts.join(' · '))}</p><small>${e(r.Quellenstand)} · ${e(d.Ortshinweis)} ${linkOut(d.Lagequelle,'Lagequelle')}</small></details>
+      <p>${e([d.Baujahr&&'BJ '+d.Baujahr,d.Heizung,d.Terrasse_m2&&d.Terrasse_m2+' m² Terrasse',n(r.Wohnflaeche_m2)>0&&n(listing)!=null?cash(n(listing)/n(r.Wohnflaeche_m2))+' / m²':'',...facts].filter(Boolean).join(' · '))}</p><small>${e(String(r.Quellenstand||'').split(/ · .*GrESt/i)[0])} · ${e(d.Ortshinweis)} ${linkOut(d.Lagequelle,'Lagequelle')}</small></details>
       <div class="sf-links">${linkOut(r.Inseratslink,e(r.Quelle||'Inserat'))} ${linkOut(r.Pruefbericht,'Bericht')} ${btn('feedback',key,'Bewerten')}</div>
+      <small data-vote-for="${e(key)}">${votes.pending(key)?'Abgleich offen':votes.current(key)?'✓ Für beide gespeichert':''}</small>
       <div class="sf-actions">${r.Objekt_ID?btn('open',r.Objekt_ID,'Zur Übersicht · '+e(r.Objekt_ID),'primary'):btn('promote',key,'Übernehmen','primary')+(st==='Vorgemerkt'?btn('unstar',key,'Von Merkliste nehmen'):btn('star',key,'☆ Vormerken'))+(st==='Aussortiert'?'':btn('reject',key,'Aussortieren'))}</div>
     </div></article>`;
   }
@@ -959,7 +1212,9 @@ const scout=(()=>{
     if(a==='more')more();
     else if(a==='copyStart')copyStart(b);
     else if(a==='connect')connect();else if(a==='unlock')connect(settings);else if(a==='refresh')load();
-    else if(a==='close'){if(queuedAction){queuedAction=null;profileNotice()}const d=b.closest('dialog');if(d?.dataset.saving==='1')pendingSave.then(()=>{if(!error)d?.close()});else d?.close()}
+    else if(a==='voteAuth')sheetWrite.renew();
+    else if(a==='voteRetry')votes.flush();
+    else if(a==='close'){if(b.closest('#scout-feedback-form'))votes.flush();if(queuedAction){queuedAction=null;profileNotice()}const d=b.closest('dialog');if(d?.dataset.saving==='1')pendingSave.then(()=>{if(!error)d?.close()});else d?.close()}
     else if(a==='unstar')unstar(k);
     else if(a==='scoutHome'){filter='Zu prüfen';go('Suchagent')}
     else if(a==='view'){if(k==='Karte')enterMap();else{view=k;render()}}

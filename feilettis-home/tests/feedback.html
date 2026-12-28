@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' about:; connect-src 'none'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+<title>Suchagent · Browserprüfung</title>
+<style>body{font:16px system-ui;color:#153a2b;background:#f8f6ee;margin:18px}pre{white-space:pre-wrap}iframe{max-width:100%;height:780px;border:1px solid #ccc}</style>
+<h1>Suchagent · Browserprüfung</h1>
+<p>Zwei simulierte Geräte mit erfundenen Daten. Google und der Gerätespeicher werden nachgebildet.</p>
+<pre id="report" role="status">Prüfung läuft …</pre>
+<iframe title="Testgerät A" width="360"></iframe> <iframe title="Testgerät B" width="393"></iframe>
+<script>
+const frames=[...document.querySelectorAll('iframe')],report=document.querySelector('#report');
+const db={
+  Suchtreffer:[['Treffer_ID','Titel','Status','Objekt_ID','Inseratslink','Inserat_EUR','All_in_EUR','All_in_Status','Wohnflaeche_m2','Garten_m2','Zimmer','Auto_Arbeitsweg_min','OEffi_Stadtziel_min','Merkmale_JSON','Datenluecken','Ort','Objektart'],
+    ['T1','Doppelhaushälfte mit Garten','Zu prüfen','','',490000,540000,'Schätzung',112,195,5,21,34,JSON.stringify(['Tageslichtbad','Doppelcarport','3 Schlafzimmer','Balkon']),'Fenster erneuern. Gartenlärm prüfen. Stromkosten offen.','Musterstadt','Doppelhaushälfte']],
+  Suchfeedback:[['Feedback_ID','Treffer_ID','Zeitpunkt','Person','Urteil','Gruende_JSON','Notiz','Felder_JSON']],
+  Suchprofil:[['Kriterium']],Suchdetails:[['Treffer_ID','Bilder_JSON','Auto_VTU_min'],['T1',JSON.stringify([new URL('../icon-180.png',location).href,new URL('../fh.svg',location).href]),14]],
+  Prüfaufträge:[['Auftrag_ID']],Suchlauf:[['Lauf_ID']],Suchsteuerung:[['Bereich','Anweisung'],['Nachschub','BEREIT']]
+};
+const tabs=Object.keys(db),log=t=>report.textContent+='\n'+t,assert=(v,t)=>{if(!v)throw Error(t)};
+let expire=false,badWrite=false;
+window.simulate=async(url,opts)=>{
+  if(opts.method==='POST'){
+    if(expire){expire=false;return Response.json({},{status:401})}
+    for(const action of JSON.parse(opts.body).requests){
+      const p=action.appendCells;
+      if(!p||tabs[p.sheetId]!=='Suchfeedback'){badWrite=true;throw Error('Unerwartete Änderung')}
+      db.Suchfeedback.push(p.rows[0].values.map(v=>Object.values(v.userEnteredValue)[0]));
+    }
+    return Response.json({});
+  }
+  const ranges=new URL(url).searchParams.getAll('ranges');
+  return Response.json(ranges.length?{valueRanges:ranges.map(x=>({values:db[x.split("'")[1]]}))}:
+    {sheets:tabs.map((title,sheetId)=>({properties:{title,sheetId}}))});
+};
+async function until(fn,reason){
+  for(let i=0;i<180;i++){if(fn())return;await new Promise(r=>setTimeout(r,40))}
+  throw Error(reason);
+}
+async function boot(i){
+  const f=frames[i];f.memory??=new Map();
+  const ready=new Promise(r=>f.onload=r);
+  f.srcdoc=`<!doctype html><html lang="de"><meta charset="utf-8">
+  <link rel="stylesheet" href="../styles.css?v=35"><link rel="stylesheet" href="../scout.css?v=36"><link rel="stylesheet" href="../scout-map.css?v=35">
+  <div id="vote-notice" hidden></div><main id="app"></main>
+  <script>
+    window.onerror=(t)=>parent.document.querySelector('#report').textContent+=' '+t;
+    const store=frameElement.memory,localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
+    const names=['A','B'],page='Suchagent',data=[],num=String,esc=String,dossier={images:()=>[]};
+    const render=()=>scout.renderPage(document.querySelector('#app'));
+    window.fetch=parent.simulate;
+    window.google={accounts:{oauth2:{hasGrantedAllScopes:()=>true,initTokenClient:opts=>({requestAccessToken:()=>window.approve=()=>{window.approve=null;opts.callback({access_token:'synthetic',expires_in:3600})}})}}};
+  <\/script>
+  <script src="../model.js?v=35"><\/script><script src="../session.js?v=35"><\/script>
+  <script src="../write-access.js?v=35"><\/script><script src="../scout.js?v=36"><\/script>
+  <script>const cfg={sheet:'test_sheet',client:'client'};sheetWrite.bind(cfg,()=>{});scout.bind(cfg,'read','google');<\/script>`;
+  await ready;
+  const $=s=>f.contentDocument.querySelector(s),field='[data-topic="Weitblick"]',click=k=>$('[data-scout="'+k+'"]').click();
+  await until(()=>$('[data-scout=feedback]'),'Treffer fehlt');
+  const input=(s,v)=>{const el=$(s);el.value=v;el.dispatchEvent(new f.contentWindow.Event('input',{bubbles:true}))};
+  const open=()=>click('feedback'),close=()=>$('#scout-feedback-form [data-scout=close]').click();
+  return {$,click,open,close,score:v=>input(field,v),note:t=>input('textarea',t),
+    grant:()=>f.contentWindow.approve(),saved:()=>until(()=>$('[data-vote-for]').textContent.includes('Für beide gespeichert')&&!f.memory.size,'Bestätigung fehlt'),
+    verify:(v,t)=>{open();assert($(field).value==v&&$('textarea').value===t,'Abweichung nach Neuladen')}};
+}
+(async()=>{
+  let [a,b]=await Promise.all([boot(0),boot(1)]);
+  for(const p of [a,b]){
+    const card=p.$('.sf-quick');
+    assert(card.scrollWidth<=card.clientWidth+1&&card.querySelectorAll('.sf-routes b').length===3,'Layout');
+    assert(card.querySelectorAll('.sf-plus li').length===3&&card.querySelectorAll('.sf-risk li').length===2,'Kurzliste');
+    p.click('next');assert(p.$('.sf-count').textContent.includes('2 / 2'),'Galerie');
+  }
+  log('✓ Galerie, Kennzahlen und Kurzliste');
+  a.open();a.score(8);a.note('Freie Sicht');a.close();a.grant();await a.saved();
+  a=await boot(0);a.verify(8,'Freie Sicht');a.close();
+  b=await boot(1);b.verify(8,'Freie Sicht');b.note('Blick vom Balkon');b.grant();await b.saved();b.close();
+  log('✓ Sofortiges ×, erneutes Öffnen und Änderung am zweiten Gerät');
+  a=await boot(0);a.verify(8,'Blick vom Balkon');expire=true;a.score(9);a.close();a.grant();
+  await until(()=>a.$('#vote-notice [data-scout=voteAuth]'),'Freigabehinweis');
+  a=await boot(0);a.verify(9,'Blick vom Balkon');a.click('voteAuth');a.grant();await a.saved();a.close();
+  b=await boot(1);b.verify(9,'Blick vom Balkon');b.close();
+  assert(!badWrite&&db.Suchfeedback.length===4&&db.Suchfeedback.slice(1).every(row=>row[4]==='Offen'),'Unerwartete Aktion');
+  log('✓ Abgelaufene Freigabe, lokaler Entwurf und Nachsynchronisierung');
+  log('✓ Keine Entscheidung ausgelöst');
+  for(const p of [a,b])p.$('.sf-quick').scrollIntoView();
+  report.textContent=report.textContent.replace('Prüfung läuft …','Alle Prüfungen bestanden');
+})().catch(err=>log('Fehler · '+err.message));
+</script></html>
