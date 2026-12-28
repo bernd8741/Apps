@@ -32,9 +32,9 @@ const stages=(()=>{
     if(!o)return;
     input.value=o.status;
     if(!choices.includes(next)||next===o.status||!rank(o))return;
-    if(liveMode&&liveMode!=='file')return dossier.add({o,next});
+    if(liveMode&&liveMode!=='file')return dossier.stage(o,next);
     o.status=next;save();changed(o);
   }
-  return {choices,outside,rank,fits,apply,last,menu,changed,pick};
+  return {normalize,choices,outside,rank,fits,apply,last,menu,changed,pick};
 })();
 

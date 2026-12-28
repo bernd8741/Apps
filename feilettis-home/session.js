@@ -45,11 +45,12 @@ const homeSheets = (()=>{
     return {status:200,tables:values.valueRanges.map(x=>x.values||[])};
   }
 
+  const events=(sheet,token)=>prices(sheet,token,'events');
   const checks=(sheet,token)=>prices(sheet,token,true);
   async function prices(sheet,token,visit=false){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
     try{
-      const response=await get('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(sheet)+'/values/'+encodeURIComponent(visit?"'Besichtigungschecks'!A:G":"'Preisvergleich'!A:G")+'?valueRenderOption=UNFORMATTED_VALUE',
+      const response=await get('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(sheet)+'/values/'+encodeURIComponent(visit==='events'?"'Kontaktverlauf'!A:K":visit?"'Besichtigungschecks'!A:G":"'Preisvergleich'!A:G")+'?valueRenderOption=UNFORMATTED_VALUE',
         {headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});
       return {status:response.status,rows:response.ok?(await response.json()).values:[]};
     }finally{clearTimeout(timer)}
@@ -86,9 +87,9 @@ const homeSheets = (()=>{
         }
         port.postMessage({status:204});return;
       }
-      if(!['read','prices','checks','scout'].includes(m.action)||!matches()){port.postMessage({status:0});return}
+      if(!['read','prices','checks','events','scout'].includes(m.action)||!matches()){port.postMessage({status:0});return}
       const original=session;
-      e.waitUntil((m.action==='scout'?scoutData:m.action==='prices'?prices:m.action==='checks'?checks:read)(original.sheet,original.token).then(result=>{
+      e.waitUntil((m.action==='scout'?scoutData:m.action==='prices'?prices:m.action==='events'?events:m.action==='checks'?checks:read)(original.sheet,original.token).then(result=>{
         if(original!==session||original.until<=Date.now()){port.postMessage({status:0});return}
         if([401,403,404].includes(result.status))session=null;
         port.postMessage({...result,until:original.until});
@@ -100,7 +101,7 @@ const homeSheets = (()=>{
   async function request(target,action,auth={}){
     if(!target?.key||!window.isSecureContext||!navigator.serviceWorker)return {status:0};
     try{
-      registration??=navigator.serviceWorker.register('./session.js?v=31',{scope:'./',updateViaCache:'none'});
+      registration??=navigator.serviceWorker.register('./session.js?v=35',{scope:'./',updateViaCache:'none'});
       const reg=await registration;
       if(!reg.active&&action==='hold'){
         await Promise.race([navigator.serviceWorker.ready,new Promise(resolve=>setTimeout(resolve,3000))]);
@@ -119,9 +120,9 @@ const homeSheets = (()=>{
   // Prepare the worker before a user connects. Never load a third-party worker or cache HTTP responses.
   function prepare(){
     if(!window.isSecureContext||!navigator.serviceWorker)return;
-    registration??=navigator.serviceWorker.register('./session.js?v=31',{scope:'./',updateViaCache:'none'});
+    registration??=navigator.serviceWorker.register('./session.js?v=35',{scope:'./',updateViaCache:'none'});
     registration.catch(()=>{registration=null});
   }
-  return {read,prices,checks,request,prepare,scoutData,get};
+  return {read,prices,checks,events,request,prepare,scoutData,get};
 })();
 

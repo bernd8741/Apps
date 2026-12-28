@@ -1,6 +1,8 @@
 /* Edge-to-edge workspace. Use the viewport already available to the installed app. */
 html:has(.hm),body:has(.hm){overflow:hidden;overscroll-behavior:none}
-body:has(.hm)>:is(header,.connection,#price-notice){display:none}
+body:has(.hm)>:is(header,.connection){display:none}
+body:has(.hm) .fh-notices{position:fixed;inset:auto 0 0;max-height:21dvh}
+body:has(.hm) .fh-notices #price-notice{margin:0 auto}
 .hm{--shade:0 2px 6px #102e2621,0 6px 22px #12281f1a;--top:max(13px,env(safe-area-inset-top));--edge:max(12px,env(safe-area-inset-left));--bottom:max(9px,env(safe-area-inset-bottom));position:fixed;inset:0;z-index:50;isolation:isolate;overflow:hidden;background:#e8ecdf;color:var(--ink);font:14px/1.35 system-ui,sans-serif;letter-spacing:normal}
 .hm *{box-sizing:border-box}
 .hm button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -133,3 +135,9 @@ body:has(.hm)>:is(header,.connection,#price-notice){display:none}
 
 .hm .hm-leader,.hm .hm-origin{z-index:-1}
 .hm-points{isolation:isolate}
+
+.hm-s4{--fill:#42365e;--line:#fff;--fg:#fff}
+.hm-quick .fh-info{margin:4px 0;gap:4px 10px}
+.hm-quick .fh-info>*{font-size:12px}
+.hm-quick .fh-rooms{padding:3px 6px}
+.hm .hm-no{min-width:max-content;padding:0 6px}

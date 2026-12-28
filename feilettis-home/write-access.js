@@ -2,19 +2,45 @@
 const sheetWrite=(()=>{
   const scope='https://www.googleapis.com/auth/spreadsheets';
   const listeners=new Set();
-  let grant=null,waiting=null,choose=false;
+  let grant=null,waiting=null,choose=false,expiry,expired=false,session=null,loadAuth;
+  function bind(config,loader){
+    if(!same(config,session)){clear();expired=false}
+    session=config?{sheet:config.sheet,client:config.client}:null;loadAuth=loader;paint();
+  }
+  function paint(){
+    const el=document.getElementById('write-notice');
+    if(!el)return;
+    el.hidden=!session||!expired;
+    el.innerHTML=el.hidden?'':(choose?'Google hat den Schreibzugriff abgelehnt.':'Google-Schreibfreigabe abgelaufen.')+
+      ' <button onclick="sheetWrite.renew()">Google erneut freigeben</button>';
+  }
+  function expire(){
+    if(!grant||grant.until>Date.now())return;
+    grant=null;expired=true;notify();
+  }
+  document.addEventListener('visibilitychange',expire);
+  window.addEventListener('pageshow',expire);
+  async function renew(){
+    const s=session;
+    if(!s)return;
+    const failed=()=>{if(s===session){expired=true;paint()}};
+    try{
+      if(!window.google?.accounts?.oauth2)await loadAuth();
+      if(s===session)authorize(s,{callback:paint,error_callback:failed});
+    }catch{failed()}
+  }
   const same=(a,b)=>a&&b&&a.sheet===b.sheet&&a.client===b.client;
   const current=s=>same(s,grant)&&grant.until>Date.now()?grant:null;
   const valid=(s,token)=>!!token&&current(s)?.access_token===token;
-  function notify(){for(const f of listeners)f()}
+  function notify(){paint();for(const f of listeners)f()}
   function clear(){
-    grant=null;choose=false;
+    clearTimeout(expiry);expired=false;grant=null;choose=false;
     waiting?.fail({type:'cancelled'});
     notify();
   }
   function check(response,token){
     if([401,403].includes(response.status)&&token&&token===grant?.access_token){
-      grant=null;choose=response.status===403;notify();
+      expired=true;grant=null;choose=response.status===403;notify();
     }
   }
   function authorize(s,handler){
@@ -46,12 +72,12 @@ const sheetWrite=(()=>{
             job.fail({type:'missing_scope'});return;
           }
           grant={client:job.client,sheet:job.sheet,access_token:r.access_token,until:Date.now()+Math.min(ttl,3600)*1000-30000};
-          choose=false;
+          choose=false;expired=false;clearTimeout(expiry);expiry=setTimeout(expire,grant.until-Date.now()+1);
           finish(true,grant);
           notify();
         }});
       client.requestAccessToken({prompt:choose?'select_account':''});
     }catch{job.fail({type:'unavailable'})}
   }
-  return {authorize,valid,check,current,clear,onChange:f=>listeners.add(f)};
+  return {bind,renew,authorize,valid,check,current,clear,onChange:f=>listeners.add(f)};
 })();

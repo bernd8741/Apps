@@ -110,12 +110,12 @@ const valuation=(()=>{
       const valid=amount!=null&&low>0&&high>=low;
       const rate=valid?span(amount/high,amount/low,n=>num(Math.round(n))):'Offen';
       return '<tr class="'+style+'"><th scope="row"><small>'+esc(title)+'</small>'+rate+'</th><td>'+
-        (low>0?span(low,high,num):'Offen')+'</td><td>'+(amount==null?'Offen':Number.isInteger(amount)?eur(amount):priceFormat.format(amount)+' €')+'</td></tr>';
+        (low>0?span(low,high,num):'Offen')+'</td><td>'+(amount==null?'Offen':Number.isInteger(amount)?eur(amount):priceFormat.format(amount)+' €')+(amount!=null?projected(o):'')+'</td></tr>';
     };
     const {q}=v, high=o.high>o.area?o.high:o.area;
     return '<table class="cost-math" aria-label="Preis je Quadratmeter, Fläche und Kosten"><thead><tr><th scope="col">€/m²</th><th scope="col">m²</th><th scope="col">Kosten</th></tr></thead><tbody>'+
-      row(v.ref?'Kaufpreis damals':'Kaufpreis',q.price,o.area,high)+
-      row(q.status==='Teilrechnung'?'All-in · Teilbetrag':q.status==='Schätzung'?'All-in · geschätzt':'All-in',q.all,o.area,high)+
+      row('Kaufpreis',currentValue(o,q.price),o.area,high)+
+      row(q.status==='Teilrechnung'?'All-in · Teilbetrag':q.status==='Schätzung'?'All-in · geschätzt':'All-in',currentValue(o,q.all),o.area,high)+
       row(v.ref?'Bereinigt · VPI':'Bereinigt',v.error?null:v.adjusted*v.factor,v.area,v.high,'adjusted')+
       '</tbody></table><small class="math-note">'+esc(v.status)+' · €/m² gerundet'+(v.diff?' · Größere Fläche ergibt den niedrigeren Preis je m².':'')+'</small>';
   }
@@ -175,7 +175,7 @@ const valuation=(()=>{
       '<details class="calc-steps"><summary>Wie wird der Preis bereinigt?</summary>'+
       '<h4>1 · Fläche gewichten</h4>'+breakdown(o,v)+
       '<h4>2 · Kosten bereinigen</h4>'+
-      line('Kaufpreis',eur(q.price))+
+      line(v.ref?'Kaufpreis damals':'Kaufpreis',eur(q.price))+
       (q.required?line('Pflichtzukäufe','+ '+eur(q.required)):'')+
       q.items.map(x=>line(x.name,'+ '+eur(x.value))).join('')+
       line('All-in beim Kauf',allValue(q))+
@@ -220,7 +220,7 @@ const valuation=(()=>{
   }
   function brief(o,q){
     const v=calc(o,q);
-    return '<button class="val-strip" data-object="'+esc(o.id)+'" onclick="valuation.jump(this.dataset.object)"><span>Bereinigt'+(v.ref?' · VPI':'')+'<small>'+v.status+'</small></span><b>'+units(v)+' ›</b></button>';
+    return '<button class="val-strip" data-object="'+esc(o.id)+'" onclick="valuation.jump(this.dataset.object)"><span>Bereinigt'+(v.ref?' · VPI':'')+'<small>'+v.status+'</small></span><b>'+units(v)+(v.rate!=null?projected(o):'')+' ›</b></button>';
   }
   function jump(id){
     if(page!=='Detail'||tab!=='Kosten'||obj()?.id!==id)openObj(id,'Kosten');
@@ -228,7 +228,7 @@ const valuation=(()=>{
   }
   function settings(){openRating();$id('val-settings')?.scrollIntoView({block:'start'})}
   function preview(){
-    return data.slice().sort((a,b)=>stages.rank(a)-stages.rank(b)).map(o=>line(o.name,units(calc(o)))) .join('')+(liveMode==='google'||liveMode==='snapshot'?'':'<p>'+note()+'</p>');
+    return data.slice().sort((a,b)=>stages.rank(a)-stages.rank(b)).map(o=>line(o.name+' · '+roomLabel(o.rooms),units(calc(o))+(o.vpi?' · hochgerechnet':''))) .join('')+(liveMode==='google'||liveMode==='snapshot'?'':'<p>'+note()+'</p>');
   }
   function controls(){
     const f=params();

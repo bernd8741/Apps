@@ -78,7 +78,7 @@ function createSharedSync(checks=false){
     if(!s.busy){
       try{
         s.remote=decode(rows);s.ready=true;s.stale=mode==='snapshot';
-        if(checks&&mode==='google')reconcile(s,s.remote);
+        if(mode==='google')reconcile(s,s.remote);
         s.state=view(s);
         s.readError='';
       }catch{s.ready=false;s.stale=true;s.state=view(s)}
@@ -90,7 +90,7 @@ function createSharedSync(checks=false){
     const [g,k]=JSON.parse(path),box=g===root?state.f:(state.objects[g]??={});
     if(v===reset)delete box[k];else box[k]=v;
   }
-  function editable(){return !db||!!(db.ready&&tokenOk(db)&&!db.problem&&!db.initializing)}
+  function editable(){return !db||!!db.ready}
   function pendingHere(s){
     if(!checks)return s.pending.size;
     const id=document.getElementById('visit-list')?.dataset.object;
@@ -101,6 +101,7 @@ function createSharedSync(checks=false){
     if(!s)return '';
     if(checks&&s.conflicts?.has(document.getElementById('visit-list')?.dataset.object)&&!pendingHere(s))return 'Ein Punkt wurde inzwischen geändert. Der gemeinsame Stand gilt. Bitte prüfen.';
     if(checks&&!pendingHere(s)&&s.pending.size)return s.ready?'Keine offenen Änderungen für dieses Objekt.':'Gemeinsamen Stand bitte neu laden.';
+    if(conflictEntry(s))return 'Gleiches Feld geändert. Dein Entwurf ist noch offen.';
     if(s.auth)return 'Google-Zugriff bestätigen …';
     if(s.manual)return title+' wird geladen …';
     const time=s.refreshed?'Aktualisiert um '+new Date(s.refreshed).toLocaleTimeString('de-AT')+' · ':'';
@@ -120,20 +121,44 @@ function createSharedSync(checks=false){
     if(checks)return '<div class="price-sharing"><div data-visit-status role="status"></div><div class="visit-actions"></div></div>';
     return '<div class="price-sharing"><div data-price-status role="status"></div><div class="price-actions"></div></div>';
   }
+  const conflictEntry=s=>[...s.pending].find(([,v])=>v.conflict);
+  const writable=s=>[...s.pending.values()].some(v=>!v.conflict);
+  function resolve(mine){
+    const s=db,entry=s&&conflictEntry(s);
+    if(!entry||s.busy)return;
+    const [path,item]=entry;
+    if(mine)s.pending.set(path,{base:s.remote.get(path)?.id||blank,id:crypto.randomUUID(),v:item.v});
+    else{s.pending.delete(path);put(s.state,path,s.remote.get(path)?.v??reset)}
+    remember(s);s.problem='';redraw();paint();
+    if(writable(s)){if(tokenOk(s))schedule(s);else connect()}
+  }
   function paint(){
-    const s=db,banner=!checks&&document.getElementById('price-notice');
+    const s=db,banner=document.getElementById(checks?'check-notice':'price-notice');
     const alert=!!s&&(s.pending.size||s.problem||s.busy||(!checks&&(!s.ready||s.readError||s.stale)));
     if(banner){banner.hidden=!alert;banner.textContent=alert?title+' · '+note()+(s.storageFailed?' Entwurf nur im Arbeitsspeicher.':''):''}
     if(!s)return;
+    if(banner&&alert&&!s.busy&&!s.auth){
+      const entry=conflictEntry(s),api=checks?'visitSync':'priceSync';
+      if(entry){
+        const [path,item]=entry,[g,k]=JSON.parse(path);
+        const value=v=>v===true?'Ja':v===false?'Nein':String(v??'Standard');
+        const key=checks?k:valuation.extras[k]||k;
+        banner.innerHTML=esc(title+' · '+g+' · '+key+' wurde gleichzeitig geändert. ')+
+          '<button onclick="'+api+'.resolve(false)">Tabelle · '+esc(value(s.remote.get(path)?.v))+'</button> '+
+          '<button onclick="'+api+'.resolve(true)">Mein Entwurf · '+esc(value(item.v))+'</button>';
+      }else if(s.pending.size&&(!tokenOk(s)||s.problem)){
+        banner.innerHTML+=' <button onclick="'+api+'.connect()">'+(tokenOk(s)?'Abgleich wiederholen':'Google freigeben')+'</button>';
+      }
+    }
     for(const el of document.querySelectorAll(checks?'[data-visit-status]':'[data-price-status]'))el.textContent=note();
     for(const el of document.querySelectorAll(checks?'.visit-actions':'.price-actions')){
       const button=(fn,label)=>'<button type="button" onclick="'+(checks?'visitSync':'priceSync')+'.'+fn+'()">'+label+'</button>';
       const waiting=s.auth||s.busy||s.manual,here=pendingHere(s);
-      el.innerHTML=(!waiting&&!editable()?button('connect',checks&&here?'Jetzt synchronisieren':tokenOk(s)?'Erneut abgleichen':here?'Für beide speichern':'Gemeinsam bearbeiten'):'')+
+      el.innerHTML=(!waiting&&!tokenOk(s)?button('connect','Google freigeben'):'')+
         (!waiting&&(!s.pending.size||!editable())?button('reload',s.stale||!s.ready||s.readError?'Erneut laden':checks?'Checkliste neu laden':'Vergleichswerte neu laden'):'')+
         (!checks&&s.pending.size&&!waiting&&(!tokenOk(s)||s.problem)?button('discard','Gemeinsamen Stand verwenden'):'')+
         (s.legacy&&flatten(s.legacy).size&&editable()?button('migrate','Frühere lokale Angaben übernehmen'):'')+
-        (!tokenOk(s)?'<small>Die Schreibfreigabe gilt für diese Sitzung und synchronisiert offene Besichtigungschecks aller Objekte.</small>':'');
+        (!tokenOk(s)?'<small>Die Schreibfreigabe gilt für diese Sitzung und synchronisiert offene Kosten, Statusänderungen und Besichtigungschecks.</small>':'');
     }
     if(!checks)for(const el of document.querySelectorAll('[data-val],[data-price-edit]'))el.disabled=!editable()&&(!el.hasAttribute('data-val')||!!el.closest('#val-settings'));
   }
@@ -170,17 +195,19 @@ function createSharedSync(checks=false){
     s.touched=Date.now();
     const next=flatten(state);
     for(const path of new Set([...s.remote.keys(),...s.pending.keys(),...next.keys()])){
-      const v=next.get(path)??reset,old=s.pending.get(path),remote=s.remote.get(path);
+      const v=next.get(path)??(checks?false:reset),old=s.pending.get(path),remote=s.remote.get(path);
       if(v===(old?.v??remote?.v??reset))continue;
       if(!s.busy&&!old?.sent&&v===(remote?.v??(checks?false:reset))){s.pending.delete(path);continue}
       if(checks)s.conflicts?.delete(JSON.parse(path)[0]);
       s.pending.set(path,{id:crypto.randomUUID(),base:old?.base||remote?.id||blank,sent:old?.sent,v});
     }
-    remember(s);schedule(s);paint();return true;
+    remember(s);s.problem='';schedule(s);paint();
+    if(writable(s)&&!tokenOk(s)&&!s.requested){s.requested=true;connect()}
+    return true;
   }
   function schedule(s){
     clearTimeout(s.timer);
-    if(s.pending.size&&!s.busy&&editable())s.timer=setTimeout(()=>flush(s),550);
+    if(writable(s)&&!s.busy&&tokenOk(s))s.timer=setTimeout(()=>flush(s),s.problem?15000:550);
   }
   async function send(s,values){
     const url='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(s.sheet)+'/values/'+encodeURIComponent("'"+sheetName+"'!A:G");
@@ -199,7 +226,7 @@ function createSharedSync(checks=false){
   async function flush(s){
     if(db!==s||s.busy||!tokenOk(s))return;
     s.busy=true;s.seq++;s.problem='';s.readError='';s.refreshed=0;paint();
-    const pairs=[...s.pending];
+    const pairs=[...s.pending].filter(([,v])=>!v.conflict);
     try{
       let rows=await send(s),remote=decode(rows);
       if(db!==s)return;
@@ -224,22 +251,19 @@ function createSharedSync(checks=false){
         rows=await send(s);remote=decode(rows);
       }
       if(db!==s)return;
-      let conflict=false,unconfirmed=false;
+      let unconfirmed=false;
       for(const [path,item] of pairs){
         const current=s.pending.get(path),stored=remote.get(path);
         if((stored?.v??reset)===item.v){
           if(current===item)s.pending.delete(path);
           else if(current){current.base=stored?.id||blank;delete current.sent}
         }else if((stored?.id||blank)!==item.base){
-          if(checks){
-            (s.conflicts??=new Set()).add(JSON.parse(path)[0]);
-          }else conflict=true;
-          s.pending.delete(path);
+          if(current&&current.v===stored?.v)s.pending.delete(path);
+          else if(current)current.conflict=true;
         }else unconfirmed=true;
       }
       remember(s);
-      if(conflict)s.problem='Ein Feld wurde inzwischen geändert. Der gemeinsame Wert gilt. Bitte prüfen und bei Bedarf neu eingeben.';
-      else if(unconfirmed)s.problem='Speicherung noch nicht bestätigt. Bitte erneut abgleichen.';
+      if(unconfirmed)s.problem='Speicherung noch nicht bestätigt. Bitte erneut abgleichen.';
       update(s,rows,remote);
     }catch(error){
       if(db!==s)return;
@@ -251,7 +275,7 @@ function createSharedSync(checks=false){
       if(s.pending.size)s.problem+=' Entwurf noch nicht bestätigt.';
     }finally{
       s.busy=false;s.initializing=false;
-      if(db===s){if(!s.problem)schedule(s);paint()}
+      if(db===s){if(!s.problem?.includes('Spalten'))schedule(s);paint();if(!tokenOk(s)&&sheetWrite.current(s))sharedAccess()}
     }
   }
   function adopt(s,r){
@@ -261,10 +285,10 @@ function createSharedSync(checks=false){
   function sharedAccess(){
     const s=db;if(!s)return;
     const r=sheetWrite.current(s);
-    if(checks&&r&&!s.auth&&!s.manual&&!s.busy&&!tokenOk(s)){
+    if(r&&!s.auth&&!s.manual&&!s.busy&&!tokenOk(s)){
       adopt(s,r);
       if(s.ready&&!s.pending.size)s.problem='';
-      if(s.pending.size){flush(s);return}
+      if(writable(s)){flush(s);return}
     }
     paint();
   }
@@ -317,7 +341,7 @@ function createSharedSync(checks=false){
       const rows=tokenOk(s)?await send(s):await s.read();
       if(db!==s||seq!==s.seq)return;
       const remote=decode(rows);
-      if(checks){reconcile(s,remote);s.conflicts?.delete(document.getElementById('visit-list')?.dataset.object)}
+      {reconcile(s,remote);s.conflicts?.delete(document.getElementById('visit-list')?.dataset.object)}
       if(!s.pending.size)s.problem='';
       s.refreshed=Date.now();
       update(s,rows,remote);
@@ -325,10 +349,10 @@ function createSharedSync(checks=false){
       if(db!==s||seq!==s.seq)return;
       if(['401','403'].includes(e.message))s.token='';
       s.stale=true;if(!s.pending.size)s.problem='';
-      s.readError=['401','0','403'].includes(e.message)?'Google-Sitzung abgelaufen oder kein Zugriff. Bitte „Gemeinsam bearbeiten“ oder oben „Google verbinden“ wählen.':
+      s.readError=['401','0','403'].includes(e.message)?'Google-Sitzung abgelaufen oder kein Zugriff. Bitte „Google freigeben“ oder oben „Google verbinden“ wählen.':
         ['400','schema'].includes(e.message)?'Blatt „'+sheetName+'“ oder Spalten A bis G prüfen. Die letzte Ansicht bleibt erhalten.':
         title+' konnte nicht geladen werden. Verbindung prüfen und erneut versuchen.';
-    }finally{if(db===s){s.manual=false;sharedAccess()}}
+    }finally{if(db===s){s.manual=false;sharedAccess();schedule(s)}}
   }
   async function poll(){
     if(checks&&!document.getElementById('visit-list'))return;
@@ -350,11 +374,11 @@ function createSharedSync(checks=false){
   }
   setInterval(poll,30000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
-  window.addEventListener('online',()=>{if(db?.pending.size&&tokenOk(db))flush(db);else poll()});
-  window.addEventListener('pagehide',()=>{if(db?.pending.size&&editable())flush(db)});
+  window.addEventListener('online',()=>{if(db&&writable(db)&&tokenOk(db))flush(db);else poll()});
+  window.addEventListener('pagehide',()=>{if(db&&writable(db)&&tokenOk(db))flush(db)});
   function forget(sheet){
     try{localStorage.removeItem(storage(sheet));stop();return true}catch{return false}
   }
-  return {bind,paint,bar,change,connect,discard,migrate,poll,reload,forget,editable};
+  return {resolve,bind,paint,bar,change,connect,discard,migrate,poll,reload,forget,editable};
 }
 const priceSync=createSharedSync(),visitSync=createSharedSync(true);

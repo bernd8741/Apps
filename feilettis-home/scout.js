@@ -42,7 +42,7 @@ const scout=(()=>{
   }
 
   const stagesSearch=['Zu prüfen','Vorgemerkt','Übernommen','Aussortiert'];
-  let view='Kacheln',control={},jobs=[],runs=[],session=null,gis,loaded=false,profileRaw=[],previousView='Kacheln',mapState=null,listY=0;
+  let view='Immobilien',control={},jobs=[],runs=[],session=null,gis,loaded=false,profileRaw=[],previousView='Immobilien',mapState=null,listY=0;
   const parse=(v,f={})=>{try{return JSON.parse(v)||f}catch{return f}};
   const status=r=>r.Objekt_ID?'Übernommen':({'Neu':'Zu prüfen','Zurückgestellt':'Vorgemerkt','Hauptbewertung':'Übernommen'}[r.Status]||r.Status||'Zu prüfen');
   let pendingAuth=false,authEpoch=0,chooseAccount=false;
@@ -51,8 +51,13 @@ const scout=(()=>{
   }
   function bind(c,token,m,stored,init){
     const changed=config?.sheet!==c?.sheet||config?.client!==c?.client;
-    if(changed){resetWrite();loading=null;lastTables=null;writeToken='';rows=[];feedback=[];profile=[];control={};jobs=[];runs=[];error='';filter='Zu prüfen';loaded=false;view=previousView='Kacheln';mapState=null;listY=0;++seq;document.querySelector('#scout-dialog')?.close()}
+    if(changed){resetWrite();loading=null;lastTables=null;writeToken='';rows=[];feedback=[];profile=[];control={};jobs=[];runs=[];error='';filter='Zu prüfen';loaded=false;view=previousView='Immobilien';mapState=null;listY=0;++seq;document.querySelector('#scout-dialog')?.close()}
     config=c?{...c}:null;readToken=token||'';mode=m==='google'||m==='snapshot';session=stored;gis=init;
+    if(changed){
+      queuedAction=null;profileQueue=[];storageWarning=false;
+      if(config)try{profileQueue=JSON.parse(localStorage.getItem(draftKey(config.sheet))||'[]');if(!Array.isArray(profileQueue))profileQueue=[]}catch{storageWarning=true}
+      profileNotice();
+    }
     if(config&&mode&&(readToken||session||active()))load(false);
   }
   function matrix(v){const [head,...rest]=v;return rest.map((r,i)=>({...Object.fromEntries(head.map((k,j)=>[k,r[j]??''])),_row:i+1}))}
@@ -104,7 +109,7 @@ const scout=(()=>{
     paint();
   }
   function syncScout(){
-    if(!mode||!config||page!=='Suchagent'||document.hidden||busy||pendingAuth||loading||document.querySelector('dialog[open]'))return;
+    if(!mode||!config||(page!=='Suchagent'&&!isMap())||document.hidden||busy||pendingAuth||loading||document.querySelector('dialog[open]'))return;
     if(active()||readToken||session)load(false,true);
   }
   window.addEventListener('online',syncScout);
@@ -115,7 +120,7 @@ const scout=(()=>{
     if((running||open)&&!document.querySelector('.sf-request details[open]'))syncScout();
   },45000);
   function paint(){
-    if(page==='Suchagent')render();
+    if(page==='Suchagent'||page==='Übersicht'&&isMap())render();
     else {
       nav();
       const saved=document.getElementById('sf-saved');
@@ -197,7 +202,7 @@ const scout=(()=>{
   }
   function fromObject(o){
     const q=acquisition(o),linked=rows.find(r=>r.Objekt_ID===o.id)||{};
-    return {...linked,detail:{...linked.detail,Auto_VTU_min:o.vtu??linked.detail?.Auto_VTU_min},Treffer_ID:linked.Treffer_ID||o.id,Objektart:o.type,Ort:o.place,Inserat_EUR:o.price,All_in_EUR:q.all??linked.All_in_EUR,Wohnflaeche_m2:o.area??linked.Wohnflaeche_m2,Garten_m2:o.garden??linked.Garten_m2,
+    return {...linked,detail:{...linked.detail,Auto_VTU_min:o.vtu??linked.detail?.Auto_VTU_min},Treffer_ID:linked.Treffer_ID||o.id,Objektart:o.type,Ort:o.place,Inserat_EUR:currentValue(o),All_in_EUR:currentValue(o,q.all)??(o.status==='Referenz'?null:linked.All_in_EUR),Wohnflaeche_m2:o.area??linked.Wohnflaeche_m2,Garten_m2:o.garden??linked.Garten_m2,
       Zimmer:o.rooms??linked.Zimmer,Auto_Arbeitsweg_min:o.knapp??linked.Auto_Arbeitsweg_min,OEffi_Stadtziel_min:o.jako??linked.OEffi_Stadtziel_min,Garten_Privatsphaere:linked.Garten_Privatsphaere,Sanierung:linked.Sanierung};
   }
 
@@ -296,11 +301,17 @@ const scout=(()=>{
     }catch{fail('Bitte Google verbinden und Pop-ups erlauben.')}
   }
   async function change(action){
-    if(!active()){connect(()=>change(action));return}
+    if(!active()){if(queuedAction&&queuedAction!==action){notice("Zuerst die ausstehende Aktion abschließen.");return}queuedAction=action;profileNotice();connect(()=>{queuedAction=null;profileNotice();change(action)});return}
     if(busy)return;
     busy=true;error='';paint();
     try{await action();document.getElementById('scout-dialog')?.close();await load()}
-    catch(err){notice(err.message||'Speichern fehlgeschlagen.')}
+    catch(err){
+      if(config&&!active()&&/Schreibfreigabe abgelaufen|Sitzung abgelaufen|Kein Zugriff/.test(err.message)){
+        queuedAction=action;profileNotice();
+        const d=document.getElementById('scout-dialog');
+        if(d?.open)d.querySelector('[role=status]').innerHTML='Aktion ausstehend. <button type="button" onclick="sheetWrite.renew()">Google freigeben</button>';
+      }else notice(err.message||'Speichern fehlgeschlagen.')
+    }
     finally{busy=false;paint()}
   }
   function patch(id,row,col,v){return {updateCells:{start:{sheetId:id,rowIndex:row,columnIndex:col},rows:[{values:[cell(v)]}],fields:'userEnteredValue'}}}
@@ -315,7 +326,7 @@ const scout=(()=>{
     const risks=(x.risks||[]).filter(a=>!/^\s*(erledigt|geschlossen|geklärt|abgeschlossen)\b/i.test(a.Status||'')).sort((a,b)=>priority(a)-priority(b));
     const missing=[];
     if(!o.listing&&!r?.Inseratslink)missing.push('Inserat oder Exposé zuordnen');
-    if(!o.address||!/[0-9]/.test(o.address))missing.push('Adresse und genaue Einheit bestätigen');
+    if(!addressInfo(o).includes('<a '))missing.push('Adresse und genaue Einheit bestätigen');
     if(!x.plans?.length)missing.push('Grundriss und Raummaße beschaffen');
     if(!x.contacts?.length)missing.push('Kontaktperson ermitteln');
     if([o.knapp,o.vtu,o.jako].some(v=>v==null||v==='')||x.routes?.some(t=>/^Richtwert/.test(t['Abschnitt/Umfang'])))missing.push('Pendelzeiten ab Haustür prüfen');
@@ -351,7 +362,7 @@ const scout=(()=>{
     const p=progress(o),editable=mode&&loaded&&!pending(p.job)&&!error;
     const selected=m=>previous?previous.includes(m.name):m.state!=='Fertig';
     const d=dialog(`<form id="sf-job" data-id="${e(k)}">
-      <div class="sf-job-head"><div><h2>Kaufprüfung</h2><b>${e(o.name)}</b></div><button type="button" aria-label="Schließen" data-scout="close">×</button></div>
+      <div class="sf-job-head"><div><h2>Kaufprüfung</h2><b>${e(o.name)}</b>${propertyInfo(o)}</div><button type="button" aria-label="Schließen" data-scout="close">×</button></div>
       <div class="sf-summary"><div class="sf-mini"><b>${p.done} von ${modules.length} fertig</b><span>${p.partial} mit Zwischenstand</span></div>${progressBar(p)}
       ${jobInfo(p)}${mode?'<div class="sf-date">'+(p.job?.Stand?'Auftragsstand · '+e(String(p.job.Stand).replace('T',' ').slice(0,16))+(String(p.job.Stand).endsWith('Z')?' UTC':''):'')+btn('reviewRefresh',k,'Auftragsstand laden')+'</div>':'<small>Beispieldaten · Für Aufträge Google verbinden.</small>'}
       ${mode&&(!loaded||error)?'<small>'+e(error||'Prüfaufträge werden geladen.')+'</small>':''}</div>
@@ -515,7 +526,7 @@ const scout=(()=>{
     const labels={promote:'Gefällt mir · Übernehmen',star:'Vormerken',reject:'Gefällt mir nicht · Aussortieren',feedback:'Speichern'};
     const actions=r.Objekt_ID?['feedback']:action==='feedback'?['promote','star','reject']:[action];
     const d=dialog(`<form id="scout-feedback-form"><div class="row"><h2>Gemeinsam bewerten</h2>${btn('close','','×')}</div>
-    <p>${e(r.Titel)}</p><p>1 = sehr schlecht · 10 = sehr gut. Nur bewegte Regler zählen.</p>
+    <p>${e(r.Titel)}</p>${propertyInfo(dataObject(r.Objekt_ID),detailsOf(r),r.Ort,r.Zimmer)}<p>1 = sehr schlecht · 10 = sehr gut. Nur bewegte Regler zählen.</p>
     ${reasons.filter(x=>x!=='Sonstiges').map(x=>{
       const val=scores.get(x),name=x==='Lärm'?'Ruhe':x==='Sanierung'?'Geringer Sanierungsbedarf':x;
       return `<div style="margin:12px 0"><label style="display:block">${e(name)} <output style="float:right">${val?val+'/10':'offen'}</output>
@@ -565,6 +576,7 @@ const scout=(()=>{
       const max=Math.max(0,...existing.map(x=>/^H\d+$/.test(x)?Number(x.slice(1)):0));
       const object='H'+String(max+1).padStart(3,'0'),src=uuid('SRC'),date=new Date().toISOString().slice(0,10);
       const obj={Objekt_ID:object,Anzeigename:r.Titel,Rolle:'Kaufkandidat',Status:'Offen',Objektart:r.Objektart,'Ort/Gemeinde':r.Ort,Inseratslink:r.Inseratslink,Stand:date};
+      if(addressInfo(null,d,r.Ort).includes('<a '))obj.Adresse=String(d.Ortshinweis).split(' · ')[0];
       requests.push(append(ids.Objekte,oh,obj),append(ids.Quellen,header(v[4]),{Quelle_ID:src,Objekt_ID:object,Quellentyp:'Inserat',Titel:r.Titel,Original_Link:r.Inseratslink,Abfragedatum:date,Dateistatus:'Link dokumentiert'}));
       const ah=header(v[2]);r.Terrasse_m2=d.Terrasse_m2;r.Baujahr=d.Baujahr;
       for(const [field,cat,metric,unit] of [['Wohnflaeche_m2','Flächen','Wohnnutzfläche','m²'],['Garten_m2','Flächen','Garten','m²'],['Zimmer','Grundriss','Zimmer','Anzahl'],['Terrasse_m2','Flächen','Terrasse','m²'],['Baujahr','Gebäude','Baujahr','Jahr']]){
@@ -609,16 +621,83 @@ const scout=(()=>{
     return `${titles[k]?`<h3>${titles[k]}</h3>`:''}<section class="sf-setting" data-row="${i}"><strong>${e(p.Bezeichnung)} ${k==='budget'?'(€)':/^(area|garden)$/.test(k)?'(m²)':/^(car|vtu|transit)$/.test(k)?'(min)':''}</strong>
       <div class="sf-values">${fields}</div>${weighted?`<div class="sf-weights"><select aria-label="Priorität" data-col="7">${priorities.map(x=>`<option ${p.Priorität===x?'selected':''}>${x}</option>`).join('')}</select><label>Gewicht <input type="range" min="0" max="40" step="1" data-col="5" value="${n(p.Gewicht)||0}"><output>${n(p.Gewicht)||0}</output></label></div>`:''}</section>`;
   }
-  let pendingSave=Promise.resolve(),draft=null;
+  let pendingSave=Promise.resolve(),draft=null,profileQueue=[],storageWarning=false,queuedAction=null;
+  const draftKey=sheet=>'fh-search-profile-v1:'+sheet;
+  function forget(sheet){
+    try{localStorage.removeItem(draftKey(sheet));return true}catch{return false}
+  }
+  function keepProfile(){
+    try{
+      if(profileQueue.length)localStorage.setItem(draftKey(config.sheet),JSON.stringify(profileQueue));
+      else localStorage.removeItem(draftKey(config.sheet));
+      storageWarning=false;
+    }catch{storageWarning=true}
+    profileNotice();
+  }
+  function profileNotice(message=''){
+    const el=document.getElementById('profile-notice'),d=document.getElementById('scout-dialog');
+    if(!el)return;
+    const pending=profileQueue.length||queuedAction;
+    el.hidden=!pending;
+    const text=message||(active()?'Wird synchronisiert …':'Schreibfreigabe erforderlich.');
+    const content='Suchagent · '+e(text)+(storageWarning?' Entwurf nur im Arbeitsspeicher.':'')+
+      (!active()?' <button type="button" onclick="sheetWrite.renew()">Google freigeben</button>':'');
+    el.innerHTML=pending?content:'';
+    if(d?.open&&d.querySelector('#sf-config'))d.querySelector('[role=status]').innerHTML=pending?content:'✓ Gespeichert';
+  }
+  function syncProfile(){
+    if(!config||!profileQueue.length||!active()){profileNotice();return}
+    const sheet=config.sheet,queue=profileQueue;
+    pendingSave=pendingSave.then(async()=>{
+      while(queue===profileQueue&&queue.length&&active()&&config?.sheet===sheet){
+        const {key,changes,before}=queue[0],ids=await state(),[fresh]=await read(['Suchprofil'],writeToken);
+        if(queue!==profileQueue||config?.sheet!==sheet)return;
+        const i=fresh.findIndex(r=>r[0]===key);
+        if(i<1||changes.some(([col])=>!Number.isInteger(col)||col<2||col>7))throw Error('Profilspalten prüfen.');
+        const different=([col,v])=>String(fresh[i][col]??'')!==String(v);
+        if(changes.some(different)){
+          if(changes.some(([col,val],j)=>different([col,val])&&different([col,before[j]])))
+            throw Error('Parallel geändert. Entwurf bleibt erhalten. Bitte Suchprofil prüfen.');
+          const stamp=new Date().toISOString();
+          await write([...changes.map(([col,val])=>patch(ids.Suchprofil,i,col,val)),patch(ids.Suchsteuerung,8,1,stamp)]);
+          if(queue!==profileQueue||config?.sheet!==sheet)return;
+          for(const [col,val] of changes)fresh[i][col]=val;
+          control.Profilstand=stamp;
+        }
+        profileRaw=fresh;profile=matrix(fresh).filter(p=>p.Kriterium);
+        queue.shift();keepProfile();
+      }
+      if(queue===profileQueue)paint();
+    }).catch(err=>{
+      if(queue!==profileQueue)return;
+      profileNotice(err.message);
+      if(active()&&!/Parallel|Profilspalten/.test(err.message))setTimeout(()=>{if(profileQueue===queue)syncProfile()},20000);
+    }).finally(()=>{
+      if(queue===profileQueue){const d=document.getElementById('scout-dialog');if(d)d.dataset.saving='0'}
+    });
+  }
+  sheetWrite.onChange(()=>{
+    if(!config)return;
+    const grant=sheetWrite.current(config);
+    if(!grant){writeToken='';profileNotice();return}
+    writeToken=grant.access_token;
+    if(queuedAction&&!busy){const retry=queuedAction;queuedAction=null;change(retry)}
+    syncProfile();
+  });
   function settings(){
     if(!loaded)return;
     draft=structuredClone(profileRaw);
-    const d=dialog(`<div class="sf-toolbar"><h2>Sucheinstellungen</h2>${btn('close','','Fertig')}</div><p>Gemeinsam für beide · automatisch gespeichert. Bei jedem Suchlauf wird das Profil neu gelesen.</p><details><summary>Wie wird bewertet?</summary><p>Muss schließt belegte Verstöße aus. Die Priorität gibt ein Startgewicht vor, das du verändern kannst. Toleranz ist die Abweichung, ab der ein Wert keine Punkte mehr erhält. Unbekannte Angaben senken die Datenabdeckung. Bei Typ und Sanierung sind nur angehakte Varianten zugelassen. Erwerbsnebenkosten sind immer enthalten.</p></details><div id="sf-config">${profile.map(setting).join('')}</div>`,true);
+    for(const job of profileQueue){
+      const row=draft.find(r=>r[0]===job.key);
+      if(row)for(const [col,v] of job.changes)row[col]=v;
+    }
+    const d=dialog(`<div class="sf-toolbar"><h2>Sucheinstellungen</h2>${btn('close','','Fertig')}</div><p>Gemeinsam für beide · automatisch gespeichert. Bei jedem Suchlauf wird das Profil neu gelesen.</p><details><summary>Wie wird bewertet?</summary><p>Muss schließt belegte Verstöße aus. Die Priorität gibt ein Startgewicht vor, das du verändern kannst. Toleranz ist die Abweichung, ab der ein Wert keine Punkte mehr erhält. Unbekannte Angaben senken die Datenabdeckung. Bei Typ und Sanierung sind nur angehakte Varianten zugelassen. Erwerbsnebenkosten sind immer enthalten.</p></details><div id="sf-config">${matrix(draft).filter(r=>r.Kriterium).map(setting).join('')}</div>`,true);
     d.querySelector('[role=status]').textContent=active()?'Gespeichert':'Lesemodus · Änderungen benötigen Schreibzugriff.';
     if(!active()){
       d.querySelectorAll('#sf-config input,#sf-config select').forEach(el=>el.disabled=true);
       d.querySelector('.sf-toolbar').insertAdjacentHTML('beforeend',btn('unlock','','Bearbeiten','primary'));
     }
+    if(profileQueue.length)profileNotice();
     const z=d.querySelector('#sf-zones');
     if(z)z.innerHTML=zoneList().map(([a,b,r,t],i)=>`<p>${e(t)} · ${e(r)} km · ${(+a).toFixed(3)}, ${(+b).toFixed(3)} ${btn('removeZone',i,'Entfernen')}</p>`).join('')||'Keine eigenen Kreise';
     if(!active())d.querySelectorAll('[data-scout=removeZone]').forEach(x=>x.disabled=true);
@@ -629,19 +708,9 @@ const scout=(()=>{
     const d=document.getElementById('scout-dialog'),msg=d.querySelector('[role=status]'),sheet=config.sheet;
     const row=draft[i];const before=changes.map(([col])=>row[col]??'');
     for(const [col,val] of changes)row[col]=val;
-    const rev=d.dataset.rev=String(Number(d.dataset.rev||0)+1);
-    d.dataset.saving='1';msg.textContent='Wird gespeichert …';
-    pendingSave=pendingSave.then(async()=>{
-      if(config?.sheet!==sheet||!active())throw Error('Zugriff abgelaufen. Bitte erneut anmelden.');
-      const ids=await state(),[fresh]=await read(['Suchprofil'],writeToken);
-      if(fresh[i]?.[0]!==row[0]||changes.some(([col],j)=>String(fresh[i][col]??'')!==String(before[j])))throw Error('Profil wurde parallel geändert. Bitte neu laden.');
-      const stamp=new Date().toISOString();
-      await write([...changes.map(([col,val])=>patch(ids.Suchprofil,i,col,val)),patch(ids.Suchsteuerung,8,1,stamp)]);
-      if(config?.sheet!==sheet)return;
-      for(const [col,val] of changes)fresh[i][col]=val;
-      profileRaw=fresh;profile=matrix(fresh).filter(p=>p.Kriterium);control.Profilstand=stamp;
-      if(d.dataset.rev===rev){msg.textContent='✓ Gespeichert';d.dataset.saving='0';paint()}
-    }).catch(err=>{d.dataset.saving='0';msg.textContent='Nicht gespeichert · '+err.message;d.querySelectorAll('#sf-config input,#sf-config select').forEach(el=>el.disabled=true);error=msg.textContent;paint()});
+    profileQueue.push({key:row[0],changes,before});keepProfile();
+    d.dataset.saving=active()?'1':'0';
+    if(active())syncProfile();else sheetWrite.renew();
   }
   function editSetting(el){
     const line=el.closest('[data-row]');if(!line)return;
@@ -718,14 +787,22 @@ const scout=(()=>{
     const box=el.closest('.sf-photo'),r=rows.find(x=>x.Treffer_ID===box?.dataset.tid);
     if(r&&urls(r).length>1)box.outerHTML=photo(r,Number(box.dataset.index)+step,box.classList.contains('sf-big'));
   }
+  function planButtons(r,o){
+    const files=dossier.images(o||{}),i=files.findIndex(p=>p.src);
+    let links=files.map(p=>p.file).filter(Boolean);
+    if(!links.length)links=arr(detailsOf(r).Grundriss_Links_JSON).map(safeURL).filter(Boolean);
+    const buttons=i>=0?btn('plan',o.id,'Grundriss'+(files.length>1?' ('+files.length+')':'')):
+      links.map((url,i)=>'<a target="_blank" rel="noopener noreferrer" href="'+e(url)+'">Grundriss'+(links.length>1?' '+(i+1):'')+' ↗</a>').join('');
+    return '<div class="fh-plans">'+(buttons||'<button type="button" disabled>Grundriss · nicht verfügbar</button>')+'</div>';
+  }
   function card(r){
     const d=detailsOf(r),key=r.Treffer_ID,st=status(r),o=dataObject(r.Objekt_ID);if(o)r={...r,...fromObject(o)};const s=fit(r);
     const q=o?acquisition(o):null,listing=q?.listing??r.Inserat_EUR,all=q?.all??r.All_in_EUR;
     const metric=(k,v)=>`<div><small>${k}</small><b>${e(v)}</b></div>`;
     const person=names.map(p=>`${e(p)} · ${pct(fit(o?fromObject(o):r,p))}`).join(' &nbsp; / &nbsp; ');
     const facts=arr(r.Merkmale_JSON);
-    return `<article class="sf-card">${previews(r)}<div class="sf-inside">
-      <div class="sf-heading"><div><div class="eyebrow"><span class="sf-number hm-s${stagesSearch.indexOf(st)}" aria-label="Nr. ${r.mapNo}">${r.mapNo}</span> ${e(r.Ort)} · ${e(r.Objektart)}</div><h2>${e(r.Titel)}</h2>${/visualisierung/i.test(d.Bildhinweis||'')?'<small>Projektvisualisierung laut Inserat</small>':''}</div><div class="sf-fit"><strong>${pct(s)}</strong><small>Passung</small></div></div>
+    return `<article class="sf-card">${previews(r)}${planButtons(r,o)}<div class="sf-inside">${propertyInfo(o,d,r.Ort,r.Zimmer)}
+      <div class="sf-heading"><div><div class="eyebrow"><span class="sf-number hm-s${stagesSearch.indexOf(st)}" aria-label="Kennung ${e(o?.id||r.mapNo)}">${e(o?.id||r.mapNo)}</span> ${e(r.Ort)} · ${e(r.Objektart)}</div><h2>${e(r.Titel)}</h2>${/visualisierung/i.test(d.Bildhinweis||'')?'<small>Projektvisualisierung laut Inserat</small>':''}</div><div class="sf-fit"><strong>${pct(s)}</strong><small>Passung</small></div></div>
       <div class="sf-price"><span>Inseratspreis</span><b>${cash(listing)}</b><span>All-in beim Kauf <small>${e(q?.status||r.All_in_Status||'offen')}</small></span><b>${cash(all)}</b></div>
       <div class="sf-numbers">${metric('Wohnen',val(r.Wohnflaeche_m2,' m²'))}${metric('Garten',val(r.Garten_m2,' m²'))}${metric('Zimmer',val(r.Zimmer))}${metric('Inserat / m²',n(r.Wohnflaeche_m2)>0&&n(listing)!=null?cash(n(listing)/n(r.Wohnflaeche_m2)):'–')}</div>
       ${travel(r)}
@@ -780,7 +857,7 @@ const scout=(()=>{
   }
   function renderPage(app){
     const show=rows.filter(r=>filter==='Alle'||status(r)===filter).map(r=>{const o=dataObject(r.Objekt_ID);return o?{...r,...fromObject(o)}:r}).sort((a,b)=>rank(b)-rank(a));
-    if(mode&&loaded&&view==='Karte'){mapView(app,show);return}
+    if(isMap()){mapView(app);return}
     const tabs=(list,cur,action,count)=>list.map(x=>btn(action,x,e(x)+(count?' · '+(x==='Alle'?rows.length:rows.filter(r=>status(r)===x).length):''),x===cur?'sf-current':'')).join('');
     const last=runs.at(-1),start=localTime(last?.Zeitpunkt);
     app.innerHTML=`<section class="sf-page"><div class="sf-toolbar"><div><div class="eyebrow">Bis zu 5 neue Vorschläge pro Lauf</div><h1>Suchagent</h1></div><div class="sf-links">${loaded?btn('settings','','⚙ Sucheinstellungen'):''}${mode?btn('refresh','','↻ Aktualisieren'):''}</div></div>
@@ -788,16 +865,54 @@ const scout=(()=>{
       ${!mode?'<p class="notice">Bitte die private Google-Tabelle verbinden.</p>':!loaded?'<p>Suchdaten werden geladen …</p>'+btn('connect','','Mit Google verbinden'):`
       ${searchPanel()}
       <p class="muted sf-dates"><span>Letzter Start · ${e(Number.isFinite(start)?displayDate(start):last?.Zeitpunkt||'offen')}</span><span>Nächster Lauf · ${e(nextRun())}</span></p>
-      <div class="sf-toolbar sf-tabs"><div>${tabs([...stagesSearch,'Alle'],filter,'filter',true)}</div><div>${tabs(['Kacheln','Liste','Karte'],view,'view',false)}</div></div>
-      ${show.length?`<div class="sf-grid ${view==='Liste'?'sf-list':''}">${show.map(card).join('')}</div>`:'<p class="notice">Keine Treffer in dieser Auswahl.</p>'}
+      <div class="sf-toolbar sf-tabs"><div>${tabs([...stagesSearch,'Alle'],filter,'filter',true)}</div><div>${views()}</div></div>
+      ${show.length?`<div class="sf-grid">${show.map(card).join('')}</div>`:'<p class="notice">Keine Treffer in dieser Auswahl.</p>'}
       <details class="sf-log"><summary>Suchprotokoll und Quellen</summary>${runs.slice(-5).reverse().map(x=>`<p><b>${e(x.Zeitpunkt)} · ${e(x.Neue_Treffer)} neu</b><br>${e(x.Quellen)}<br>${e(x.Fehler||x.Notiz)}</p>`).join('')}<small>Änderungen werden in der verbundenen privaten Tabelle gespeichert. Die Google-Schreibfreigabe gilt für diese Sitzung und synchronisiert auch offene Besichtigungschecks.</small></details>`}</section>`;
+  }
+  const isMap=()=>!!mode&&view==='Karte';
+  function views(){
+    return mode?'<div class="fh-views" role="group" aria-label="Ansicht"><button aria-pressed="true" disabled>Immobilien</button>'+btn('view','Karte','Karte')+'</div>':'';
+  }
+  const homePoint=p=>Array.isArray(p)&&/^Zuhause\b/i.test(p[0]);
+  function merged(){
+    const refs=arr(control.Referenzpunkte),home=refs.find(homePoint);
+    const key=url=>safeURL(url).split(/[?#]/)[0].replace(/\/$/,'').replace(/^https:\/\/(?:www\.)?willhaben\.at\/.*?(\d{7,})$/,'wh:$1');
+    const linked=new Map(),claimed=new Set();
+    for(const o of data){
+      const url=key(o.listing);
+      if(url)claimed.add(url);
+      const entry=rows.find(r=>r.Objekt_ID===o.id)||rows.find(r=>url&&key(r.Inseratslink)===url);
+      if(entry){
+        linked.set(o.id,entry);
+        for(const link of [entry.Inseratslink,...arr(entry.detail.Weitere_Links_JSON)])if(key(link))claimed.add(key(link));
+      }
+    }
+    const items=data.map(o=>{
+      const hit=linked.get(o.id),r={...fromObject(o),Objekt_ID:o.id,Treffer_ID:o.id,Titel:o.name,detail:{...hit?.detail}};
+      const d=r.detail,ref=o.status==='Referenz',a=objectFact(o,'Breite')??(ref?home?.[1]:null),b=objectFact(o,'Länge')??(ref?home?.[2]:null);
+      if(a!=null&&b!=null){
+        Object.assign(d,{Breite:a,Laenge:b,Genauigkeit:'Straße',Ortshinweis:o.place});
+      }else if(d.Genauigkeit==='Adresse'&&!addressInfo(o,d).includes('<a '))d.Genauigkeit='Ungefähr';
+      const item=mapItem(r);
+      return {...item,object:o,id:o.id,no:o.id,status:ref?4:2,price:currentValue(o),total:currentValue(o,acquisition(o).all),
+        photoKey:o.photos?.length?o.id:hit?.Treffer_ID,pictures:o.photos?.length?o.photos.map(p=>p.src):item.pictures};
+    });
+    for(const r of rows){
+      const url=key(r.Inseratslink)||r.Treffer_ID;
+      if(dataObject(r.Objekt_ID)||claimed.has(url))continue;
+      claimed.add(url);
+      const item=mapItem(r);
+      if(/^[HR]\d+$/.test(r.Objekt_ID))item.no=r.Objekt_ID;
+      items.push(item);
+    }
+    return {items,refs:refs.filter(p=>!homePoint(p)||!data.some(o=>o.status==='Referenz'))};
   }
   function mapItem(r){
     const d=detailsOf(r),a=homeMap.coord(d.Breite),b=homeMap.coord(d.Laenge);
     const o=dataObject(r.Objekt_ID),cost=o?acquisition(o):null;
     const type=cost?.status||r.All_in_Status;
     return {
-      row:r,id:r.Treffer_ID,no:r.mapNo,status:stagesSearch.indexOf(status(r)),
+      row:r,info:propertyInfo(o,d,r.Ort,r.Zimmer),id:r.Treffer_ID,no:r.mapNo,status:stagesSearch.indexOf(status(r)),
       title:r.Titel||r.Objektart||'Immobilie',place:r.Ort,precision:d.Genauigkeit,hint:d.Ortshinweis,
       point:homeMap.valid(a,b)?homeMap.project(a,b):null,
       price:n(cost?.listing??r.Inserat_EUR),total:n(cost?.all??r.All_in_EUR),partial:type==='Teilrechnung',estimated:type==='Schätzung',
@@ -806,30 +921,35 @@ const scout=(()=>{
     };
   }
   function enterMap(){
-    if(!mode||!loaded||view==='Karte')return;
-    if(mapState&&mapState.filter!==filter)mapState=null;
+    if(!mode||view==='Karte')return;
+    if(mapState&&mapState.filter!=='Alle')mapState=null;
     previousView=view;listY=window.scrollY||0;view='Karte';
-    if(history.state?.page==='Suchagent')history.pushState({...history.state,map:true},'');
+    if(history.state)history.pushState({...history.state,map:true},'');
     render();
   }
   function restoreMap(open){
-    if(open&&mode&&loaded)view='Karte';
+    if(open&&mode)view='Karte';
     else if(view==='Karte')view=previousView;
   }
   function leaveMap(list){
-    if(list){previousView='Liste';listY=0}
+    if(list)previousView='Immobilien';
     if(history.state?.map)history.back();
     else{restoreMap(false);render();window.scrollTo(0,listY)}
   }
-  function mapView(app,items){
-    mapState??=homeMap.initial();mapState.filter=filter;
+  function mapView(app){
+    mapState??=homeMap.initial();
+    const {items,refs}=merged(),labels=[...stagesSearch,'Referenz'],activeFilter=mapState.filter||'Alle';
+    const subset=items.filter(i=>activeFilter==='Alle'||labels[i.status]===activeFilter);
     homeMap.mount(app,{
-      items:items.map(mapItem),stages:stagesSearch,filter,
-      counts:[...stagesSearch.map(s=>rows.filter(r=>status(r)===s).length),rows.length],
-      refs:arr(control.Referenzpunkte),zones:zoneList(),detail:item=>card(item.row),
-      message:error||(pendingAuth?'Google-Freigabe bestätigen …':busy?'Wird gespeichert …':''),
+      items:subset,stages:labels,filter:activeFilter,
+      counts:[...labels.map((s,i)=>items.filter(r=>r.status===i).length),items.length],
+      refs,zones:zoneList(),detail:item=>{
+        const o=item.object;
+        return o?'<div class="panel">'+propertyInfo(o)+'<h2>'+e(o.id)+' · '+e(o.name)+'</h2>'+e(o.status)+metrics(o)+planButtons(item.row,o)+btn('open',o.id,'Immobilie öffnen','primary')+'</div>':card(item.row);
+      },
+      message:error||(!loaded?'Suchdaten werden geladen …':pendingAuth?'Google-Freigabe bestätigen …':busy?'Wird gespeichert …':''),
       saveZone:profile.some(p=>p.Kriterium==='zones')?zone=>storeZones([...zoneList(),zone]):null,
-      exit:leaveMap,selectFilter:s=>{filter=s;listY=0;render()}
+      exit:leaveMap,selectFilter:s=>{mapState.filter=s;render()}
     },mapState);
   }
 
@@ -839,7 +959,7 @@ const scout=(()=>{
     if(a==='more')more();
     else if(a==='copyStart')copyStart(b);
     else if(a==='connect')connect();else if(a==='unlock')connect(settings);else if(a==='refresh')load();
-    else if(a==='close'){const d=b.closest('dialog');if(d?.dataset.saving==='1')pendingSave.then(()=>{if(!error)d?.close()});else d?.close()}
+    else if(a==='close'){if(queuedAction){queuedAction=null;profileNotice()}const d=b.closest('dialog');if(d?.dataset.saving==='1')pendingSave.then(()=>{if(!error)d?.close()});else d?.close()}
     else if(a==='unstar')unstar(k);
     else if(a==='scoutHome'){filter='Zu prüfen';go('Suchagent')}
     else if(a==='view'){if(k==='Karte')enterMap();else{view=k;render()}}
@@ -850,7 +970,11 @@ const scout=(()=>{
     else if(a==='scope')selectScope(b.closest('form'),k);
     else if(a==='reviewRefresh')reviewRefresh(b,k);
     else if(a==='open')openObj(k);
-    else if(a==='zoom'){const r=rows.find(x=>x.Treffer_ID===k);if(r)dialog(photo(r,Number(b.dataset.index??b.closest('.sf-photo')?.dataset.index??0),true),true)}
+    else if(a==='plan'){
+      const o=dataObject(k),i=o?dossier.images(o).findIndex(p=>p.src):-1;
+      if(i>=0)dossier.view(k,i);
+    }
+    else if(a==='zoom'){if(dataObject(k))return openGallery(k,Number(b.dataset.index||0));const r=rows.find(x=>x.Treffer_ID===k);if(r)dialog(photo(r,Number(b.dataset.index??b.closest('.sf-photo')?.dataset.index??0),true),true)}
     else if(a==='next'||a==='prev')slidePhoto(b,a==='next'?1:-1);
     else if(['star','reject','promote','feedback'].includes(a))choose(k,a);
   });
@@ -877,6 +1001,6 @@ const scout=(()=>{
     if(p&&r)p.querySelector('.sf-image').outerHTML=`<div class="sf-fallback">${linkOut(r.Inseratslink,'Fotos im Inserat')||'Foto nicht verfügbar'}</div>`;
     else if(el.parentElement)el.parentElement.textContent='Foto nicht verfügbar';
   },true);
-  return {bind,syncScout,restoreMap,mapScroll:()=>listY,renderPage,badge,fit,cover,galleryForObject,savedHtml,savedCount};
+  return {forget,views,isMap,bind,syncScout,restoreMap,mapScroll:()=>listY,renderPage,badge,fit,cover,galleryForObject,savedHtml,savedCount};
 
 })();

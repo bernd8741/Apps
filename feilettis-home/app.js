@@ -163,7 +163,7 @@ function go(p,reset=false){
   if(!reset)rememberPosition();
   const same=page===p;
   if(same)delete positions[p];
-  page=p;tab='Überblick';route(reset||same);render();restorePosition();
+  scout.restoreMap(false);page=p;tab='Überblick';route(reset||same);render();restorePosition();
   if(p==='Suchagent')scout.syncScout();
 }
 function openObj(k,sectionName){
@@ -192,9 +192,9 @@ window.addEventListener('popstate',e=>{
   if(state.plan){dossier.view(state.plan,state.index,true);return}
   if(state.gallery){openGallery(state.photoId,state.photoIndex,true);return}
   if(state.page!==page)rememberPosition();
-  const leavingMap=page==='Suchagent'&&state.page==='Suchagent'&&!state.map;
+  const leavingMap=scout.isMap()&&state.page===page&&!state.map;
   ({page,id,tab,origin}=state);
-  scout.restoreMap(page==='Suchagent'&&state.map);
+  scout.restoreMap(['Suchagent','Übersicht'].includes(page)&&state.map);
   render();
   if(leavingMap)window.scrollTo(0,scout.mapScroll());else restorePosition();
 });
@@ -209,7 +209,7 @@ function nav(){
 function render(){
   compareView.layout();nav();
   const app=$id('app');
-  if(page==='Suchagent')scout.renderPage(app);else if(page==='Rating')ratingSettings(app);else if(page==='Vergleich')comparison(app);else if(page==='Detail')detail(app);else overview(app);
+  if(page==='Suchagent'||page==='Übersicht'&&scout.isMap())scout.renderPage(app);else if(page==='Rating')ratingSettings(app);else if(page==='Vergleich')comparison(app);else if(page==='Detail')detail(app);else overview(app);
   priceSync.paint();visitSync.paint();
   if(page==='Detail'&&tab==='Kontakt & Termine')visits.refresh();
 }
@@ -233,7 +233,7 @@ function openGallery(k,i=0,restore=false){
   photoId=k;photoIndex=i;rememberPosition();
   if(!restore)history.pushState({...history.state,gallery:true,photoId,photoIndex},'');
   const g=$id('gallery');
-  g.innerHTML=`<div class="row"><strong>${esc(label(o))}</strong><button class="round" aria-label="Galerie schließen" onclick="closeGallery()">${icon('close')}</button></div>
+  g.innerHTML=`<div class="row"><strong>${esc(label(o))} · ${roomLabel(o.rooms)}</strong><button class="round" aria-label="Galerie schließen" onclick="closeGallery()">${icon('close')}</button></div>
     <div id="stage"><img id="frame" alt=""><button class="round" aria-label="Vorheriges Bild" onclick="slide(-1)">${icon('prev')}</button><button class="round" aria-label="Nächstes Bild" onclick="slide(1)">${icon('next')}</button></div>
     <div id="credit" aria-live="polite"></div><div class="strip">${o.photos.map((p,j)=>`<button aria-label="Bild ${j+1}" onclick="slide(0,${j})">${picture(o,j)}</button>`).join('')}</div>`;
   g.showModal();slide(0);
@@ -271,15 +271,15 @@ function slide(step,index=photoIndex){
 const size=v=>v==null?'Offen':num(v)+' m²';
 const area=o=>o.high>o.area?num(o.area)+'–'+size(o.high):size(o.area);
 const eur=(n)=>n==null?'Offen':num(n)+' €';
-const per=(o,p=o.price)=>p==null||!(o.area>0)?'Offen':(o.high>o.area?num(Math.round(p/o.high))+'–':'')+money(p/o.area);
+const per=(o,p=currentValue(o))=>p==null||!(o.area>0)?'Offen':(o.high>o.area?num(Math.round(p/o.high))+'–':'')+money(p/o.area);
 const minutes=n=>n==null?'Offen':num(n)+' min';
 const link=(url,title)=>/^https:\/\//i.test(url)?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)} ↗</a>`:'';
 const archived=o=>stages.outside(o.status);
 const profiles=['Person A','Person B'];
 function metrics(o){
-  const q=acquisition(o);
-  return `<div class="metrics">${[[q.listing!=null?'Inserat':'Kaufpreis',money(q.listing??o.price)],['Wohnen',area(o)],['Garten',size(o.garden)]].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
-    <button class="buy-strip" onclick="openObj('${o.id}','Kosten')"><span>All-in beim Kauf${q.price!==q.listing&&q.listing!=null?'<small>auf '+money(q.price)+' Kaufpreis</small>':''}</span><b>${allValue(q)} ›</b></button>${valuation.brief(o,q)}`;
+  const q=todayCost(o,acquisition(o));
+  return `<div class="metrics">${[[q.listing!=null?'Inserat':'Kaufpreis',money(q.listing??q.price)+projected(o)],['Wohnen',area(o)],['Garten',size(o.garden)]].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+    <button class="buy-strip" onclick="openObj('${o.id}','Kosten')"><span>All-in beim Kauf${q.price!==q.listing&&q.listing!=null?'<small>auf '+money(q.price)+' Kaufpreis</small>':''}</span><b>${allValue(q)}${projected(o)} ›</b></button>${valuation.brief(o,acquisition(o))}`;
 }
 
 function options(items,chosen){
@@ -289,6 +289,7 @@ function overview(app){
   const saved=page==='Merkliste';
   app.innerHTML=`<div class="top"><div><div class="eyebrow">${liveMode?'Kaufprüfung':'Beispieldaten'}</div><h1>${saved?'Merkliste':'Unsere Immobiliensuche'}</h1></div>
     ${selected.size>1?`<button class="primary compareNow" onclick="go('Vergleich')">${icon('Vergleich')} Vergleichen (${selected.size})</button>`:''}</div>
+    ${!saved?scout.views():''}
     ${saved?`<section class="sf-page" id="sf-saved" aria-label="Gemeinsam vorgemerkt">${scout.savedHtml?.()||''}</section>
     <div class="sf-personal"><div class="eyebrow">Persönlich</div><h2>Herzen aus der Übersicht · ${favorites.size}</h2><p class="muted">Die Herzen gelten für diesen Browser. Mit Schnellstart bleiben sie hier gespeichert.</p></div>`:''}
     <div class="filters"><label class="search">${icon('search')}<input type="search" aria-label="Suche" placeholder="Ort, Name oder ID" value="${esc(filter)}" oninput="filter=this.value;cards()"></label>
@@ -302,22 +303,22 @@ function overview(app){
 }
 function sortedList(){
   const list=data.filter(o=>(page!=='Merkliste'||favorites.has(o.id))&&[o.name,o.id,o.place,o.type].join(' ').toLowerCase().includes(filter.trim().toLowerCase())&&stages.fits(o,phase));
-  if(sortBy==='All-in aufsteigend')list.sort((a,b)=>(acquisition(a).all??Infinity)-(acquisition(b).all??Infinity));
-  if(sortBy==='Preis aufsteigend')list.sort((a,b)=>(a.price??Infinity)-(b.price??Infinity));
+  if(sortBy==='All-in aufsteigend')list.sort((a,b)=>(currentValue(a,acquisition(a).all)??Infinity)-(currentValue(b,acquisition(b).all)??Infinity));
+  if(sortBy==='Preis aufsteigend')list.sort((a,b)=>(currentValue(a)??Infinity)-(currentValue(b)??Infinity));
   if(sortBy==='Wohnfläche absteigend')list.sort((a,b)=>(b.area??-1)-(a.area??-1));
   if(sortBy==='Ort A–Z')list.sort((a,b)=>abbreviated(a).localeCompare(abbreviated(b),'de'));
   if(sortBy==='Bereinigt €/m²')list.sort((a,b)=>(valuation.calc(a).rate??Infinity)-(valuation.calc(b).rate??Infinity));
   list.sort((a,b)=>stages.rank(a)-stages.rank(b));
   return list;
 }
-const comparisonCheck=o=>`<label class="check"><input type="checkbox" ${selected.has(o.id)?'checked':''} onchange="toggle('${o.id}')">Vergleich</label>`;
+const comparisonCheck=o=>o.status==='Abgesagt'?'<span></span>':`<label class="check"><input type="checkbox" ${selected.has(o.id)?'checked':''} onchange="toggle('${o.id}')">Vergleich</label>`;
 function cards(){
   const noSaved=page==='Merkliste'&&!favorites.size;
   $id('cards').innerHTML=sortedList().map((o,i,items)=>`${archived(o)&&!archived(items[i-1]||{})?'<h2 class="archive-heading">Draußen · '+items.filter(archived).length+'</h2>':''}<article class="card ${archived(o)?'outside-card':''}">
     ${imageBlock(o)}
-    <div class="cardbody"><div class="eyebrow">${esc(o.id)} &nbsp; / &nbsp; ${esc(o.type)}${o.rooms?' · '+num(o.rooms)+' Zimmer':''}</div>
+    <div class="cardbody"><div class="eyebrow">${esc(o.id)} &nbsp; / &nbsp; ${esc(o.type)}</div>${propertyInfo(o)}
     <h3><button onclick="openObj('${o.id}')">${esc(o.name)}</button></h3>${stages.menu(o)}${scout.badge(o)}${metrics(o)}
-    <div class="secondary">${o.vpi?'VPI '+esc(o.vpi.end)+' · '+money(o.vpi.amount)+' · '+esc(o.vpi.status):(o.area>0&&o.price!=null?per(o)+' / m²':'Preis je m² offen')+(o.high>o.area?' · abweichende Flächen':'')}</div>
+    <div class="secondary">${o.vpi?'VPI '+esc(o.vpi.end)+' · '+per(o)+' / m² · '+esc(o.vpi.status):(o.area>0&&o.price!=null?per(o)+' / m²':'Preis je m² offen')+(o.high>o.area?' · abweichende Flächen':'')}</div>
     <div class="row">${comparisonCheck(o)}<button onclick="openObj('${o.id}')">Details &nbsp; →</button></div></div></article>`).join('')||
     `<div class="panel empty"><p>${noSaved?'Noch keine Herzen in der Übersicht. Tippe dort auf das Herz am Bild.':'Keine passenden Objekte.'}</p><button onclick="phase='Alle';filter='';${noSaved?"go('Übersicht')":"render()"}">${noSaved?'Zur Übersicht':'Filter löschen'}</button></div>`;
 }
@@ -330,9 +331,9 @@ function detailHeader(o){
   const jump=(n,label,dir)=>`<button class="round" aria-label="${label}" onclick="openObj('${data[(i+n+data.length)%data.length].id}')" ${data.length<2?'disabled':''}>${icon(dir)}</button>`;
   return `<div class="row detailTop"><button class="back" onclick="backToList()">← ${origin}</button>${liveMode?link(o.folder,'Objektordner'):`<button onclick="edit('${o.id}')">Bearbeiten</button>`}</div>
     <div class="switcher"><div class="switchRow">${jump(-1,'Vorheriges Objekt','prev')}
-    <select aria-label="Objekt wechseln" onchange="openObj(this.value)">${data.map(a=>`<option value="${a.id}" ${a.id===id?'selected':''}>${esc(label(a))}</option>`).join('')}</select>
+    <select aria-label="Objekt wechseln" onchange="openObj(this.value)">${data.map(a=>`<option value="${a.id}" ${a.id===id?'selected':''}>${esc(label(a))} · ${roomLabel(a.rooms)}</option>`).join('')}</select>
     ${jump(1,'Nächstes Objekt','next')}</div>
-    <div class="tabs sections">${sections.map(t=>`<button class="${tab===t?'active':''}" aria-pressed="${tab===t}" onclick="chooseTab('${t}')">${t}</button>`).join('')}</div></div>
+    ${propertyInfo(o)}<div class="tabs sections">${sections.map(t=>`<button class="${tab===t?'active':''}" aria-pressed="${tab===t}" onclick="chooseTab('${t}')">${t}</button>`).join('')}</div></div>
     <div class="detailHeading"><div class="eyebrow">${esc(o.type)} · ${esc(o.status)}</div><h1>${esc(o.name)}</h1>${stages.menu(o)}</div>
     ${tab==='Überblick'?dossier.report(o):''}
     <div class="${tab==='Überblick'?'detailGrid':''}">
@@ -345,7 +346,7 @@ function table(headers,rows){
 }
 function buyingPower(o){
   let x=o.vpi;
-  return x?`<div class="notice"><b>${money(x.amount)} · Kaufkraft im ${esc(x.end)}</b><br>${esc(x.series)} ab ${esc(x.start)} · ${num(x.rate)} % Veränderung · ${esc(x.status)}. Dieser Vergleich ist keine Marktwertschätzung.</div>`:'';
+  return x?`<div class="notice"><b>${money(x.amount)} · Kaufkraft im ${esc(x.end)}</b>${projected(o)}<br>${esc(x.series)} ab ${esc(x.start)} · ${num(x.rate)} % Veränderung · ${esc(x.status)}. Dieser Vergleich ist keine Marktwertschätzung.</div>`:'';
 }
 function acquisitionPanel(o){
   const q=acquisition(o);
@@ -359,11 +360,13 @@ function acquisitionPanel(o){
     ${detail?`<button onclick="dossier.jump('cost-fees')">Nebenkosten</button>`:''}
   </div>
   <div class="purchase">
+    ${o.status==='Referenz'?line('Kaufpreis',currentValue(o),o.vpi?'hochgerechnet · VPI '+o.vpi.end:'Index unbekannt'):`
     ${line('Inseratspreis',q.listing)}
     ${q.price!==q.listing||o.priceType==='Vertraglicher Kaufpreis'?line(o.priceType==='Vertraglicher Kaufpreis'?'Vertraglicher Kaufpreis':'Kaufpreis',q.price,'Rechenbasis statt Inserat'):''}
     ${q.required?line('Pflichtzukäufe',q.required):''}
-    <div class="buy-sum"><span>All-in beim Kauf<small>${q.status} · inkl. Erwerbsnebenkosten</small></span><strong>${allValue(q)}</strong></div>
-    ${q.fees!=null?'<div class="buy-caption"><span>Davon Nebenkosten</span><span>'+eur(q.fees)+'</span></div>':''}
+    `}
+    <div class="buy-sum"><span>All-in beim Kauf<small>${q.status} · inkl. Erwerbsnebenkosten</small></span><strong>${allValue(todayCost(o,q))}${projected(o)}</strong></div>
+    ${q.fees!=null?'<div class="buy-caption"><span>Davon Nebenkosten</span><span>'+eur(currentValue(o,q.fees))+'</span></div>':''}
   </div>
   ${pending?'<p class="notice">Historische Teilrechnung. Eine vollständige Schlussabrechnung fehlt. Offene Gebühren sind nicht enthalten.</p>':''}
   ${q.all==null?'<p class="notice">Für die Berechnung fehlen der Preis oder historische Erwerbskosten.</p>':''}

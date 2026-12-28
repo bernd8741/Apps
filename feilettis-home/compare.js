@@ -1,11 +1,11 @@
 // A document-width table. On small screens move the visible columns together.
 const compareView=(()=>{
   let mode='Kompakt',offset=0,wide=false,capacity=0,draft=null;
-  const closed=new Set(),modes=['Kompakt','Detail','Unterschiede'];
+  const closed=new Set(),modes=['Kompakt','Detail'];
   const reference=o=>o.status==='Referenz';
-  const pool=()=>data.slice().sort((a,b)=>stages.rank(a)-stages.rank(b)||
+  const pool=()=>data.filter(o=>o.status!=='Abgesagt').sort((a,b)=>stages.rank(a)-stages.rank(b)||
     Number(b.status==='Engere Auswahl')-Number(a.status==='Engere Auswahl'));
-  const byId=k=>data.find(o=>o.id===k);
+  const byId=k=>data.find(o=>o.id===k&&o.status!=='Abgesagt');
   const items=ids=>[...ids].map(byId).filter(Boolean);
   const limit=ids=>items(ids).filter(o=>!reference(o)).length>=4;
   const width=()=>window.innerWidth<650?2:window.innerWidth<860?3:window.innerWidth<1080?4:5;
@@ -23,6 +23,8 @@ const compareView=(()=>{
     if(d)d.innerHTML='';
   }
   function layout(){
+    for(const k of selected)if(!byId(k))selected.delete(k);
+    if(draft){draft=draft.filter(byId);choices()}
     const comparing=page==='Vergleich';
     if(!comparing&&!(page==='Detail'&&origin==='Vergleich'))wide=false;
     document.body.classList.toggle('comparing',comparing);
@@ -110,7 +112,7 @@ const compareView=(()=>{
       const on=draft.includes(o.id),disabled=!on&&!reference(o)&&limit(draft);
       const arrow=(delta,dir,title)=>`<button id="ct-${dir}-${o.id}" aria-label="${esc(label(o))} ${title}" onclick="compareView.edit('${o.id}',${delta})" ${i+delta<0||i+delta>=chosen.length?'disabled':''}>${icon(dir)}</button>`;
       return `<div class="ct-option"><label><input id="ct-check-${o.id}" type="checkbox" ${on?'checked':''} ${disabled?'disabled':''} onchange="compareView.edit('${o.id}',0)">
-        <span>${esc(o.name)}<small>${esc([o.id,o.place,o.status].filter(Boolean).join(' · '))}</small></span></label>
+        <span>${esc(o.name)}<small>${esc([o.id,roomLabel(o.rooms),o.place,o.status].filter(Boolean).join(' · '))}</small></span></label>
         ${on?arrow(-1,'prev','nach links')+arrow(1,'next','nach rechts'):''}</div>`;
     };
     $id('ct-options').innerHTML=(chosen.length?'<h3>Ausgewählt · '+chosen.length+'</h3>'+chosen.map(option).join(''):'')+
@@ -154,10 +156,10 @@ const compareView=(()=>{
         <span class="ct-img" ${o.photos?.length?'':'data-scout-cover="'+o.id+'"'}>${o.photos?.length?picture(o):scout.cover(o)}</span>
         <span class="ct-name"><small>${esc(o.id)} · ${esc(o.status)}</small><b>${esc(abbreviated(o))}</b></span>
       </button>
-      <label class="ct-switch">Wechseln <span aria-hidden="true">⌄</span>
+      ${propertyInfo(o)}<label class="ct-switch">Wechseln <span aria-hidden="true">⌄</span>
       <select aria-label="${esc(label(o))} austauschen oder entfernen" onchange="compareView.swap('${o.id}',this.value)">
         <option value="">Wechseln …</option>
-        ${menu.map(a=>`<option value="${a.id}">${selected.has(a.id)?'Tauschen · ':''}${esc(a.id+' · '+a.name+(archived(a)?' · '+a.status:''))}</option>`).join('')}
+        ${menu.map(a=>`<option value="${a.id}">${selected.has(a.id)?'Tauschen · ':''}${esc(a.id+' · '+roomLabel(a.rooms)+' · '+a.name+(archived(a)?' · '+a.status:''))}</option>`).join('')}
         <option value="remove">Aus Vergleich entfernen</option>
       </select></label>
     </th>`;
@@ -172,18 +174,18 @@ const compareView=(()=>{
     function factsFor(pattern){
       return facts.filter(t=>pattern.test(t)).map(title=>[title,({o})=>{
         const values=(o.extra?.facts||[]).filter(r=>r.Merkmal===title&&r.Wert!=null&&r.Wert!=='')
-          .map(r=>[typeof r.Wert==='number'?num(r.Wert):String(r.Wert),r.Einheit].filter(Boolean).join(' '));
+          .map(r=>[typeof r.Wert==='number'?num(r.Wert):String(r.Wert),r.Einheit,/widersprüchlich|ungeklärt/i.test(r.Datenstatus||'')?'· ungeklärt':''].filter(Boolean).join(' '));
         return [...new Set(values)].join(' / ');
       }]);
     }
     const short=1,key=2;
-    const complete=({v})=>v.q.status!=='Teilrechnung'&&!v.ref;
+    const complete=({v})=>v.q.status!=='Teilrechnung'&&(!v.ref||v.factor>0);
     const exact=x=>complete(x)&&!x.v.diff;
     const overall=x=>x.scores.every(Boolean)?x.scores.reduce((n,a)=>n+a.value,0)/x.scores.length:null;
     const grade=s=>s?s.value.toFixed(1).replace('.',',')+' / 10'+(s.coverage<.999?' · '+Math.round(s.coverage*100)+' % erfasst':''):null;
     const room=/^(Badezimmer|Bäder|WC|Keller.*|Geschoss|Dachboden.*|Wohneinheiten|Raumhöhe|Abstellraum|Grundriss|Zimmeraufteilung)$/i;
     const energy=/^(HWB.*|Energie.*|Heizung.*|Wärme.*|Lüftung|Photovoltaik|fGEE.*|Warmwasser.*)$/i;
-    const known=/^(Wohnnutzfläche|Wohnfläche|Garten|Gartenanteil|Gartenfläche|Zimmer|Terrasse|Balkon|Objektart)$/i;
+    const known=/^(Breite|Länge|Standortstatus|Wohnnutzfläche|Wohnfläche|Garten|Gartenanteil|Gartenfläche|Zimmer|Terrasse|Balkon|Objektart)$/i;
     return [
       ['Bewertung',[
         ['Gemeinsam',x=>overall(x)==null?null:Math.round(overall(x)*10)+' %'+(x.scores.some(a=>a.coverage<.999)?' · teilweise':''),key,
@@ -192,21 +194,19 @@ const compareView=(()=>{
       ]],
       ['Kosten',[
         ['Inseratspreis',({v})=>money(v.q.listing),short],
-        ['Kaufpreis',({v})=>money(v.q.price),short,x=>x.v.ref?null:x.v.q.price,-1],
+        ['Kaufpreis',({v})=>money(v.q.price),short,x=>x.v.q.price,-1],
         ['Pflichtzukäufe',({v})=>v.q.required?money(v.q.required):'–'],
         ['Erwerbsnebenkosten',({v})=>eur(v.q.fees)],
         ['All-in beim Kauf',({v})=>allValue(v.q),key,x=>complete(x)?x.v.q.all:null,-1],
-        ['Kaufpreis je Wohn-m²',({o})=>o.price>0&&o.area>0?per(o)+' / m²':'Offen',short,
-          x=>!x.v.ref&&!x.v.diff&&x.o.area>0&&x.o.price>0?Math.round(x.o.price/x.o.area):null,-1],
+        ['Kaufpreis je Wohn-m²',({o})=>currentValue(o)>0&&o.area>0?per(o)+' / m²':'Offen',short,
+          x=>!x.v.diff&&x.o.area>0&&x.v.q.price>0?Math.round(x.v.q.price/x.o.area):null,-1],
         ['Bereinigt je gewichtetem m²',({v})=>valuation.units(v),key,x=>exact(x)&&x.v.rate!=null?Math.round(x.v.rate):null,-1],
         ['Rechenstand',({v,o})=>v.status+(v.ref&&v.rate!=null?' · VPI '+o.vpi.end:''),short],
         ['All-in je Wohn-m²',({o,v})=>v.q.all!=null&&o.area>0?per(o,v.q.all)+' / m²':'Offen'],
-        ['Kaufpreis mit VPI',({o})=>o.vpi?money(o.vpi.amount)+' · '+o.vpi.end:'–',short],
-        ['VPI je Wohn-m²',({o})=>o.vpi?per(o,o.vpi.amount)+' / m²':'–'],
         ['Inkl. gewählter Optionen',({v})=>v.added?'ca. '+money(v.scenario):'–'],
         ['Ausstattung abgezogen',({v})=>money(v.minus+v.added)],
         ['Bereinigter Betrag',({v})=>v.error?'Offen':money(v.adjusted*v.factor)],
-        ['Preisstand',({o})=>o.priceDate],
+        ['Preisstand',({o})=>reference(o)?o.vpi?.end:o.priceDate],
         ['Abweichung vom Bezirk',({v})=>valuation.marketText(v)],
         ['Monatliche Vorschreibung',({o})=>o.monthly==null?null:eur(o.monthly)+(o.since?' ab '+o.since:''),short],
       ]],
@@ -234,7 +234,7 @@ const compareView=(()=>{
       ]],
       ['Energie',factsFor(energy)],
       ['Lage, Sonne & Umgebung',[
-        ['Ort',({o})=>o.place],['Adresse',({o})=>o.address],
+        ['Ort',({o})=>o.place],['Adresse',({o})=>addressInfo(o).includes('<a ')?o.address:'Nur ungefähre Lage'],
         ['Umgebung',x=>summary(x,/^(?:0?1\b|Umgebung)/i)],
         ['Wohnruhe',x=>summary(x,/^(?:0?3\b|Wohnruhe)/i)],
         ['Entwicklung',x=>summary(x,/^Lageentwicklung/i)],
@@ -259,7 +259,6 @@ const compareView=(()=>{
     const cells=objects.map(x=>String(value(x)??'').trim()||'Offen');
     const missing=v=>['–','Offen','Noch offen'].includes(v);
     if(cells.every(missing)&&(!level||label.startsWith('Balkon')||label.includes('VPI')))return '';
-    if(mode==='Unterschiede'&&new Set(cells.map(v=>missing(v)?'':v)).size<2)return '';
     // Compare all selected objects, including columns currently off-screen.
     const scores=measure?objects.map(measure):[],valid=scores.filter(Number.isFinite);
     const lo=Math.min(...valid),hi=Math.max(...valid),best=direction>0?hi:lo,worst=direction>0?lo:hi;
@@ -272,13 +271,20 @@ const compareView=(()=>{
     const values=cells.slice(offset,offset+capacity).map((text,j)=>{
       const tone=missing(text)?' ct-unknown':shade(offset+j);
       const hint=tone===' ct-best'?'Bester Wert':tone===' ct-worst'?'Deutlich ungünstiger':'';
-      return '<td class="ct-value'+tone+'">'+(hint?'<span class="ct-sr">'+hint+' · </span>':'')+esc(text)+'</td>';
+      return '<td class="ct-value'+tone+'">'+(hint?'<span class="ct-sr">'+hint+' · </span>':'')+(missing(text)?'Unbekannt':esc(text))+
+        (text.includes('€')&&!label.startsWith('Monatliche')?projected(objects[offset+j].o):'')+'</td>';
     }).join('');
     return '<tr id="'+id+'" class="'+(level===2?'ct-key':'')+'"><th scope="row">'+esc(label)+'</th>'+values+'</tr>';
   }
+  function comparisonCost(o){
+    const v=valuation.calc(o);
+    if(!v.ref)return v;
+    return {...v,q:todayCost(o,v.q),minus:currentValue(o,v.minus),added:currentValue(o,v.added),scenario:currentValue(o,v.scenario),
+      a:Object.fromEntries(Object.entries(v.a).map(([k,val])=>[k,Object.hasOwn(valuation.extras,k)?currentValue(o,val):val]))};
+  }
   function draw(app){
     capacity=width();
-    const objects=items(selected).map(o=>({o,v:valuation.calc(o),scores:profiles.map(p=>score(o,p))}));
+    const objects=items(selected).map(o=>({o,v:comparisonCost(o),scores:profiles.map(p=>score(o,p))}));
     const count=objects.length;
     offset=Math.max(0,Math.min(offset,count-capacity));
     const top=toolbar();
@@ -306,10 +312,9 @@ const compareView=(()=>{
       <thead id="ct-head"><tr><th scope="col" class="ct-corner">
       <button onclick="compareView.${wide?'fullscreen':'pick'}()">${wide?'Beenden':'Auswahl'}</button>${pager}</th>
       ${shown.map(heading).join('')}</tr></thead>${sections}</table>
-      ${!sections?'<div class="ct-empty">Keine Unterschiede in den verfügbaren Angaben. <button onclick="compareView.setMode(\'Detail\')">Alle Werte zeigen</button></div>':''}
       <div class="ct-notes"><p><span class="ct-best">Bester Wert</span> <span class="ct-worst">Mindestens 15 % ungünstiger</span> · Markiert sind die Extremwerte aller ausgewählten Objekte bei vergleichbaren Einzelwerten. Größere Wohnflächen, höhere Bewertungen, niedrigere Preise und kürzere Wege gelten als günstiger.</p>
       <p>Gemeinsam zählt der Durchschnitt beider persönlichen Bewertungen. Fehlende Angaben zählen nicht als null.</p>
-      <p>Der Kaufpreis je m² bezieht sich auf die Wohnfläche. Der bereinigte Wert berücksichtigt Nebenkosten, Ausstattung und gewichtete Außenflächen.${objects.some(x=>x.v.ref)?' Bei der Referenz ist der Kaufpreis historisch, der bereinigte Wert ist inflationsbereinigt. Historische Preise sind vom Farbvergleich ausgenommen.':''}</p></div>`;
+      <p>Der Kaufpreis je m² bezieht sich auf die Wohnfläche. Der bereinigte Wert berücksichtigt Nebenkosten, Ausstattung und gewichtete Außenflächen.${objects.some(x=>x.v.ref)?' Bei der Referenz sind die Kaufkosten mit dem letzten verfügbaren VPI hochgerechnet. Das zeigt die heutige Kaufkraft des damaligen Preises.':''}</p></div>`;
     const grid=document.querySelector('.ct-grid');
     if(grid&&count>capacity){
       let start;

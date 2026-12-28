@@ -65,7 +65,7 @@
     'Markt_ID','Segment','Wohnfläche_m2','Angebot_EUR','Abruf',
     'Check_ID','Prüfpunkt_ID','Erledigt','Vergleich_ID','Bereich','Feld','Zeitpunkt_UTC','Vorgänger_ID',
     'Bild_ID','Motiv','Bildtitel','Reihenfolge','WebP_1','WebP_2',
-    'Objekt_ID','Anzeigename','Rolle','Status','Objektart','Ort/Gemeinde','Stand','Objektordner','Inseratslink',
+    'Objekt_ID','Anzeigename','Rolle','Status','Objektart','Ort/Gemeinde','PLZ','Adresse','Stand','Objektordner','Inseratslink',
     'Angabe_ID','Merkmal','Wert','Einheit','Datenstatus','Eintrag_ID','Datum','Art','Betrag','Währung',
     'Index_ID','Indexwert','Bezugsmonat','Reihe','Quelle_ID','Titel','Original_Link','Drive_Link',
     'Punkt_ID','Typ','Prüfstatus','Beschreibung','Urheber','Risiko_ID','Thema','Ampel','Befund/Unsicherheit','Nötige Prüfung',
@@ -166,6 +166,7 @@
     if(!preserve)resetNavigation(mode==='snapshot'?mapped.favorites:[]);
     liveMode=mode;welcome(false);draftChanges=false;
     data=mapped.result.map(stages.apply);prefs=mapped.newPrefs;names=mapped.names;
+    sheetWrite.bind(isDatabase()?config:null,loadGIS);
     const shared=priceSync.bind(isDatabase()?config:null,latest?.tables||[],mode,saveView,async()=>{
       const res=token?await homeSheets.prices(config.sheet,token):await homeSheets.request(session,'prices');
       if(res.status!==200)throw Error(String(res.status));
@@ -180,7 +181,7 @@
       return res.rows;
     },loadGIS);
     visits.bind(isDatabase()?config.sheet:'',checks);
-    dossier.bind(isDatabase()?config:null,latest?.tables,saveView);
+    dossier.bind(isDatabase()?config:null,latest?.tables,saveView,async()=>token?homeSheets.events(config.sheet,token):homeSheets.request(session,'events'));
     $('sheets-refresh').hidden=!isDatabase();
     $('sheets-disconnect').hidden=!mode;
     $('open-table').hidden=!isDatabase();
@@ -364,7 +365,7 @@
   };
   $('forget-config').onclick=()=>{
     if(!confirm('Diese Verbindung und alle dafür im Browser gespeicherten Wertungen, Gewichte, lokalen Entwürfe und Häkchen löschen? Geteilte Preisangaben und Häkchen in Google Sheets bleiben erhalten. Auch nicht synchronisierte Werte gehen verloren.'))return;
-    if(!priceSync.forget(config.sheet)||!valuation.forget(config.sheet)||!visits.forget(config.sheet)||!ratings.forget(config.sheet)){alert('Lokale Werte konnten nicht gelöscht werden. Bitte Websitedaten prüfen.');return}
+    if(!scout.forget(config.sheet)||!dossier.forget(config.sheet)||!priceSync.forget(config.sheet)||!valuation.forget(config.sheet)||!visits.forget(config.sheet)||!ratings.forget(config.sheet)){alert('Lokale Werte konnten nicht gelöscht werden. Bitte Websitedaten prüfen.');return}
     stop();config.client=defaultClient;config.sheet='';
     try{localStorage.removeItem(configKey)}catch{}
     $('welcome-table').removeAttribute('href');

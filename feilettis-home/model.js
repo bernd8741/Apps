@@ -82,7 +82,7 @@ function convert(tables){
       const row=matching.find(x=>/^Tür.zu.Tür\b/i.test(x['Abschnitt/Umfang']))||matching.find(x=>/^Richtwert\b/i.test(x['Abschnitt/Umfang']));
       return number(row?.Minuten);
     }
-    return {id,photos:galleryFor(byId('Bild_ID')),name:r.Anzeigename,type:r.Objektart,status:reference?'Referenz':r.Status||'Offen',place:r['Ort/Gemeinde'],address:r.Adresse,
+    return {id,photos:galleryFor(byId('Bild_ID')),name:r.Anzeigename,type:r.Objektart,status:reference?'Referenz':r.Status||'Offen',place:r['Ort/Gemeinde'],postal:r.PLZ,address:r.Adresse,
       price:number(offer?.Betrag),priceType:offer?.Art,priceDate:offer?.Datum,vpi:reference?inflation(indices,contract):null,
       monthly:number(monthly?.Betrag),since:monthly?.Datum,area:areas.length?Math.min(...areas):null,high:areas.length?Math.max(...areas):null,
       garden:val('Gartenanteil','Gartenfläche','Garten'),terrace:val('Terrasse'),rooms:val('Zimmer'),
@@ -100,3 +100,33 @@ function convert(tables){
   return {result,newPrefs,names:labels.map((p,i)=>persons[i]||p)};
 }
 
+
+function objectFact(o,key){
+  return o?.extra?.facts?.find(x=>x.Merkmal===key)?.Wert;
+}
+function roomLabel(v){
+  return number(v)>0?num(number(v))+' Zimmer':'Zimmer unbekannt';
+}
+function addressInfo(o,d={},place=''){
+  const status=objectFact(o,'Standortstatus'),hint=String(d.Ortshinweis||'');
+  const raw=String(o?.address||(d.Genauigkeit==='Adresse'?hint.split(' · ')[0]:'')).trim();
+  const exact=(status?status==='Exakt bestätigt':!/unbestätigt|ungeklärt|vermutlich|ungefähr/i.test(raw+' '+hint))
+    && /[a-zäöüß].*?\s\d{1,4}[a-z]?(?:$|[,_ /-])/i.test(raw.split(',')[0]);
+  if(!exact)return '<span class="fh-address approx">⚠️ nur ungefähre Lage</span>';
+  const addr=raw.split('_')[0],town=o?.place||place||hint.split(' · ')[1];
+  const query=[addr,...(addr.includes(',')?[]:[o?.postal,town]),'Österreich'].filter(Boolean).join(' ');
+  return '<a class="fh-address" rel="noopener noreferrer" target="_blank" href="https://www.google.com/maps/search/?api=1&amp;query='+esc(encodeURIComponent(query))+'">✅ bekannt · '+esc(addr)+' ↗</a>';
+}
+function propertyInfo(o,d,place,rooms=o?.rooms){
+  return '<div class="fh-info"><b class="fh-rooms">'+roomLabel(rooms)+'</b>'+addressInfo(o,d,place)+'</div>';
+}
+function currentValue(o,value=o.price){
+  if(o.status!=='Referenz'||value==null)return value;
+  return o.price>0&&o.vpi?.amount>0?value*(o.vpi.amount/o.price):null;
+}
+function projected(o){
+  return o.status==='Referenz'&&o.vpi?.amount>0?'<small class="fh-vpi">hochgerechnet</small>':'';
+}
+function todayCost(o,q){
+  return o.status!=='Referenz'?q:{...q,price:currentValue(o,q.price),fees:currentValue(o,q.fees),all:currentValue(o,q.all),listing:null};
+}

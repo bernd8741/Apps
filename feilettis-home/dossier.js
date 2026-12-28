@@ -7,15 +7,24 @@ const dossier=(()=>{
   function url(v){
     try{const u=new URL(String(v));return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}
   }
-  function bind(config,tables,saveView){
-    if(source?.sheet!==config?.sheet||!config){
+  function bind(config,tables,saveView,readEvents){
+    if(source?.sheet!==config?.sheet||source?.client!==config?.client||!config){
       editing?.abort();editing=null;
       for(const name of ['floor-view','event-form']){
         const el=$id(name);if(el.open)el.close();el.replaceChildren();
       }
+      source=config?{sheet:config.sheet,client:config.client,queue:[]}:null;
+      if(source)try{
+        source.queue=JSON.parse(localStorage.getItem(storage(source))||'[]').filter(x=>Array.isArray(x.row)&&x.row.length===fields.length&&/^V-/.test(x.row[0]));
+      }catch{source.storageFailed=true}
     }
-    source=config?{sheet:config.sheet,client:config.client}:null;
     book=tables||[];cache=saveView;
+    if(source){
+      source.read=readEvents;
+      previewPending();
+      if(source.queue.length)sync();
+    }
+    notice();
   }
   function report(o){
     if(!liveMode)return '';
@@ -106,20 +115,144 @@ const dossier=(()=>{
     window.scrollTo(0,y);
   }
 
-  // Authorize a single manual log entry separately from rating sync.
+  const storage=s=>'fh-event-draft-v1:'+s.sheet;
+  function forget(sheet){
+    try{localStorage.removeItem(storage({sheet}));return true}catch{return false}
+  }
+  function keep(s){
+    try{
+      if(s.queue.length)localStorage.setItem(storage(s),JSON.stringify(s.queue));
+      else localStorage.removeItem(storage(s));
+      s.storageFailed=false;
+    }catch{s.storageFailed=true}
+    notice();
+  }
+  function notice(){
+    const s=source,el=$id('event-notice');
+    if(!el)return;
+    const item=s?.queue[0];
+    el.hidden=!item;
+    if(!item){el.innerHTML='';return}
+    const prefix=esc(item.row[1])+' · '+(s.storageFailed?'Nur im Arbeitsspeicher. ':'');
+    if(item.conflict){
+      el.innerHTML=prefix+'Status gleichzeitig geändert. <button onclick="dossier.resolve(false)">Tabelle · '+esc(item.conflict.status)+'</button> <button onclick="dossier.resolve(true)">Mein Entwurf · '+esc(item.row[7])+'</button>';
+      return;
+    }
+    el.innerHTML=prefix+(s.busy?'Abgleich läuft …':!sheetWrite.current(s)?'Änderung ausstehend. <button onclick="sheetWrite.renew()">Google freigeben</button>':
+      esc(s.problem||'Änderung ausstehend.')+' <button onclick="dossier.sync()">Erneut versuchen</button>');
+  }
+  function previewPending(){
+    for(const {row} of source.queue){
+      const o=data.find(o=>o.id===row[1]);
+      if(o&&row[4]==='Objektstatus')o.status=stages.normalize(row[7]);
+    }
+  }
+  function enqueue(row,o){
+    const s=source;
+    const previous=s.queue.filter(x=>x.row[1]===o.id&&x.row[4]==='Objektstatus').at(-1);
+    s.queue.push({row,base:previous?.row[0]||stages.last(o.extra.events,o.id)?.Verlauf_ID||''});
+    keep(s);previewPending();
+    if(row[4]==='Objektstatus')stages.changed(o);
+    if(sheetWrite.current(s))sync();else sheetWrite.renew();
+  }
+  function stage(o,next){
+    if(!source||!book.some(t=>t[0]?.includes('Verlauf_ID'))){alert('Bitte Kontaktverlauf laden.');return}
+    const now=new Date(),date=new Date(+now-now.getTimezoneOffset()*60000).toISOString();
+    enqueue(['V-'+crypto.randomUUID(),o.id,date.slice(0,10),date.slice(11,16),'Objektstatus','Intern',o.status+' → '+next,next,'','',''],o);
+  }
+  function resolve(mine){
+    const s=source,item=s?.queue[0];
+    if(!item?.conflict||s.busy)return;
+    const {id,status}=item.conflict;
+    if(mine){item.base=id;item.row[6]=status+' → '+item.row[7];delete item.conflict}
+    else{
+      s.queue.shift();
+      for(const x of s.queue)if(x.base===item.row[0])x.base=id;
+      const o=data.find(o=>o.id===item.row[1]);if(o)o.status=status;
+    }
+    keep(s);previewPending();render();sync();
+  }
+  function accept(rows){
+    const i=book.findIndex(t=>t[0]?.includes('Verlauf_ID'));
+    if(i<0||JSON.stringify(book[i])===JSON.stringify(rows))return;
+    book[i]=rows;
+    const events=records(rows);
+    for(const o of data){
+      o.extra.events=events.filter(r=>r.Objekt_ID===o.id);
+      stages.apply(o);
+    }
+    previewPending();cache();
+    if(!document.activeElement?.matches('input,textarea,select')||page==='Vergleich'||page==='Übersicht')render();
+    else{compareView.layout();nav()}
+  }
+  async function sync(poll=false){
+    const s=source;
+    if(!s||s.busy||s.queue[0]?.conflict||(!s.queue.length&&!poll))return;
+    const token=sheetWrite.current(s)?.access_token;
+    if(!token&&s.queue.length){notice();return}
+    s.busy=true;s.problem='';notice();
+    const abort=editing=new AbortController(),timeout=setTimeout(()=>abort.abort(),20000);
+    const base='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(s.sheet)+'/values/'+encodeURIComponent("'Kontaktverlauf'!A:K");
+    const request=async row=>{
+      if(!token)return s.read();
+      if(!sheetWrite.valid(s,token)||source!==s)throw Error();
+      const res=await fetch(base+(row?':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS':'?valueRenderOption=UNFORMATTED_VALUE'),{
+        headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',credentials:'omit',redirect:'error',signal:abort.signal,
+        ...(row?{method:'POST',body:JSON.stringify({values:[row]})}:{})});
+      sheetWrite.check(res,token);
+      if(!res.ok)throw Error();
+      return {status:200,rows:(await res.json()).values};
+    };
+    const read=async()=>{
+      const res=await request();
+      if(res.status!==200||!fields.every((k,i)=>res.rows?.[0]?.[i]===k))throw Error();
+      return res.rows;
+    };
+    try{
+      let rows=await read();
+      while(s===source&&s.queue.length&&token){
+        const item=s.queue[0],{row}=item;
+        let stored=rows.find(r=>r[0]===row[0]);
+        if(!stored){
+          if(row[4]==='Objektstatus'){
+            const last=stages.last(records(rows),row[1]);
+            if((last?.Verlauf_ID||'')!==item.base){
+              item.conflict={id:last?.Verlauf_ID||'',status:last?.Kontaktstatus||'Offen'};keep(s);break;
+            }
+          }
+          await request(row);
+          rows=await read();
+          if(s!==source)return;
+          stored=rows.find(r=>r[0]===row[0]);
+        }
+        if(!matchesEntry(stored,row))throw Error();
+        s.queue.shift();keep(s);
+      }
+      if(s===source)accept(rows);
+    }catch{s.problem='Speicherstand unbestätigt. Automatischer Neuversuch folgt.'}
+    finally{
+      clearTimeout(timeout);s.busy=false;notice();
+      if(s===source&&s.queue.length&&!s.queue[0].conflict&&sheetWrite.current(s))
+        setTimeout(()=>{if(s===source)sync()},s.problem?15000:0);
+    }
+  }
+  sheetWrite.onChange(()=>{if(source){notice();sync()}});
+  const poll=()=>{if(!document.hidden&&!document.querySelector('dialog[open]'))sync(true)};
+  setInterval(poll,30000);
+  window.addEventListener('online',poll);
+  document.addEventListener('visibilitychange',poll);
   function matchesEntry(stored,row){
     // Sheets omits empty columns at the end of a row.
     const normalized=value=>String(value??'').replace(/\r\n?/g,'\n');
     return !!stored&&fields.every((_,i)=>normalized(stored[i])===normalized(row[i]));
   }
-  function add(change){
-    if(change&&(!source||!book.some(t=>t[0]?.includes('Verlauf_ID')))){alert('Bitte Google verbinden und den Kontaktverlauf laden.');return}
-    const o=change?.o||obj(),s=source,dialog=$id('event-form');
+  function add(){
+    const o=obj(),s=source,dialog=$id('event-form');
     if(!s||!o||dialog.open)return;
     const contacts=o.extra.contacts,now=new Date(),dateNow=new Date(+now-now.getTimezoneOffset()*60000).toISOString();
     const select=(title,key,list)=>`<label>${title}<select name="${key}">${list.map(v=>'<option>'+esc(v)+'</option>').join('')}</select></label>`;
     dialog.innerHTML=`<form><div class="case-title"><h2>Eintrag hinzufügen</h2><button class="round" type="button" aria-label="Schließen">${icon('close')}</button></div>
-      <p>${esc(label(o))}</p>
+      <p>${esc(label(o))} · ${roomLabel(o.rooms)}</p>
       <div class="event-grid"><label>Datum<input type="date" name="date" required value="${dateNow.slice(0,10)}"></label><label>Uhrzeit<input type="time" name="time" value="${dateNow.slice(11,16)}"></label>
       ${select('Kanal','channel',['E-Mail','Telefonat','Nachricht','Kontaktformular','Persönlich','Notiz'])}
       ${select('Richtung','direction',['Ausgehend','Eingehend','Intern'])}</div>
@@ -129,96 +262,19 @@ const dossier=(()=>{
       <label>Nächster Schritt (optional)<input name="next" maxlength="250"></label>
       <label>Link zur Quelle (optional)<input type="url" name="url" placeholder="https://" maxlength="2000"></label>
       <small>Google fragt nach Bearbeitungszugriff auf alle Tabellen. Die App speichert den Eintrag und gleicht offene Besichtigungschecks ab. Es wird keine Nachricht versendet.</small>
-      <p id="entry-info" role="status" aria-live="polite"></p><button class="primary" type="submit">In Google Sheets speichern</button></form>`;
-    if(change)dialog.innerHTML=`<form><div class="case-title"><h2>Objektstatus ändern</h2><button class="round" type="button" aria-label="Schließen">${icon('close')}</button></div>
-      <p>${esc(o.name)}</p><p><b>${esc(o.status)} → ${esc(change.next)}</b></p>
-      <label>Grund (optional)<textarea name="note" rows="2" maxlength="500"></textarea></label>
-      <small>Der Status gilt für euch beide. Google fragt nach Tabellenzugriff. Die App ergänzt den Kontaktverlauf und gleicht offene Besichtigungschecks ab. Niemand wird benachrichtigt.</small>
-      <p id="entry-info" role="status"></p><button class="primary" type="submit">In Google Sheets speichern</button></form>`;
+      <p id="entry-info" role="status" aria-live="polite"></p><button class="primary" type="submit">Eintrag hinzufügen</button></form>`;
     const form=dialog.querySelector('form'),info=$id('entry-info');
-    const uid='V-'+crypto.randomUUID();
-    let sending=false,attempt=0,waiting;
-    form.querySelector('.round').onclick=()=>{if(!sending)dialog.close()};
-    dialog.oncancel=e=>{if(sending)e.preventDefault()};
-    dialog.onclose=()=>{clearTimeout(waiting);attempt++;dialog.replaceChildren()};
-    const lock=on=>{for(const element of form.elements)element.disabled=on};
-    const ready=msg=>{clearTimeout(waiting);attempt++;sending=false;lock(false);info.textContent=msg;editing=null};
+    form.querySelector('.round').onclick=()=>dialog.close();
+    dialog.onclose=()=>dialog.replaceChildren();
     form.onsubmit=e=>{
-      e.preventDefault();if(sending||source!==s)return;
-      const auth=window.google?.accounts?.oauth2;
-      if(!auth&&!sheetWrite.current(s)){ready('Bitte Google verbinden und erneut versuchen.');return}
+      e.preventDefault();if(source!==s)return;
       const fd=new FormData(form),v=k=>String(fd.get(k)||'').trim();
-      if(!change&&(!v('note')||v('url')&&!url(v('url')))){ready('Bitte eine Notiz und bei Bedarf einen gültigen HTTPS-Link eingeben.');return}
-      const row=change?[uid,o.id,dateNow.slice(0,10),dateNow.slice(11,16),'Objektstatus','Intern',o.status+' → '+change.next+(v('note')?' · '+v('note'):''),change.next,'','','']:[uid,o.id,v('date'),v('time'),v('channel'),v('direction'),v('note'),v('status')==='Unverändert'?'':v('status'),v('next'),v('url'),contacts[Number(v('who'))]?.Kontakt_ID||''];
-      const ticket=++attempt;
-      const active=()=>ticket===attempt&&s===source&&dialog.open;
-      const denied=()=>{if(active())ready('Keine Freigabe. Der Eintrag wurde nicht gespeichert.')};
-      waiting=setTimeout(()=>{if(active())ready('Keine Antwort von Google. Deine Eingabe ist noch da. Bitte erneut versuchen.')},90000);
-      sending=true;lock(true);info.textContent='Auf Google-Freigabe warten …';
-      try{
-        sheetWrite.authorize(s,{error_callback:denied,callback:async result=>{
-          if(!active())return;
-          clearTimeout(waiting);
-          if(!sheetWrite.valid(s,result.access_token)){denied();return}
-          const abort=editing=new AbortController(),timeout=setTimeout(()=>abort.abort(),18000);
-          const base='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(s.sheet)+'/values/'+encodeURIComponent("'Kontaktverlauf'!A:K");
-          const opts={headers:{Authorization:'Bearer '+result.access_token},signal:abort.signal,cache:'no-store',credentials:'omit',redirect:'error'};
-          try{
-            info.textContent='Eintrag wird gespeichert …';
-            const readLog=async()=>{
-              const response=await fetch(base,opts);
-              sheetWrite.check(response,result.access_token);
-              if(response.status===403)throw Error('forbidden');
-              if(!response.ok)throw Error();
-              return (await response.json()).values;
-            };
-            const rows=await readLog();
-            if(!fields.every((k,i)=>rows?.[0]?.[i]===k)){ready('Spalten im Kontaktverlauf prüfen. Nichts geschrieben.');return}
-            if(!active())return;
-            let stored=rows.find(r=>r[0]===uid);
-            if(!stored&&change&&stages.last(records(rows),o.id)?.Verlauf_ID!==stages.last(o.extra.events,o.id)?.Verlauf_ID){
-              ready('Der Status wurde inzwischen geändert. Bitte schließen und aktualisieren.');return;
-            }
-            if(!stored){
-              if(!sheetWrite.valid(s,result.access_token)){denied();return}
-              const sent=await fetch(base+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS&includeValuesInResponse=true',{...opts,method:'POST',
-                headers:{...opts.headers,'Content-Type':'application/json'},body:JSON.stringify({values:[row]})});
-              sheetWrite.check(sent,result.access_token);
-              if(sent.status===403)throw Error('forbidden');
-              if(!sent.ok)throw Error();
-              stored=(await sent.json()).updates?.updatedData?.values?.[0];
-              if(!matchesEntry(stored,row))stored=(await readLog())?.find(r=>r[0]===uid);
-            }
-            if(!active())return;
-            if(!stored)throw Error();
-            if(!matchesEntry(stored,row)){
-              ready('Google enthält eine abweichende Fassung dieses Eintrags. Nichts überschrieben. Bitte den Text kopieren und den Verlauf aktualisieren.');
-              return;
-            }
-            const tabRows=book.find(t=>t[0]?.includes('Verlauf_ID'));
-            const record=records([fields,stored])[0];
-            if(!tabRows.some(r=>r[0]===uid))tabRows.push(tabRows[0].map(k=>record[k]??''));
-            if(!o.extra.events.some(ev=>ev.Verlauf_ID===uid))o.extra.events.push(record);
-            if(change)stages.apply(o);
-            const cached=cache();sending=false;editing=null;dialog.close();
-            if(change)stages.changed(o);else render();
-            const log=document.querySelector('.chronicle');
-            if(log){
-              log.open=true;
-              const ok=document.createElement('p');ok.setAttribute('role','status');
-              ok.textContent='Eintrag in Google Sheets gespeichert.';
-              log.before(ok);
-            }
-            if(!cached)alert('Eintrag in Google Sheets gespeichert. Lokale Schnellstartkopie konnte nicht aktualisiert werden.');
-          }catch(error){
-            if(active())ready(error.message==='forbidden'?'Kein Schreibzugriff. Bitte das Google-Konto mit Bearbeitungsrecht wählen. Deine Eingabe bleibt erhalten.':'Speicherung nicht bestätigt. Erneut versuchen prüft zuerst, ob der Eintrag schon da ist.');
-          }
-          finally{clearTimeout(timeout)}
-        }});
-      }catch{denied()}
+      if(!v('note')||v('url')&&!url(v('url'))){info.textContent='Bitte eine Notiz und bei Bedarf einen gültigen HTTPS-Link eingeben.';return}
+      const row=['V-'+crypto.randomUUID(),o.id,v('date'),v('time'),v('channel'),v('direction'),v('note'),v('status')==='Unverändert'?'':v('status'),v('next'),v('url'),contacts[Number(v('who'))]?.Kontakt_ID||''];
+      dialog.close();enqueue(row,o);
     };
     dialog.showModal();
   }
-  return {bind,report,review,plans,view,contact,add,jump};
+  return {stage,resolve,sync,forget,bind,report,review,plans,images,view,contact,add,jump};
 })();
 

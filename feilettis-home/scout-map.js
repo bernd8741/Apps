@@ -86,7 +86,7 @@ const homeMap=(()=>{
         <div class="hm-float hm-zoom">${button('in','Vergrößern','plus')}${button('out','Verkleinern','minus')}</div></div>
       <div class="hm-info" role="status"></div>
       <div class="hm-zone" hidden></div>
-      <button class="hm-float hm-list" data-hm="list">${icon('list')} Zur Liste</button>
+      <button class="hm-float hm-list" data-hm="list">${icon('list')} Immobilien</button>
       <div class="hm-sheet" hidden></div>
       <a class="hm-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap-Mitwirkende</a>
       <div class="hm-dim" hidden></div><div class="hm-menu" role="dialog" aria-modal="true" hidden></div>
@@ -122,7 +122,7 @@ const homeMap=(()=>{
     }
     function info(){
       const missing=items.length-points.length;
-      const line=message||(!items.length?'Keine Treffer · Filter ändern':missing?missing+' ohne Kartenposition · zur Liste':tiles.querySelector('.hm-failed')?'Kartenhintergrund teilweise nicht verfügbar':'');
+      const line=message||(!items.length?'Keine Treffer · Filter ändern':missing?missing+' ohne Kartenposition · in der Auswahl':tiles.querySelector('.hm-failed')?'Kartenhintergrund teilweise nicht verfügbar':'');
       q('info').textContent=line;q('info').hidden=!line;
     }
     function background(){
@@ -158,7 +158,7 @@ const homeMap=(()=>{
         out.push(`<div class="hm-disk ${t==='Ausschließen'?'hm-exclude':''}" style="${pos(...xy(project(+a,+b)))};width:${d}px;height:${d}px"></div>`);
       }
       const anchors=visibleRefs().map(r=>{const [x,y]=xy(r.point);return {r,x,y}});
-      const spacing=[54,98,108,76,88,88,88][state.metric];
+      const spacing=[70,98,108,76,88,88,88][state.metric];
       pinGroups=groups(points.map(item=>{const [x,y]=xy(item.point);return {x,y,item}}),spacing);
       for(const [index,g] of pinGroups.entries()){
         const many=g.items.length>1,active=g.items.includes(selected),r=active?selected:g.items[0];
@@ -166,7 +166,7 @@ const homeMap=(()=>{
         if(active)[x,y]=xy(r.point);
         if(x< -100||y< -100||x>W()+100||y>H()+100)continue;
         occupied.push([x,y,spacing/2,23]);
-        const title=many?g.items.length+' Immobilien anzeigen':'Nr. '+r.no+' · '+r.title+' · '+position(r)+' · '+stages[r.status];
+        const title=many?g.items.length+' Immobilien anzeigen':(r.object?'':'Nr. ')+r.no+' · '+r.title+' · '+position(r)+' · '+stages[r.status];
         const text=many?icon('layers')+g.items.length:esc(label(r,state.metric));
         out.push(`<button data-hm="point" data-index="${index}" aria-label="${esc(title)}" aria-pressed="${active}" class="hm-marker ${many?'hm-group':'hm-s'+r.status} ${!many&&!exact(r)?'hm-approx':''}" style="${pos(x,y)}">${text}</button>`);
       }
@@ -218,18 +218,18 @@ const homeMap=(()=>{
         sheet.innerHTML=head+`<div class="hm-details">${place}${detail(r)}</div>`;return;
       }
       const stats=[r.area!=null?r.area+' m²':'',r.garden!=null?r.garden+' m² Garten':'',r.rooms!=null?r.rooms+' Zi.':''].filter(Boolean).join(' · ');
-      const gallery=r.pictures.length?`<div class="hm-photos">${r.pictures.map((p,j)=>`<button data-scout="zoom" data-key="${esc(r.id)}" data-index="${j}" aria-label="Foto ${j+1} vergrößern"><img alt="" draggable="false" referrerpolicy="no-referrer" src="${esc(p)}"></button>`).join('')}</div>
+      const gallery=r.pictures.length?`<div class="hm-photos">${r.pictures.map((p,j)=>`<button data-scout="zoom" data-key="${esc(r.photoKey||r.id)}" data-index="${j}" aria-label="Foto ${j+1} vergrößern"><img alt="" draggable="false" referrerpolicy="no-referrer" src="${esc(p)}"></button>`).join('')}</div>
         ${r.pictures.length>1?'<span class="hm-frame"></span>':''}`:icon('home');
-      const action=r.status===2?'':`<button data-scout="${r.status===1?'unstar':'star'}" data-key="${esc(r.id)}" class="hm-star" aria-pressed="${r.status===1}">${icon('heart')}${r.status===1?'Vorgemerkt':'Vormerken'}</button>`;
+      const action=r.object||r.status===2?'':`<button data-scout="${r.status===1?'unstar':'star'}" data-key="${esc(r.id)}" class="hm-star" aria-pressed="${r.status===1}">${icon('heart')}${r.status===1?'Vorgemerkt':'Vormerken'}</button>`;
       sheet.innerHTML=head+`<div class="hm-quick">
         <div class="hm-intro"><div class="hm-photo">${gallery}</div>
           <div class="hm-copy" data-swipe>
             <div class="hm-place"><span>${esc(r.place)}</span><b>${r.score==null?'':r.score+' %'}</b></div>
-            <strong><span class="hm-no hm-s${r.status}">${r.no}</span> ${esc(r.title)}</strong>
+            <strong><span class="hm-no hm-s${r.status}">${esc(r.no)}</span> ${esc(r.title)}</strong>
             <div>${esc(stats)}</div>
           </div></div>
-        <div data-swipe>${place}
-          <div class="hm-cost"><span>Inserat <b>${price(r.price)}</b></span><span>${r.partial?'Teilbetrag':'All-in'} <b>${r.estimated?'ca. ':''}${price(r.total)}</b></span></div>
+        <div data-swipe>${r.info}${place}
+          <div class="hm-cost"><span>${r.object?'Kaufpreis':'Inserat'} <b>${price(r.price)}${r.object?projected(r.object):''}</b></span><span>${r.partial?'Teilbetrag':'All-in'} <b>${r.estimated?'ca. ':''}${price(r.total)}${r.object?projected(r.object):''}</b></span></div>
           <div class="hm-travel">${['Auto · KNAPP','Auto · VTU','Öffis · Jakomini'].map((t,j)=>`<span>${t}<b>${r.minutes[j]==null?'offen':'≈ '+esc(r.minutes[j])+' min'}</b></span>`).join('')}</div>
         </div><div class="hm-actions">${action}<button class="primary" data-hm="toggle">Details ansehen</button></div>
       </div>`;
@@ -281,7 +281,7 @@ const homeMap=(()=>{
         body+='<p>Ein gestrichelter Kreis zeigt eine ungefähre Lage. Der Kreis ist kein gemessener Radius. Die Hintergrundkarte wird von OpenStreetMap geladen.</p>';
       }else{
         const list=subset||items;
-        body=list.map(r=>option('select',items.indexOf(r),`<span class="hm-no hm-s${r.status}">${r.no}</span><span>${esc(r.title)}<small>${esc(r.place)} · ${esc(position(r))} · ${price(r.price)}</small></span>`,r===selected)).join('')||'<p>Keine Immobilien für diesen Filter.</p>';
+        body=list.map(r=>option('select',items.indexOf(r),`<span class="hm-no hm-s${r.status}">${esc(r.no)}</span><span>${esc(r.title)}<small>${roomLabel(r.rooms)} · ${esc(r.place)} · ${esc(position(r))} · ${price(r.price)}</small></span>`,r===selected)).join('')||'<p>Keine Immobilien für diesen Filter.</p>';
         if(subset)menu.dataset.group=JSON.stringify(subset.map(r=>r.id));
       }
       menu.innerHTML=`<div class="hm-head"><strong>${title}</strong>${button('hide','Schließen','close')}</div><div class="hm-options">${body}</div>`;
