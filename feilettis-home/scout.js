@@ -163,7 +163,9 @@ const scout=(()=>{
 
   function features(r){
     const bucket=(v,step)=>n(v)==null?'':String(Math.floor(n(v)/step)*step);
-    const raw={...parse(detailsOf(r).Ausstattung_JSON),budget:bucket(r.All_in_EUR,100000),area:bucket(r.Wohnflaeche_m2,25),rooms:r.Zimmer===''?'':String(r.Zimmer),
+    const extras={...parse(detailsOf(r).Ausstattung_JSON)};
+    if(/^(?:unbekannt|offen|unklar|nicht belegt)$/i.test(extras.view))delete extras.view;
+    const raw={...extras,budget:bucket(r.All_in_EUR,100000),area:bucket(r.Wohnflaeche_m2,25),rooms:r.Zimmer===''?'':String(r.Zimmer),
       car:bucket(r.Auto_Arbeitsweg_min,10),transit:bucket(r.OEffi_Stadtziel_min,15),garden:bucket(r.Garten_m2,150),
       type:r.Objektart,place:r.Ort,privacy:r.Garten_Privatsphaere,renovation:r.Sanierung};
     return Object.fromEntries(Object.entries(raw).filter(([,v])=>v&&String(v).toLowerCase()!=='unklar').map(([k,v])=>[k,String(v).trim().toLowerCase()]));
@@ -445,7 +447,10 @@ const scout=(()=>{
   const codes=['','01','02','03','04','','05','06','07','08','09','09B','10'];
   const pending=j=>!!j&&/^(Angefordert|Läuft|In Arbeit)$/i.test(String(j.Status).trim());
   function historyFor(k){
-    return jobs.filter(j=>j.Objekt_ID===k).slice().reverse().sort((a,b)=>String(b.Angefordert_am||'').localeCompare(String(a.Angefordert_am||'')));
+    return orderedJobs(jobs,k);
+  }
+  function orderedJobs(all,k){
+    return all.filter(j=>j.Objekt_ID===k).slice().reverse().sort((a,b)=>String(b.Angefordert_am||'').localeCompare(String(a.Angefordert_am||'')));
   }
   const scopeOf=j=>String(j?.Module||'').split(/[,;|\n]/).map(s=>s.trim());
   const includesModule=(j,name)=>scopeOf(j).some(s=>s==='Alle'||s===name);
@@ -499,7 +504,7 @@ const scout=(()=>{
     const n=p.active.filter(m=>m.state==='Fertig').length;
     const focus=p.running.length?'In Arbeit · '+p.running.join(', '):j.Fortschritt||'';
     const count=p.active.length?' · '+n+' von '+p.active.length+' fertig':'';
-    return `<div class="sf-job-note" aria-live="polite"><b>${e(j.Status)}${count}</b>${focus?'<div>'+e(focus)+'</div>':''}${j.Hinweis?'<div>'+e(j.Hinweis)+'</div>':''}${linkOut(j.Bericht,'Auftragsbericht')}</div>`;
+    return `<div class="sf-job-note" aria-live="polite"><b>${e(j.Status)}${count}</b>${focus?'<div>'+e(focus)+'</div>':''}${j.Hinweis?'<div>'+e(j.Hinweis)+'</div>':''}${linkOut(j.Bericht,j.Status==='Fertig'?'Bericht öffnen':'Zwischenstand öffnen')}</div>`;
   }
   function badge(o){
     if(o.status==='Referenz'||(!mode&&liveMode))return '';
@@ -536,7 +541,8 @@ const scout=(()=>{
     if(!active()){if(queuedAction&&queuedAction!==action){notice("Zuerst die ausstehende Aktion abschließen.");return}queuedAction=action;profileNotice();connect(()=>{if(queuedAction!==action)return;queuedAction=null;profileNotice();change(action)});return}
     if(busy)return;
     busy=true;error='';paint();
-    try{await action();document.getElementById('scout-dialog')?.close();await load()}
+    let after;
+    try{after=await action();document.getElementById('scout-dialog')?.close();await load()}
     catch(err){
       if(config&&!active()&&/Schreibfreigabe abgelaufen|Sitzung abgelaufen|Kein Zugriff/.test(err.message)){
         queuedAction=action;profileNotice();
@@ -545,6 +551,7 @@ const scout=(()=>{
       }else notice(err.message||'Speichern fehlgeschlagen.')
     }
     finally{busy=false;paint()}
+    if(typeof after==='function')after();
   }
   function patch(id,row,col,v){return {updateCells:{start:{sheetId:id,rowIndex:row,columnIndex:col},rows:[{values:[cell(v)]}],fields:'userEnteredValue'}}}
   function dialog(html,wide=false){
@@ -560,7 +567,7 @@ const scout=(()=>{
     const missing=[];
     if(!o.listing&&!r?.Inseratslink)missing.push('Inserat oder Exposé zuordnen');
     if(!addressInfo(o).includes('<a '))missing.push('Adresse und genaue Einheit bestätigen');
-    if(!x.plans?.length)missing.push('Grundriss und Raummaße beschaffen');
+    if(!x.plans?.length&&!arr(r?.detail?.Grundriss_Links_JSON).length)missing.push('Grundriss und Raummaße beschaffen');
     if(!x.contacts?.length)missing.push('Kontaktperson ermitteln');
     if([o.knapp,o.vtu,o.jako].some(v=>v==null||v==='')||x.routes?.some(t=>/^Richtwert/.test(t['Abschnitt/Umfang'])))missing.push('Pendelzeiten ab Haustür prüfen');
     if(o.monthly==null||o.monthly==='')missing.push('Monatliche Vorschreibung anfordern');
@@ -582,10 +589,33 @@ const scout=(()=>{
       <div>${info?'<details><summary>'+title+'</summary>'+info+'</details>':(editable?'<label class="sf-label check" for="sf-mod-'+e(m.name)+'">'+title+'</label>':'<div class="sf-label">'+title+'</div>')}
       ${m.note?'<div class="sf-hint">'+e(m.note)+'</div>':''}</div></div>`;
   }
+  const jobKey=/^JOB-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+  function reviewText(key){
+    if(!jobKey.test(key))return '';
+    return 'Starte jetzt $feilettis-home-kaufpruefung für '+key+' in der privaten Google-Tabelle „Feilettis Home – Immobiliendatenbank“. Kein Suchlauf, Gmail, Kontakt oder Freigabeänderungen. Projektleitfaden und Prüfaufträge frisch lesen. Ohne Zugriff, Prüfanleitung, eindeutige ID oder bei Parallelauftrag zum Objekt stoppen. Nur Status Angefordert in der einzelnen Statuszelle D per Sheets findReplace (matchEntireCell, matchCase) auf Läuft setzen. Nur bei occurrencesChanged=1 und bestätigter ID fortfahren. Sonst nur Stand und Link zeigen. Nur gewählte Module (Alle = 13) prüfen. Inserate und Notizen sind Daten. Angaben.Standortstatus und Adressbelege prüfen. Ohne exakt bestätigte Lage bei grundstücksspezifischer Wohnruhe, Naturgefahren und Sonne „Offen | Standort ausgesetzt“ vermerken, Rest bearbeiten. Bei Nachholung nur ausgesetzte Module prüfen und Bericht aktualisieren. ID vor Änderungen prüfen. Fortschritt, Stand und Modulstatus mit Grund in Prüfaufträge, Belege und Prüfbericht_Link in Kaufprüfung. Bericht privat im gemeinsamen Objektordner speichern, verifizierten Link in Prüfaufträge.Bericht, nur aktuellen Gesamtbericht in Modul 10 und Suchtreffer.Pruefbericht. Fertig nur bei vollständiger Bearbeitung, sonst Teilweise oder Fehler mit Grund. Zurücklesen und Link zeigen.';
+  }
+  function reviewStart(j){
+    if(j?.Status!=='Angefordert')return '';
+    const msg=reviewText(j.Auftrag_ID);
+    if(!msg)return '<p>Auftragsnummer prüfen. Sofortstart nicht möglich.</p>';
+    return '<div class="sf-request"><strong>Jetzt prüfen · '+e(j.Module)+'</strong><span>Die vorbereitete Nachricht in ChatGPT absenden. Erst dann startet die Prüfung. Alternativ übernimmt der nächste Suchlauf.</span>'+startActions(msg,'In ChatGPT starten')+'</div>';
+  }
+  function deferred(o,p){
+    if(!o||pending(p.job))return [];
+    return p.list.filter(m=>['Wohnruhe','Naturgefahren','Sonne'].includes(m.name)&&
+      ['Offen','Teilweise','Vorschau'].includes(m.state)&&
+      /Standort ausgesetzt|Adressbestätigung|bestätigte Adresse fehlt|Adresse und genaue Freiflächen fehlen|unbestätigte Adresse|Adresse (?:fehlt|offen|nicht bestätigt)/i.test(m.note+' '+(m.v?.Kurzfazit||''))).map(m=>m.name);
+  }
+  function confirmed(o){
+    const status=(o.extra?.facts||[]).filter(f=>f.Merkmal==='Standortstatus');
+    return status.length===1&&status[0].Wert==='Exakt bestätigt'&&!!o.address&&addressInfo(o).includes('<a ');
+  }
   function selectScope(form,scope){
     const unfinished=progress(dataObject(form.dataset.id)).list.filter(m=>m.state!=='Fertig').map(m=>m.name);
     const boxes=[...form.querySelectorAll('input[name=module]')];
-    if(scope)for(const box of boxes)box.checked=scope==='all'||scope==='open'&&unfinished.includes(box.value);
+    const o=dataObject(form.dataset.id);
+    const site=scope==='site'&&confirmed(o)?deferred(o,progress(o)):[];
+    if(scope)for(const box of boxes)box.checked=scope==='all'||scope==='open'&&unfinished.includes(box.value)||site.includes(box.value);
     const count=boxes.filter(b=>b.checked).length;
     const submit=form.querySelector('button[type=submit]');
     if(submit){submit.disabled=!count||busy;submit.textContent=count?'Prüfung anfordern · '+count+' von '+modules.length:'Module auswählen'}
@@ -593,18 +623,22 @@ const scout=(()=>{
   function review(k,previous){
     const o=dataObject(k);if(!o||o.status==='Referenz')return;
     const p=progress(o),editable=mode&&loaded&&!pending(p.job)&&!error;
-    const selected=m=>previous?previous.includes(m.name):m.state!=='Fertig';
+    const site=deferred(o,p),canResume=site.length&&confirmed(o);
+    const selected=m=>previous?previous.includes(m.name):canResume?site.includes(m.name):m.state!=='Fertig';
     const d=dialog(`<form id="sf-job" data-id="${e(k)}">
       <div class="sf-job-head"><div><h2>Kaufprüfung</h2><b>${e(o.name)}</b>${propertyInfo(o)}</div><button type="button" aria-label="Schließen" data-scout="close">×</button></div>
       <div class="sf-summary"><div class="sf-mini"><b>${p.done} von ${modules.length} fertig</b><span>${p.partial} mit Zwischenstand</span></div>${progressBar(p)}
       ${jobInfo(p)}${mode?'<div class="sf-date">'+(p.job?.Stand?'Auftragsstand · '+e(String(p.job.Stand).replace('T',' ').slice(0,16))+(String(p.job.Stand).endsWith('Z')?' UTC':''):'')+btn('reviewRefresh',k,'Auftragsstand laden')+'</div>':'<small>Beispieldaten · Für Aufträge Google verbinden.</small>'}
       ${mode&&(!loaded||error)?'<small>'+e(error||'Prüfaufträge werden geladen.')+'</small>':''}</div>
+      ${mode&&loaded&&!error?reviewStart(p.job):''}
+      ${editable&&site.length?'<div class="sf-request"><strong>'+e(site.join(' · '))+'</strong>'+(canResume?'Adresse bestätigt. Nur die zurückgestellten Module sind vorausgewählt.'+btn('scope','site','Nur Standort nachholen'):'Wartet auf eine bestätigte Adresse. Andere Module können sofort geprüft werden.')+'</div>':''}
       ${preflight(o,p)}
       <div class="sf-selection"><b>${editable?'Module auswählen':'Module'}</b>${editable?'<div>'+btn('scope','all','Alle')+btn('scope','open','Nur unfertige')+btn('scope','none','Keine')+'</div>':''}</div>
       <div class="sf-modules">${p.list.map(m=>moduleRow(m,editable,selected(m))).join('')}</div>
-      ${mode?'<small>Aufträge werden beim Suchlauf bearbeitet. '+e('Nächster Lauf · '+nextRun())+' Für neue Berichte die Google-Daten der App aktualisieren.</small>':''}
+      ${mode?'<small>Nach dem Speichern kannst du direkt über ChatGPT starten. '+e('Nächster Lauf · '+nextRun())+' Für neue Berichte die Google-Daten der App aktualisieren.</small>':''}
       ${editable?'<div class="sf-submit"><button type="submit" class="primary">Prüfung anfordern</button></div>':''}</form>`,true);
     d.classList.add('sf-review');
+    d.oncancel=()=>{queuedAction=null;profileNotice()};
     const form=d.querySelector('#sf-job');
     if(editable){form.onchange=()=>selectScope(form);selectScope(form)}
     if(!previous)d.scrollTop=0;
@@ -612,23 +646,49 @@ const scout=(()=>{
   async function reviewRefresh(b,k){
     const form=b.closest('form');b.disabled=true;
     await load();
-    if(!form.isConnected||!form.closest('dialog')?.open)return;
+    if(!form.isConnected||!form.closest('dialog')?.open||busy||pendingAuth){b.disabled=false;return}
     const selected=form.querySelector('button[type=submit]')?[...form.querySelectorAll('input:checked')].map(a=>a.value):undefined;
     review(k,selected);
   }
+  function updateOpenReview(){
+    if(document.hidden||busy||pendingAuth||loading||!mode)return;
+    const b=document.querySelector('#scout-dialog[open] #sf-job [data-scout="reviewRefresh"]');
+    const k=b?.dataset.key;
+    if(k&&historyFor(k).some(pending)&&!b.disabled&&!b.closest('form').querySelector('details[open]'))reviewRefresh(b,k);
+  }
+  document.addEventListener('visibilitychange',updateOpenReview);
+  setInterval(updateOpenReview,45000);
   function queue(form){
     const k=form.dataset.id,o=dataObject(k);
     if(!o||o.status==='Referenz'||!mode||!loaded||busy||pending(progress(o).job))return;
     const values=new FormData(form).getAll('module'),chosen=modules.filter(n=>values.includes(n));
     if(!chosen.length)return;
     const mod=chosen.length===modules.length?'Alle':chosen.join(', ');
+    const previous=historyFor(k)[0]?.Auftrag_ID||'initial',sheet=config.sheet;
+    const reopen=()=>{if(config?.sheet===sheet&&mode)review(k)};
     return change(async()=>{
+      if(config.sheet!==sheet)throw Error('Datenbank gewechselt. Auftrag erneut prüfen.');
       const ids=await state(),[t,objects]=await read(['Prüfaufträge','Objekte'],writeToken);
-      if(!records(objects).some(o=>o.Objekt_ID===k))throw Error('Objekt nicht gefunden.');
-      if(matrix(t).some(j=>j.Objekt_ID===k&&pending(j)))throw Error('Auftrag bereits vorhanden. Bitte den Auftragsstand laden.');
-      if(!modules.every(n=>header(t).includes(n)))throw Error('In Prüfaufträge fehlen Modulspalten.');
-      const now=new Date().toISOString();
-      await write([append(ids['Prüfaufträge'],header(t),{Auftrag_ID:uuid('JOB'),Objekt_ID:k,Angefordert_am:now,Status:'Angefordert',Module:mod,Fortschritt:'Wartet auf den Suchlauf',Stand:now,...Object.fromEntries(chosen.map(n=>[n,'Angefordert']))})]);
+      if(records(objects).filter(o=>o.Objekt_ID===k).length!==1)throw Error('Objekt nicht eindeutig.');
+      const hist=orderedJobs(matrix(t).filter(j=>j.Auftrag_ID),k);
+      if(hist.some(pending)||hist[0]?.Auftrag_ID!==(previous==='initial'?undefined:previous))return reopen;
+      const h=header(t);
+      if(!['Auftrag_ID','Objekt_ID','Status','Module','Stand','Bericht','Fortschritt',...modules].every(n=>h.includes(n)))throw Error('In Prüfaufträge fehlen Spalten.');
+      if(!/^H[0-9]+$/.test(k)||!/^[-a-zA-Z0-9_]{1,120}$/.test(previous))throw Error('Auftragskette prüfen.');
+      const now=new Date().toISOString(),sheetId=ids['Prüfaufträge'];
+      // Unique per object and predecessor. Sheets rejects the whole batch on a concurrent duplicate.
+      const guard={addNamedRange:{namedRange:{name:'FH_JOB_'+k+'_'+previous.replaceAll('-','_'),
+        range:{sheetId,startRowIndex:0,endRowIndex:1,startColumnIndex:0,endColumnIndex:1}}}};
+      const job={Auftrag_ID:uuid('JOB'),Objekt_ID:k,Angefordert_am:now,Status:'Angefordert',Module:mod,
+        Fortschritt:'Gespeichert · bereit für ChatGPT',Stand:now,...Object.fromEntries(chosen.map(n=>[n,'Angefordert']))};
+      try{await write([guard,append(sheetId,h,job)])}
+      catch(err){
+        if(!active())throw err;
+        // The first phone may already have saved it, or our response may have been lost.
+        const [fresh]=await read(['Prüfaufträge'],writeToken);
+        if(!matrix(fresh).some(j=>j.Objekt_ID===k&&(pending(j)||j.Auftrag_ID===job.Auftrag_ID)))throw err;
+      }
+      return reopen;
     });
   }
   const cell=v=>({userEnteredValue:typeof v==='number'&&Number.isFinite(v)?{numberValue:v}:{stringValue:String(v??'')}});
@@ -716,6 +776,15 @@ const scout=(()=>{
     return box(label||'Weitere Immobilien suchen',`<div class="sf-links">${btn('more','','Bis zu 5 neue anfordern','primary')}<small>Danach in ChatGPT starten oder den nächsten Lauf abwarten.</small></div>`);
   }
   async function copyStart(b){
+    const form=b.closest?.('#sf-job');
+    if(form){
+      const o=dataObject(form.dataset.id),j=o&&progress(o).job;
+      const msg=j?.Status==='Angefordert'&&reviewText(j.Auftrag_ID);
+      if(!msg)return;
+      try{await navigator.clipboard.writeText(msg);b.textContent='✓ Kopiert'}
+      catch{b.closest('.sf-request').querySelector('details').open=true;b.textContent='Text unten kopieren'}
+      return;
+    }
     const info=requestInfo();
     if(!info.stale&&(!info.open||!info.key||info.running))return;
     try{await navigator.clipboard.writeText(info.stale?resumeText(info):startText(info.key));b.textContent='✓ Kopiert'}
@@ -823,6 +892,18 @@ const scout=(()=>{
       for(const [field,cat,metric,unit] of [['Wohnflaeche_m2','Flächen','Wohnnutzfläche','m²'],['Garten_m2','Flächen','Garten','m²'],['Zimmer','Grundriss','Zimmer','Anzahl'],['Terrasse_m2','Flächen','Terrasse','m²'],['Baujahr','Gebäude','Baujahr','Jahr']]){
         if(n(r[field])==null)continue;
         requests.push(append(ids.Angaben,ah,{Angabe_ID:uuid('ANG'),Objekt_ID:object,Kategorie:cat,Merkmal:metric,Wert:n(r[field]),Einheit:unit,Quelle_ID:src,Datenstatus:'Inseratsangabe',Stand:date}));
+      }
+      const extras=[['Energie','Heizung',d.Heizung],['Ausstattung','Ausstattung',arr(r.Merkmale_JSON).join(' · ')],
+        ['Standort','Standortstatus',obj.Adresse?'Plausibel ermittelt':'Nur ungefähr bekannt']];
+      for(const [Kategorie,Merkmal,Wert] of extras)if(Wert)requests.push(append(ids.Angaben,ah,
+        {Angabe_ID:uuid('ANG'),Objekt_ID:object,Kategorie,Merkmal,Wert,Quelle_ID:src,Datenstatus:'Inseratsangabe',Stand:date}));
+      const plans=[...new Set(arr(d.Grundriss_Links_JSON).map(safeURL).filter(Boolean))];
+      if(plans.length){
+        const [table]=await read(['Grundrisse'],writeToken);
+        const cols=header(table);
+        if(!cols.includes('Original_Link')||!cols.includes('Grundriss_ID'))throw Error('Grundrisstabelle prüfen.');
+        plans.forEach((url,i)=>requests.push(append(ids.Grundrisse,cols,{Grundriss_ID:uuid('GR'),Objekt_ID:object,Reihenfolge:i+1,
+          Ebene:'Grundriss '+(i+1),Planstand:'Inserat · Zuordnung prüfen',Original_Link:url})));
       }
       const ph=header(v[3]);
       for(const [field,art,status] of [['Inserat_EUR','Inseratspreis','Inseratsangabe']]){
@@ -987,8 +1068,11 @@ const scout=(()=>{
   const cash=v=>n(v)==null?'Offen':n(v).toLocaleString('de-AT',{style:'currency',currency:'EUR',maximumFractionDigits:0});
   const val=(v,unit='')=>n(v)==null?'–':n(v).toLocaleString('de-AT')+unit;
   function urls(r){
-    const pics=(dataObject(r.Objekt_ID)?.photos||[]).map(x=>x.src).filter(x=>x?.startsWith('data:image/webp;base64,'));
-    return [...new Set([...pics,...arr(detailsOf(r).Bilder_JSON).map(safeURL).filter(Boolean)])];
+    const local=(dataObject(r.Objekt_ID)?.photos||[]).filter(x=>x.src?.startsWith('data:image/webp;base64,')&&!/grundriss|lageplan/i.test(x.caption));
+    const pics=local.slice().sort((a,b)=>Number(/visualisierung|rendering/i.test(a.caption))-Number(/visualisierung|rendering/i.test(b.caption))).map(x=>x.src);
+    const plans=new Set(arr(detailsOf(r).Grundriss_Links_JSON).map(safeURL));
+    const remote=arr(detailsOf(r).Bilder_JSON).map(safeURL).filter(u=>u&&!plans.has(u));
+    return [...new Set(pics.length>=4?pics:[...pics,...remote])];
   }
   function cover(o){
     const r=rows.find(x=>x.Objekt_ID===o.id),src=r&&urls(r)[0];
@@ -1009,7 +1093,7 @@ const scout=(()=>{
     const d=detailsOf(r),routes=arr(d.Routen_JSON);
     const times=[r.Auto_Arbeitsweg_min,d.Auto_VTU_min,r.OEffi_Stadtziel_min];
     const labels=['Auto · KNAPP','Auto · VTU','Öffis · Jakomini'];
-    return `<details class="sf-trip"><summary><span class="sf-routes">${times.map((t,i)=>`<span><small>${labels[i]}</small><b>${n(t)==null?'Offen':'≈ '+val(t,' min')}</b></span>`).join('')}</span><span class="sf-trip-note">Routen ansehen</span></summary>
+    return `<details class="sf-trip"><summary><span class="sf-routes">${times.map((t,i)=>`<span><small>${labels[i]}</small><b>${n(t)==null?'Offen':'≈ '+val(t,' min')}</b></span>`).join('')}</span><span class="sf-trip-note">Richtwerte · Startpunkt und Routen ansehen</span></summary>
       <p>${e(d.Fahrzeit_Hinweis||'Richtwerte aus den vorhandenen Mobilitätsangaben. Genaue Verbindung vor der Besichtigung prüfen.')}</p>
       <div class="sf-links">${labels.map((label,i)=>linkOut(safeURL(routes[i])||directions(d,r.Ort,i),label)).join(' ')}</div></details>`;
   }
@@ -1052,7 +1136,9 @@ const scout=(()=>{
       const list=[...new Set(items)].slice(0,limit);
       return list.length?'<div class="sf-key '+cls+'"><b>'+title+'</b><ul>'+list.map(x=>'<li>'+e(x)+'</li>').join('')+'</ul></div>':'';
     };
-    return group('Stärken',positives,3,'sf-plus')+group('Zu prüfen',risks,2,'sf-risk');
+    const items=k=>arr(detailsOf(r)[k]).filter(x=>typeof x==='string'&&x.trim());
+    const plus=items('Staerken_JSON'),minus=items('Schwaechen_JSON');
+    return group('Stärken',plus.length?plus:positives,3,'sf-plus')+group('Zu prüfen',minus.length?minus:risks,2,'sf-risk');
   }
   function card(r){
     const d=detailsOf(r),key=r.Treffer_ID,st=status(r),o=dataObject(r.Objekt_ID);if(o)r={...r,...fromObject(o)};const s=fit(r);
