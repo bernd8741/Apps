@@ -147,7 +147,7 @@ const assert=require('node:assert/strict');
  await p.waitForSelector('#sheetTitle');
  assert.equal(await p.innerText('#sheetTitle'),'Leutasch');
  await p.waitForFunction(()=>document.querySelector('#reportFeed')?.textContent.includes('automatischem Status'),{},{timeout:30000});
- const valley=await p.evaluate(()=>({coverage:$('reportFeed').textContent,label:$('sheetSummary').querySelector('.summaryStatus').textContent,
+ const valley=await p.evaluate(()=>({coverage:$('reportFeed').textContent,label:$('previewTrails').querySelector('summary').innerText,
   rows:state.reports.leutasch?.sources?.[0]?.fields?.trail_entries?.length,selected:state.selected}));
  assert.equal(valley.selected,'leutasch');
  console.log('LIVE Leutasch',JSON.stringify(valley));
