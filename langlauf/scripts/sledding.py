@@ -196,74 +196,118 @@ class SledTable(HTMLParser):
             }
 
 
-# Exact sled run names only. A ski resort's lift status never determines access.
-RADAR = {
-    "stuhleck": {315: "Naturrodelbahn"},
-    "salzstiegl": {301: "Rodelbahn Salzstiegl"},
-    "semmering-hirschenkogel": {316: "Erlebnis Rodelbahn"},
-    "lachtal": {320: "Rodelbahn"},
-    "glungezer": {125: "Panorama Rodelbahn Zirbenwald"},
-    "hochzeiger-pitztal": {208: "Rodelbahn"},
-    "serlesbahnen-mieders": {145: "Rodelbahn Gleins nach Schönberg", 159: "Rodelbahn Maria Waldrast nach Matrei", 146: "Rodelbahn Mieders zur Talstation"},
-    "zillertal-arena": {234: "Rodelbahn Gerlosstein"},
+# One dated public overview for AT. Never infer run status from a ski slope,
+# lift, timetable or weather. The resort detail JSON omits many sled runs.
+OVERVIEW = "https://liftradar.eu/de/oesterreich/rodelbahnen"
+LABELS = {
+    301: "Rodelbahn Salzstiegl Salzstiegl, Steiermark",
+    315: "Naturrodelbahn Stuhleck, Steiermark",
+    316: "Erlebnis Rodelbahn Semmering - Hirschenkogel, Niederösterreich",
+    317: "Rodelbahn Weinebene, Kärnten",
+    320: "Rodelbahn Lachtal, Steiermark",
+    125: "Panorama Rodelbahn Zirbenwald Glungezer, Tirol",
+    128: "Familienrodelbahn Muttereralm, Tirol",
+    129: "Sportrodelbahn Muttereralm, Tirol",
+    143: "Rodelbahn Neustift/Dorf Elferbahnen Neustift, Tirol",
+    145: "Rodelbahn Gleins nach Schönberg Serlesbahnen Mieders, Tirol",
+    146: "Rodelbahn Mieders zur Talstation Serlesbahnen Mieders, Tirol",
+    159: "Rodelbahn Maria Waldrast nach Matrei Serlesbahnen Mieders, Tirol",
+    174: "Rodelstrecke Katzenkopf Leutasch, Tirol",
+    208: "Rodelbahn Hochzeiger, Tirol",
+    234: "Rodelbahn Gerlosstein Zillertal Arena, Tirol",
+    243: "Rodelbahn Schatzberg (Auffach) Ski Juwel Alpbachtal Wildschönau, Tirol",
+    244: "Rodelbahn Spieljochbahn Fügen, Tirol",
+    250: "Rodelbahn Lanerköpfl (Niederau) Ski Juwel Alpbachtal Wildschönau, Tirol",
+    251: "Hexenritt Rodelbahn (Söll) SkiWelt Wilder Kaiser - Brixental, Tirol",
+    252: "Mondrodelbahn (Söll) SkiWelt Wilder Kaiser - Brixental, Tirol",
 }
 VIENNA = ZoneInfo("Europe/Vienna")
+MONTHS = "Januar Februar März April Mai Juni Juli August September Oktober November Dezember".split()
 
 
-def match_runs(data, names, now):
-    stamp = data.get("updated_at") or data.get("fetched_at")
-    if not stamp:
+class RadarList(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.parts, self.rows = [], []
+        self.anchor = None
+        self.skip = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("style", "script"):
+            self.skip = True
+        if tag == "a":
+            self.anchor = []
+    def handle_endtag(self, tag):
+        if tag in ("style", "script"):
+            self.skip = False
+        if tag == "a" and self.anchor is not None:
+            self.rows.append(" ".join(" ".join(self.anchor).split()))
+            self.anchor = None
+    def handle_data(self, data):
+        if not self.skip:
+            self.parts.append(data)
+            if self.anchor is not None:
+                self.anchor.append(data)
+
+
+def parse_radar(html, now):
+    page = RadarList()
+    page.feed(html)
+    body = " ".join(" ".join(page.parts).split())
+    date = re.search(r"Österreich\s*,\s*(\w+)\s*,\s*(\d{1,2})\.\s*(\w+)\s*:", body)
+    if not date:
         return {}
-    at = dt.datetime.fromisoformat(stamp)
-    if not at.tzinfo or at > now or at.astimezone(VIENNA).date() != now.astimezone(VIENNA).date():
+    today = now.astimezone(VIENNA).date()
+    weekdays = "Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag".split()
+    if (date[1] != weekdays[today.weekday()] or int(date[2]) != today.day or
+            date[3].replace("Jänner","Januar") != MONTHS[today.month - 1]):
         return {}
-    matches = {}
-    for key, target in names.items():
-        rows = [r for r in data.get("slopes") or []
-                if re.sub(r"^\d+[a-z]?\s+", "", (r.get("name") or "").strip()).casefold() == target.casefold()]
-        if len(rows) == 1 and rows[0].get("status") in ("open", "closed"):
-            matches[str(key)] = dict(status=rows[0]["status"], at=at.isoformat(),
-                                     provider="liftradar", resort=data["id"],
-                                     source=data.get("source"), dated=bool(data.get("updated_at")))
-    return matches
+    results = {}
+    for key, label in LABELS.items():
+        name = re.sub(r"\s+", "", label).casefold()
+        # Anchor boundaries keep reports from adjacent runs separate.
+        values = set()
+        for row in page.rows:
+            found = re.search(r"heute\s+(geöffnet|gesperrt)\s+(?:\d+[a-z]?\s+)?(.+)", row, re.I)
+            if found and re.sub(r"\s+", "", found[2]).casefold().startswith(name):
+                values.add(found[1].casefold())
+        if len(values) == 1:
+            results[str(key)] = dict(status="open" if "geöffnet" in values else "closed",
+                                     at=now.isoformat(), provider="liftradar", day=today.isoformat())
+    print("LiftRadar overview", len(page.rows), "links", len(results), "matched")
+    return results
 
 
 def collect_radar(previous, request, allowed):
     now = dt.datetime.now(dt.timezone.utc)
-    if previous.get("checked") and 0 <= now.timestamp() - previous["checked"] < 3600:
+    if previous.get("overview_checked") and 0 <= now.timestamp() - previous["overview_checked"] < 3600:
         return previous
-    out = {"checked": int(now.timestamp()), "reports": {}}
-    for resort, names in RADAR.items():
-        url = "https://liftradar.eu/json/at/" + resort + ".details.json"
-        try:
-            if not allowed(url):
-                print("LiftRadar unavailable for", resort)
-                continue
-            data = json.loads(request(url))
-            if data.get("id") != resort or data.get("country") != "at":
-                continue
-            matches = match_runs(data, names, now)
-            print("LiftRadar", resort, data.get("updated_at"), data.get("fetched_at"),
-                  [(r.get("name"), r.get("status")) for r in data.get("slopes") or []
-                   if "rodel" in (r.get("name") or "").lower()][:12], list(matches))
-            out["reports"].update(matches)
-        except Exception as exc:
-            print("LiftRadar error", resort, str(exc)[:100])
+    out = {"overview_checked": int(now.timestamp()), "reports": {}}
+    try:
+        if allowed(OVERVIEW):
+            out["reports"] = parse_radar(request(OVERVIEW), now)
+        else:
+            print("LiftRadar excluded")
+    except Exception as exc:
+        print("LiftRadar unavailable", str(exc)[:100])
     return out
 
 
 def test_sleds():
     now = dt.datetime(2026, 12, 31, 12, tzinfo=VIENNA)
-    data = dict(id="stuhleck", updated_at=now.isoformat(),
-                slopes=[dict(name="Naturrodelbahn", status="closed"), dict(name="Talabfahrt", status="open")])
-    assert match_runs(data, RADAR["stuhleck"], now)["315"]["status"] == "closed"
-    assert not match_runs(data, RADAR["stuhleck"], now + dt.timedelta(days=1))
-    assert not match_runs(data, RADAR["stuhleck"], now - dt.timedelta(minutes=1))
-    data["slopes"][0]["status"] = "preparation"
-    assert not match_runs(data, RADAR["stuhleck"], now)
-    data["slopes"] = [dict(name="Talabfahrt", status="open")]
-    assert not match_runs(data, RADAR["stuhleck"], now)
+    html = """<p>Österreich, Donnerstag, 31. Dezember: 13 Rodelbahnen</p>
+        <a>5 km <span>heute gesperrt</span> Naturrodelbahn <b>Stuhleck, Steiermark</b></a>
+        <a>2 km Rodelbahn Salzstiegl Salzstiegl, Steiermark Beleuchtet</a>
+        <a>heute geöffnet 10 Erlebnis Rodelbahn Semmering - Hirschenkogel, Niederösterreich</a>
+        <a>heute geöffnet Rodelbahn Anderer Ort, Steiermark</a>"""
+    got = parse_radar(html, now)
+    assert set(got) == {"315","316"} and got["315"]["status"] == "closed" and got["316"]["status"] == "open"
+    assert not parse_radar(html, now + dt.timedelta(days=1))
+    assert not parse_radar(html, now - dt.timedelta(days=1))
+    assert not parse_radar(html.split("</p>")[-1], now)
+    assert "315" not in parse_radar(html + "<a>heute geöffnet Naturrodelbahn Stuhleck, Steiermark</a>", now)
     print("Sled checks passed")
+
 
 def collect_sleds(previous, request, allowed):
     out = distances(previous, request)
