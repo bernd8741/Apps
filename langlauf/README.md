@@ -195,3 +195,11 @@ Die Seefelder und Leutascher Tabellen werden getrennt aus demselben Betreiberber
 Bei Tiroler Regionalberichten wird eine Auswahl namentlich zugeordneter Strecken mit den ausgewiesenen gespurten Längen abgeglichen. In Osttirol hat die Einzelmeldung der Tirol Werbung Vorrang. Eine Planlänge gilt nie als gespurte Länge. Bei einer Teilmenge gesperrter Strecken bleibt der Gesamtstatus unbekannt. Die Auswertung für Eisenerz erfasst auch gemeinsame Kilometer, Trofaiach liest die datierte Meldung des Vereins. Der öffentliche Bergfex-Abruf respektiert weiterhin Sperren und Wartezeiten.
 
 Die App prüft im Vordergrund alle 30 Minuten und beim Wiederöffnen nach längerer Pause die vom bestehenden Zeitplan erzeugten Berichte. Im Menü zählt der automatische Status nur ausreichend aktuelle Öffnungs- oder Schließungsmeldungen. Private Importe, manuelle Recherche und dauerhaft eingestellte Betriebe zählen nicht zur automatischen Abdeckung.
+
+### v2.15 – Schneeausblick
+
+Beim Öffnen vergleicht der Ausblick 17 feste Orte für die nächsten sieben Kalendertage in Wien. Er zeigt die höchsten Tageswerte und den Verlauf in drei Zeiträumen. Ein Vergleich benötigt mindestens 14 gültige Orte. Heute werden, sofern Stundenwerte vorliegen, nur die Stunden ab der laufenden Stunde gezählt. Die Kartenebene bleibt eine Ganztagesprognose.
+
+Der Höhenwind wird während der Schneestunden am schneereichsten Tag aus den 700-hPa-Werten von Open-Meteo bestimmt. Die Richtung erscheint nur bei ausreichender Übereinstimmung der nach Schneemenge gewichteten Windvektoren, mindestens drei Orten, mindestens 12 km/h und mindestens 65 % abgedeckter Schneemenge. Der Wind ist keine Bestimmung einer Wetterfront. Die räumliche Verlagerung wird separat aus benachbarten Tagen mit wechselndem regionalem Schwerpunkt abgeleitet. Ab Tag vier wird die Prognose als Trend dargestellt.
+
+Der Favoritenhinweis nutzt die bereits abgerufenen lokalen Wetterdaten ab morgen. Bevorzugt werden Schneetage mit mindestens 2 cm und mindestens der Hälfte des höchsten Favoritenwerts, wenn für den Folgetag weniger als 1 cm Neuschnee und mindestens drei Stunden Sonne vorhergesagt sind. Der Hinweis verlinkt auf die Wetteransicht und bezieht sich nicht auf den Betriebsstatus der Loipe.

@@ -70,6 +70,48 @@ const assert=require('node:assert/strict');
  await nav('map');
  await page.click('#openWeek');await page.waitForSelector('#weekDays .peak');
  assert.match(await page.innerText('#snowBrief'),/8 cm/);
+ assert.equal(await page.locator('#snowPhases li').count(),3);
+ assert.equal(await page.locator('#snowBrief .snowWind').count(),0);
+ assert.match(await page.innerText('#weekFavorite'),/Stunden Sonne/);
+ const cases=await page.evaluate(()=>{
+  const now=new Date('2026-12-30T13:00:00+01:00');
+  const units={snowfall:'cm',wind_direction_700hPa:'°',wind_speed_700hPa:'km/h'};
+  const time=Array.from({length:25},(_,i)=>'2026-12-'+(i===24?'31':'30')+'T'+String(i%24).padStart(2,'0')+':00');
+  const hours=snowHoursFor({hourly_units:units,hourly:{time,snowfall:time.map((_,i)=>i===9?8:i===19?3:0)}},'2026-12-30');
+  const cached=get('snowWeekV2').rows;
+  const make=(from,to,wind)=>{
+   const days=weekDaysFrom(cached,now);
+   for(const d of days){
+    d.points.forEach((p,i)=>{
+     p.cm=(d.index===1&&p.zone===from?6:d.index===2&&p.zone===to?12:0);
+     p.hours=[{cm:p.cm,dir:wind(i),speed:30,hour:15}];
+    });
+    d.points.sort((a,b)=>b.cm-a.cm);d.peak=d.points[0];
+   }
+   return days;
+  };
+  const flow=make(0,1,i=>i%2?359:1);
+  const none=make(10,11,()=>0);
+  const south=make(2,2,()=>180);
+  const broken=weekDaysFrom(cached.map((r,i)=>i<4?{}:r),now);
+  return {clock:snowClock(now),remaining:hours.filter(h=>h.hour>=snowClock(now)).reduce((n,h)=>n+h.cm,0),
+   flow:snowStory(flow),south:snowStory(south),variable:snowStory(make(2,1,i=>i%2?90:270)),
+   dry:snowStory(none),missing:snowStory(broken),count:hours.length};
+ });
+ assert.equal(cases.clock,13);assert.equal(cases.count,24);assert.equal(cases.remaining,3);
+ assert.equal(cases.flow.flow,'Norden');assert.match(cases.flow.title,/im Westen.*Nordalpen/);
+ assert.equal(cases.south.flow,'Süden');assert.match(cases.south.body,/Nachmittag/);
+ assert.equal(cases.variable.flow,null);
+ assert.match(cases.dry.title,/Kein Neuschnee/);assert.match(cases.missing.title,/lückenhaft/);
+ await page.setViewportSize({width:360,height:800});
+ assert.ok(await page.locator('#week').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ await page.click('#weekFavorite');
+ assert.equal(await page.isVisible('#weatherPane'),true);
+ assert.equal(await page.inputValue('#day'),dates[2]);
+ await nav('map');
+ await page.click('#openWeek');await page.waitForSelector('#weekDays .peak');
+ console.log('PASS: snow direction, timing, dry weather, gaps, shift, mobile layout and favorites.');
+ await page.setViewportSize({width:1366,height:900});
  assert.equal(await page.locator('#weekDays button').count(),7);
  await page.click('#weekDays .peak');
  assert.equal(await page.inputValue('#layer'),'snowfall_sum');

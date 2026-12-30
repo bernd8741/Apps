@@ -247,15 +247,38 @@ header small{margin-left:auto}
 #favList label[hidden]{display:none}
 #favList small{margin-left:auto;font-weight:400}
 #chosenCount{font-variant-numeric:tabular-nums;font-weight:600;color:#146b70}
-#weekContent p{margin:0;font-size:15px;line-height:1.48}
-#snowBrief{color:white;background:linear-gradient(115deg,#113a52,#12676e);border-radius:14px;padding:15px}
-#weekDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:15px 0 9px}
-#weekDays button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;background:#f2f7fa;border:1px solid transparent;padding:8px 0;font-size:12px;gap:6px;font-variant-numeric:tabular-nums}
+#week{width:min(490px,95vw);max-height:92dvh;padding:0 16px 14px}
+#week .modalHead{position:sticky;top:0;background:white;z-index:2;padding:13px 0 10px;margin:0}
+#week .modalHead h2{font-size:18px}
+#week .modalHead button{padding:7px 12px;color:#285060;background:#edf4f6}
+#weekContent p{margin:5px 0 0;font-size:14px;line-height:1.42}
+#snowBrief{position:relative;isolation:isolate;overflow:hidden;color:white;background:linear-gradient(115deg,#113a52,#12676e);border-radius:15px;padding:15px}
+#snowBrief:after{content:'';position:absolute;inset:auto 0 0 auto;width:58%;height:72%;z-index:-1;background:#95dfdd1a;clip-path:polygon(0 100%,27% 63%,36% 72%,63% 29%,72% 45%,90% 8%,100% 30%,100% 100%)}
+#snowBrief strong{display:block;font-size:clamp(18px,5vw,22px);line-height:1.15;letter-spacing:-.4px}
+.snowWind{display:inline-block;margin-top:9px;color:#c1f3ea;font-size:12px;font-weight:600;line-height:1.35}
+#snowPhases{list-style:none;margin:11px 1px 14px;padding:0;display:grid;gap:0}
+#snowPhases li{display:grid;grid-template-columns:66px 1fr;gap:9px;position:relative;align-items:baseline;color:#244658;font-size:13px;line-height:1.38;padding:7px 0}
+#snowPhases li+li{border-top:1px solid #e6eef1}
+#snowPhases b{font-size:12px;color:#11696a;white-space:nowrap}
+#snowPhases .quiet b{color:#5d7480}
+.snowKey{display:flex;align-items:baseline;justify-content:space-between;gap:3px 9px;flex-wrap:wrap;font-size:12px;margin:13px 0 7px}
+.snowKey span{color:#57727f;font-size:11px}
+#weekDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:0 0 10px}
+#weekDays button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;background:#f2f7fa;border:1px solid transparent;padding:8px 0 5px;font-size:12px;gap:4px;font-variant-numeric:tabular-nums}
 #weekDays button:disabled{opacity:.55}
 #weekDays button:hover,#weekDays button.peak{border-color:#168185;background:#ebf9f7;color:#12545d}
-#weekDays i{background:#66aebb;border-radius:5px;width:10px}
+#weekDays i{background:#66aebb;border-radius:4px;width:10px}
+#weekDays small{font-size:10px;margin-top:-3px;color:#496675}
 #weekDays .peak i{background:#146b70}
+#weekFavorite{position:relative;text-align:left;width:100%;border:0;border-radius:12px;padding:10px 24px 10px 12px;color:#214650;font-size:13px;line-height:1.38;background:#eaf5f3}
+#weekFavorite:after{content:'›';position:absolute;right:11px;top:calc(50% - 15px);font-size:21px;color:#196666}
+#weekFavorite span,#weekFavorite b{display:block}
+#weekFavorite span{font-size:11px;font-weight:650;color:#126465;letter-spacing:.2px}
+#weekFavorite b{margin-top:3px;font-size:14px}
+#weekRetry{margin-top:10px}
 #weekContent>small,.modal>small{display:block;line-height:1.4;margin-top:10px}
+#week>small{font-size:11px}
+@media(max-width:370px){#week{padding-inline:11px}#snowBrief{padding:12px}#snowPhases li{font-size:12px;grid-template-columns:59px 1fr;gap:6px}#week .modalHead h2{font-size:17px}}
 @media(max-width:760px){
  header small{display:none}
  #topFilters{display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1.14fr) minmax(144px,1.52fr);gap:6px}
@@ -272,7 +295,7 @@ header small{margin-left:auto}
  .modal{padding:12px}
  #sheetBar #sheetExpand{padding:0 7px}
 }
-</style></head><body><header><h1><img class="brand-icon" src="./icons/berg-loipe-512.webp" width="30" height="30" alt="">Loipenradar</h1><small>36 Gebiete · v2.14.1 · Karten-App</small><button id="openWeek" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" width="17" height="17" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-.3L7 6M17 18l-1-3.7 4-.3M4 14l4 .3L7 18M17 6l-1 3.7 4 .3"/></svg>Schneeausblick</button></header>
+</style></head><body><header><h1><img class="brand-icon" src="./icons/berg-loipe-512.webp" width="30" height="30" alt="">Loipenradar</h1><small>36 Gebiete · v2.15 · Karten-App</small><button id="openWeek" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" width="17" height="17" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-.3L7 6M17 18l-1-3.7 4-.3M4 14l4 .3L7 18M17 6l-1 3.7 4 .3"/></svg>Schneeausblick</button></header>
 <dialog id="favDialog" class="modal" aria-labelledby="favTitle">
  <form method="dialog" class="modalHead"><h2 id="favTitle">Favoriten verwalten</h2><button autofocus>Fertig</button></form>
  <input id="favSearch" aria-label="Gebiet oder Region suchen" type="search" placeholder="Gebiet oder Region suchen">
@@ -280,9 +303,9 @@ header small{margin-left:auto}
  <small id="chosenCount" role="status"></small>
 </dialog>
 <dialog id="week" class="modal" aria-labelledby="weekTitle">
- <form method="dialog" class="modalHead"><h2 id="weekTitle">Neuschnee · 7 Tage</h2><button aria-label="Schließen">✕</button></form>
+ <form method="dialog" class="modalHead"><h2 id="weekTitle">Schneeausblick · 7 Tage</h2><button aria-label="Schließen">✕</button></form>
  <div id="weekContent" aria-live="polite"></div><button id="weekRetry" hidden>Neu laden</button>
- <small>Open-Meteo · Tageshöchstwerte an ausgewählten Orten in Österreich. Ab Tag 4 als Trend lesen.</small>
+ <small id="weekNote"></small>
 </dialog>
 <main><aside><button id="openFav"><span>Favoriten verwalten</span><small id="favCount"></small> ›</button>
 <h3>Meine Startpunkte</h3><div id="places"></div><small>Beim Öffnen startest du von Zuhause. Gespeicherte Orte bleiben in diesem Browser.</small>
@@ -1361,7 +1384,7 @@ function openQuick(a){if(quickPopup&&map)map.closePopup(quickPopup);if(state.sel
 function draw(){if(!map){fallback();return}$('mapShell').classList.remove('map-fallback');markers.forEach(m=>m.remove());markers=[];const z=map.getZoom(),limit=+$('limit').value,visible=areas.filter(a=>visibleArea(a,limit));const groups=z<14?markerGroups(visible,a=>map.latLngToLayerPoint([a.lat,a.lon]),z<9?68:48):visible.map(a=>({items:[a]}));const labelBoxes=[];groups.sort((a,b)=>Number(b.items.some(x=>x.id===state.selected))-Number(a.items.some(x=>x.id===state.selected)));for(const g of groups){const a=g.items[0];if(g.items.length>1){let lat=g.items.reduce((s,x)=>s+x.lat,0)/g.items.length,lon=g.items.reduce((s,x)=>s+x.lon,0)/g.items.length;let m=L.marker([lat,lon],{icon:L.divIcon({className:'',html:'<div class="map-cluster" aria-label="'+g.items.length+' Gebiete">'+g.items.length+'</div>',iconSize:[36,36],iconAnchor:[18,18]}),title:g.items.length+' Gebiete – zum Vergrößern klicken'}).addTo(map);m.on('click',()=>{if(state.picking)return;const b=L.latLngBounds(g.items.map(x=>[x.lat,x.lon]));map.fitBounds(b,{padding:[55,55],maxZoom:Math.min(14,z+3)});if(map.getZoom()<=z)map.setZoom(Math.min(14,z+1))});markers.push(m);continue}const p=map.latLngToLayerPoint([a.lat,a.lon]),box={x:p.x+18,y:p.y-10,w:Math.min(180,label(a).length*7+12),h:24},showName=z>=10&&!labelBoxes.some(b=>box.x<b.x+b.w&&b.x<box.x+box.w&&box.y<b.y+b.h&&b.y<box.y+box.h);if(showName)labelBoxes.push(box);const labelText=showName?'<span class="map-label">'+esc(label(a))+'</span>':'';const html='<div class="map-marker"><div class="map-dot '+(a.id===state.selected?'selected':'')+'" style="background:'+color(a)+'">'+(a.closedPermanent?'×':'❄')+'</div>'+labelText+'</div>';let m=L.marker([a.lat,a.lon],{icon:L.divIcon({className:'',html,iconSize:[26,26],iconAnchor:[13,13]}),title:a.name+' – '+mapStatus(a).label,riseOnHover:true}).addTo(map);m.on('click',()=>{if(state.picking){state.picking=false;setOrigin(a.lat,a.lon,a.name);return}state.selected=a.id;render();openQuick(a)});markers.push(m)}if(state.origin){const home=L.marker([state.origin.lat,state.origin.lon],{icon:L.divIcon({className:'',html:homeIcon,iconSize:[34,34],iconAnchor:[17,17]}),title:'Gespeicherter Startpunkt',zIndexOffset:1000}).addTo(map);home.bindTooltip('Startpunkt');home.on('click',()=>goHome());markers.push(home)}}
 function initMap(){try{if(!window.L)throw Error('Leaflet fehlt');$('map').innerHTML='';map=L.map('map',{fadeAnimation:false}).setView([47.22,15.38],9);tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);tiles.on('tileload',()=>{tileLoaded=true});tiles.on('tileerror',()=>{mapError=true});fitCatalog();map.on('zoomend moveend',()=>draw());map.on('click',e=>{if(!state.picking&&snowMode()){snowInspect(e.latlng);return}if(state.picking){state.picking=false;setOrigin(e.latlng.lat,e.latlng.lng,'Startpunkt auf Karte')}});setTimeout(()=>{if(map){map.invalidateSize();if(!tileLoaded&&mapError){map.remove();map=null;fallback();snowSync()}}},4500);window.addEventListener('resize',()=>map?.invalidateSize())}catch{if(map)map.remove();map=null;fallback();snowSync()}}
 async function json(url){let r=await fetch(url,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
-async function weather(force=false){const todo=[];for(let a of areas){let c=get('weather:'+a.id);if(!state.weather[a.id]&&c&&Date.now()-c.at<21600000)state.weather[a.id]=c;if(force||state.weather[a.id]?.daily?.time?.length!==7||todayWeatherIndex(a)!==0||Date.now()-state.weather[a.id].at>1800000)todo.push(a)}render();if(!todo.length)return;try{const data=await json(forecastUrl(todo)),rows=Array.isArray(data)?data:[data];if(rows.length!==todo.length)throw Error('Forecast response size');todo.forEach((a,i)=>{try{state.weather[a.id]=forecastRow(rows[i]);put('weather:'+a.id,state.weather[a.id])}catch{if(!state.weather[a.id]?.daily)state.weather[a.id]={error:'Keine Wetterdaten für diesen Ort.'}}})}catch{for(let a of todo)if(!state.weather[a.id]?.daily)state.weather[a.id]={error:'Wetterdienst nicht erreichbar. Bitte erneut versuchen.'}}render()}
+async function weather(force=false){const todo=[];for(let a of areas){let c=get('weather:'+a.id);if(!state.weather[a.id]&&c&&Date.now()-c.at<21600000)state.weather[a.id]=c;if(force||state.weather[a.id]?.daily?.time?.length!==7||todayWeatherIndex(a)!==0||Date.now()-state.weather[a.id].at>1800000)todo.push(a)}render();if(!todo.length)return;try{const data=await json(forecastUrl(todo)),rows=Array.isArray(data)?data:[data];if(rows.length!==todo.length)throw Error('Forecast response size');todo.forEach((a,i)=>{try{state.weather[a.id]=forecastRow(rows[i]);put('weather:'+a.id,state.weather[a.id])}catch{if(!state.weather[a.id]?.daily)state.weather[a.id]={error:'Keine Wetterdaten für diesen Ort.'}}})}catch{for(let a of todo)if(!state.weather[a.id]?.daily)state.weather[a.id]={error:'Wetterdienst nicht erreichbar. Bitte erneut versuchen.'}}render();if($('week').open&&currentWeekDays)paintFavoriteSnow(currentWeekDays)}
 async function routes(force=false){if(!state.origin)return;let o=state.origin,key='routes:v13:'+o.lat+','+o.lon,c=places.includes(o)?get(key):null;if(!force&&c&&Date.now()-c.at<604800000){state.routes=c.data;render();return}try{let coords=[[o.lon,o.lat],...areas.map(a=>[a.driveLon??a.lon,a.driveLat??a.lat])].map(p=>p.join(',')).join(';'),r=await json('https://router.project-osrm.org/table/v1/driving/'+coords+'?sources=0&destinations='+areas.map((a,i)=>i+1).join(';')+'&annotations=duration,distance');if(state.origin!==o)return;if(r.code!=='Ok')throw Error();state.routes=Object.fromEntries(areas.map((a,i)=>[a.id,{min:num(r.durations?.[0]?.[i])?Math.round(r.durations[0][i]/60):null,km:num(r.distances?.[0]?.[i])?Math.round(r.distances[0][i]/100)/10:null}]));if(places.includes(o))put(key,{at:Date.now(),data:state.routes});if(editingPlace===-1)$('originNote').textContent=(places.includes(o)?'Gespeicherter Startpunkt. ':'Einmaliger Startpunkt. ')+'Fahrzeiten ohne Verkehr.'}catch{if(state.origin!==o)return;$('originNote').textContent='Routendienst derzeit nicht erreichbar.'}render()}
 // Research feed is independent of the operator refresh and only accepts dated, scoped facts.
 function researchRows(d,now=Date.now()){
@@ -1482,68 +1505,238 @@ const weekSites=[
  ['Liebenau im Mühlviertel',48.53,14.81],['Göpfritz an der Wild',48.72,15.40]
 ];
 let weekRequest=0;
-function weekDaysFrom(rows){
+// Regional summaries are comparisons of forecast sites, not area-wide totals.
+const snowZones=[
+ ['im Westen','Westen'],['an den Nordalpen','Nordalpen'],['im Süden','Süden'],
+ ['am östlichen Alpenrand','Östlicher Alpenrand'],['im Mühl- und Waldviertel','Mühl- und Waldviertel']
+];
+const snowZoneIds=[0,0,0,1,1,1,1,1,3,2,2,2,3,3,3,4,4];
+const cmText=n=>n>0&&n<1?'<1':String(Math.round(n));
+const snowAmount=n=>n>0&&n<1?'unter 1 cm':cmText(n)+' cm';
+const snowClock=now=>Number(new Intl.DateTimeFormat('de-AT',{timeZone:'Europe/Vienna',hour:'2-digit',hourCycle:'h23'}).formatToParts(now).find(part=>part.type==='hour').value);
+function snowHoursFor(row,date){
+ const h=row?.hourly,u=row?.hourly_units;
+ if(!Array.isArray(h?.time)||u?.snowfall!=='cm')return [];
+ const start=h.time.indexOf(date+'T00:00');
+ if(start<0)return [];
+ const hours=[];
+ const wind=u.wind_direction_700hPa==='°'&&u.wind_speed_700hPa==='km/h';
+ // Open-Meteo's snowfall at 01:00 is the amount for 00:00–01:00.
+ for(let i=start;i<h.time.length-1&&h.time[i].startsWith(date+'T');i++){
+  const cm=h.snowfall?.[i+1];
+  if(!num(cm)||cm<0)return [];
+  hours.push({hour:Number(h.time[i].slice(11,13)),cm,
+   dir:wind?h.wind_direction_700hPa?.[i+1]:null,speed:wind?h.wind_speed_700hPa?.[i+1]:null});
+ }
+ if(hours.length<23||hours.length>25||!h.time[start+hours.length]?.endsWith('T00:00'))return [];
+ return hours;
+}
+function weekDaysFrom(rows,now=new Date()){
  if(!Array.isArray(rows)||rows.length!==weekSites.length)throw Error('Standorte fehlen');
- return Array.from($('day').options,option=>{
+ const current=snowClock(now);
+ return Array.from($('day').options,(option,index)=>{
   const date=option.value;
-  const points=rows.flatMap((row,i)=>{
+  let points=rows.flatMap((row,i)=>{
    const k=row?.daily?.time?.indexOf(date)??-1,cm=row?.daily?.snowfall_sum?.[k];
    if(k<0||row.daily_units?.snowfall_sum!=='cm'||!num(cm)||cm<0)return [];
-   const [name,lat,lon]=weekSites[i];
-   return [{name,lat,lon,cm}];
-  }).sort((a,b)=>b.cm-a.cm);
+   const [name,lat,lon]=weekSites[i],hours=snowHoursFor(row,date);
+   return [{name,lat,lon,cm,hours,zone:snowZoneIds[i]}];
+  });
+  const remaining=index===0&&current>0&&points.filter(p=>p.hours.length).length>=14;
+  if(remaining)points=points.filter(p=>p.hours.length).map(p=>{
+   const hours=p.hours.filter(h=>h.hour>=current);
+   return {...p,hours,cm:hours.reduce((n,h)=>n+h.cm,0)};
+  });
+  points.sort((a,b)=>b.cm-a.cm);
   const day=new Date(date+'T12:00Z');
   const label=day.toLocaleDateString('de-AT',{weekday:'long',day:'numeric',month:'numeric',timeZone:'Europe/Vienna'});
-  const short=day.toLocaleDateString('de-AT',{weekday:'short',timeZone:'Europe/Vienna'}).slice(0,2);
-  return {date,label,short,points,peak:points.length>=14?points[0]:null};
+  const weekday=day.toLocaleDateString('de-AT',{weekday:'long',timeZone:'Europe/Vienna'});
+  return {date,index,label,weekday,short:weekday.slice(0,2),points,peak:points.length>=14?points[0]:null,remaining,current};
  });
 }
-const cmText=n=>n>0&&n<1?'<1':String(Math.round(n));
-function weekText(days,best){
- if(!best)return 'Noch zu wenige Vorhersagen für einen Vergleich.';
- if(!best.peak.cm)return days.every(d=>d.peak)?'Für die nächsten sieben Tage ist an den ausgewerteten Orten kein Neuschnee in Sicht.':'An den Tagen mit ausreichenden Daten ist kein Neuschnee in Sicht.';
- const p=best.peak,second=best.points.find(x=>x!==p&&x.cm>=1&&x.cm>=p.cm*.4);
- const shift=days.some((d,i)=>d.peak&&days[i+1]?.peak&&d.points.filter(x=>x.lat<47&&x.cm>=3).length>=2&&
-  d.points.filter(x=>x.lat>=47.35).length>=5&&!d.points.some(x=>x.lat>=47.35&&x.cm>=2)&&
-  days[i+1].points.filter(x=>x.lat>=47.35&&x.cm>=3).length>=2);
- return best.label+' · Für '+p.name+' sind bis zu '+cmText(p.cm)+' cm Neuschnee prognostiziert'+
-  (second?', für '+second.name+' '+cmText(second.cm)+' cm.':'.')+
-  (shift?' Zunächst fällt Schnee im Süden, am Folgetag auch weiter nördlich.':'');
+function snowFlow(d){
+ // Require a coherent, precipitation-weighted wind across several sites.
+ let x=0,y=0,used=0,all=0;
+ const sites=new Set();
+ for(const p of d.points){
+  all+=p.cm;
+  if(p.cm<.5)continue;
+  for(const h of p.hours){
+   if(!h.cm||!num(h.dir)||h.dir<0||h.dir>360||!num(h.speed)||h.speed<12)continue;
+   const rad=h.dir*Math.PI/180;
+   x+=Math.sin(rad)*h.cm;y+=Math.cos(rad)*h.cm;used+=h.cm;sites.add(p.name);
+  }
+ }
+ if(sites.size<3||used<all*.65||Math.hypot(x,y)<used*.8)return null;
+ const bearing=(Math.atan2(x,y)*180/Math.PI+360)%360;
+ return ['Norden','Nordosten','Osten','Südosten','Süden','Südwesten','Westen','Nordwesten'][Math.round(bearing/45)%8];
+}
+function snowFocus(d){
+ if(!d?.peak||d.peak.cm<1)return null;
+ const zones=snowZones.map((_,zone)=>{
+  const list=d.points.filter(p=>p.zone===zone);
+  const score=list.length>=2&&list[1].cm>=Math.max(1,d.peak.cm*.25)?(list[0].cm+list[1].cm)/2:0;
+  return {zone,score};
+ }).sort((a,b)=>b.score-a.score);
+ return zones[0].score>0&&zones[0].score>zones[1].score*1.25&&zones[0].zone===d.peak.zone?zones[0].zone:null;
+}
+function snowTime(d){
+ const p=d.peak,blocks=[0,0,0,0];
+ for(const h of p.hours)blocks[Math.floor(h.hour/6)]+=h.cm;
+ const n=Math.max(...blocks);
+ if(n<1||n<p.cm*.45||n>p.cm*1.3||blocks.filter(x=>x>=n*.85).length!==1)return '';
+ return ['zwischen 0 und 6 Uhr','am Vormittag','am Nachmittag','am Abend'][blocks.indexOf(n)];
+}
+const weekWhen=d=>d.index===0?'Heute':d.index===1?'Morgen':'Am '+d.weekday;
+const snowPeak=days=>days.filter(d=>d.peak).sort((a,b)=>b.peak.cm-a.peak.cm)[0];
+function snowShift(days,best){
+ // Compare adjacent days, with two independently snowy sites on each side.
+ for(const i of [best.index-1,best.index]){
+  const a=days[i],b=days[i+1],from=snowFocus(a),to=snowFocus(b);
+  if(from===null||to===null||from===to||a.peak.cm<3||b.peak.cm<3)continue;
+  const level=(d,z)=>d.points.filter(p=>p.zone===z).slice(0,2).reduce((s,p)=>s+p.cm,0);
+  if(level(a,from)<1.6*level(a,to)||level(b,to)<1.6*level(b,from))continue;
+  return {a,b,from,to};
+ }
+ return '';
+}
+function snowStory(days){
+ const best=snowPeak(days),complete=days.every(d=>d.peak);
+ if(!best)return {title:'Prognose lückenhaft',body:'Für einen Vergleich fehlen noch Wetterdaten.'};
+ const p=best.peak;
+ if(p.cm<1)return {title:p.cm?'Kaum Neuschnee in Sicht':'Kein Neuschnee in Sicht',
+  body:(complete?'In den nächsten sieben Tagen':'An den Tagen mit genug Daten')+(p.cm?' fällt an den Vergleichsorten jeweils weniger als 1 cm pro Tag.':' bleibt es an den Vergleichsorten ohne Neuschnee.')};
+ const focus=snowFocus(best),flow=snowFlow(best),time=snowTime(best);
+ const widespread=new Set(best.points.filter(q=>q.cm>=Math.max(1,p.cm*.4)).map(q=>q.zone)).size>=4;
+ const shift=snowShift(days,best);
+ const title=shift?'Erst '+snowZones[shift.from][0]+', dann '+snowZones[shift.to][0]:focus!==null?'Neuschnee '+snowZones[focus][0]:widespread?'Verbreitet Neuschnee':'Lokal Neuschnee';
+ const day=weekWhen(best);
+ const peakText=day+' fällt voraussichtlich am meisten Schnee. Bei '+p.name+' kommen bis zu '+snowAmount(p.cm)+' zusammen.';
+ const timing=time?' Am stärksten schneit es dort '+time+'.':'';
+ if(shift){
+  const describe=d=>weekWhen(d)+' sind bei '+d.peak.name+' bis zu '+snowAmount(d.peak.cm)+' möglich.';
+  return {title,body:describe(shift.a)+' '+describe(shift.b),flow};
+ }
+ return {title,body:peakText+timing,flow};
+}
+function weekPhases(days){
+ const groups=[days.slice(0,2),days.slice(2,4),days.slice(4)];
+ let previous=null;
+ return groups.map(group=>{
+  const best=snowPeak(group),first=group[0],last=group[group.length-1];
+  const span=first.short+' – '+last.short;
+  const full=group.every(d=>d.peak),focus=snowFocus(best);
+  let body;
+  if(!full)body='Für diesen Zeitraum fehlen einzelne Tageswerte.';
+  else if(best.peak.cm<1)body=best.peak.cm?'Höchstens einzelne Flocken, unter 1 cm pro Tag.':previous?.cm>=1?'Danach bleibt es ohne Neuschnee.':'Kein Neuschnee vorhergesagt.';
+  else{
+   const p=best.peak;
+   const shift=previous?.focus!=null&&focus!==null&&previous.focus!==focus;
+   const place=focus===null?'bei '+p.name:snowZones[focus][0];
+   const peak=best.index===0?'heute':best.index===1?'morgen':'am '+best.weekday;
+   const wet=group.filter(d=>d.peak.cm>=1);
+   const wide=best.points.filter(q=>q.cm>=Math.max(1,p.cm*.4)).length>=9;
+   const where=wide?'an vielen Orten':place;
+   let intro;
+   if(shift)intro='Schwerpunkt jetzt '+where;
+   else if(previous?.cm>=3&&p.cm<previous.cm*.5)intro='Deutlich weniger Schnee';
+   else if(previous?.cm>=1&&p.cm>=previous.cm*2)intro='Kräftigerer Schneefall '+where;
+   else if(wet.length===group.length)intro='Jeden Tag Neuschnee';
+   else if(wet[0].index>first.index)intro='Zunächst kaum Schnee';
+   else if(wet.at(-1).index<last.index)intro='Schnee '+where+', dann lässt er nach';
+   else intro='Schnee '+where;
+   const zone=focus!==null&&!wide&&!intro.includes(where)?' '+place:'';
+   body=intro+' · '+peak+zone+' bis zu '+snowAmount(p.cm)+'.';
+  }
+  previous=full?{focus,cm:best.peak.cm}:null;
+  return {span,body,dry:full&&best.peak.cm<1};
+ });
+}
+function favoriteSnow(days){
+ // Use the area forecasts already loaded by the app. No address is transmitted.
+ const options=[];
+ for(const a of areas){
+  if(!favorites.has(a.id)||a.closedPermanent)continue;
+  const w=state.weather[a.id],daily=w?.daily;
+  if(!daily||!num(w.at)||Date.now()-w.at>6*3600000||w.at>Date.now())continue;
+  for(const d of days.slice(1)){
+   const k=daily.time.indexOf(d.date),cm=daily.snowfall_sum?.[k];
+   if(k<0||!num(cm)||cm<1)continue;
+   const next=days[d.index+1],sun=daily.sunshine_duration?.[k+1],snow=daily.snowfall_sum?.[k+1];
+   const clear=next&&daily.time[k+1]===next.date&&num(sun)&&sun>=3*3600&&num(snow)&&snow<1;
+   options.push({a,d,cm,sun,clear});
+  }
+ }
+ const sorted=options.sort((a,b)=>b.cm-a.cm||a.d.index-b.d.index);
+ if(!sorted.length)return null;
+ const tip=sorted.find(x=>x.clear&&x.cm>=Math.max(2,sorted[0].cm*.5))||sorted[0];
+ return {...tip,body:'Am '+tip.d.weekday+' rund '+snowAmount(tip.cm)+(tip.clear?' Neuschnee, danach am '+days[tip.d.index+1].weekday+' etwa '+Math.round(tip.sun/3600)+' Stunden Sonne.':' Neuschnee.')};
+}
+
+function paintFavoriteSnow(days){
+ const box=$('weekFavorite');
+ if(!box)return;
+ const tip=favoriteSnow(days);
+ box.hidden=!tip;
+ if(!tip)return;
+ box.innerHTML='<span>★ &nbsp;'+(tip.clear?'Schnee, dann Sonne':'In deinen Favoriten')+'</span><b>'+esc(tip.a.name)+'</b>'+esc(tip.body);
+ box.onclick=()=>{
+  $('week').close();state.selected=tip.a.id;
+  $('day').value=tip.d.date;selectForecastDay();showView('weather','full');
+ };
+}
+let currentWeekDays=null;
+function paintSnowWeek(days){
+ const story=snowStory(days),best=snowPeak(days),box=$('weekContent');
+ currentWeekDays=days;
+ const brief='<div id="snowBrief"><strong>'+esc(story.title)+'</strong><p>'+esc(story.body)+'</p>'+
+  (story.flow?'<span class="snowWind">Beim Schneefall weht der Höhenwind aus '+esc(story.flow)+'.</span>':'')+'</div>';
+ const phases=weekPhases(days);
+ const timeline=best?.peak.cm>=1?'<ol id="snowPhases">'+phases.map(({span,body,dry})=>'<li class="'+(dry?'quiet':'')+'"><b>'+span+'</b><span>'+esc(body)+'</span></li>').join('')+'</ol>':'';
+ box.innerHTML=brief+timeline+'<div class="snowKey"><b>Tagesmaximum in cm</b><span>Tag antippen für Karte</span></div><div id="weekDays"></div><button hidden id="weekFavorite"></button>';
+ for(const d of days){
+  const b=document.createElement('button'),p=d.peak;
+  b.disabled=!p;b.title=d.label+(d.remaining?' ab '+d.current+' Uhr':'')+(p?' · '+p.name+' · '+cmText(p.cm)+' cm':' · Keine Daten');
+  b.setAttribute('aria-label',b.title+' · Auf Karte zeigen');
+  if(best===d&&p.cm)b.className='peak';
+  const height=p?.cm?Math.max(3,Math.round(30*p.cm/best.peak.cm)):0;
+  b.innerHTML='<b>'+esc(p?cmText(p.cm):'–')+'</b><i style="height:'+height+'px"></i>'+d.short+'<small>'+Number(d.date.slice(8))+'.</small>';
+  b.onclick=()=>{
+   $('week').close();showView('map','none');
+   $('day').value=d.date;$('layer').value='snowfall_sum';$('layer').onchange();selectForecastDay();zoomAustria();
+   if(map&&p.cm)L.popup().setLatLng([p.lat,p.lon]).setContent(esc(b.title)+(d.remaining?'<br>Kartenebene zeigt den ganzen Tag.':'')).openOn(map);
+  };
+  $('weekDays').append(b);
+ }
+ paintFavoriteSnow(days);
+ $('weekNote').textContent='Open-Meteo · Maxima an 17 Vergleichsorten in Österreich. '+(days[0].remaining?'Heute ab '+days[0].current+' Uhr. ':'Heute ganztägig. ')+
+  (days.some(d=>d.points.length<17)?'Einzelne Werte fehlen. ':'')+'Ab Tag 4 als Trend lesen.';
 }
 async function showWeek(){
  checkForecastDate();
  const request=++weekRequest,box=$('weekContent');
+ currentWeekDays=null;
  if(!$('week').open)$('week').showModal();
- $('weekRetry').hidden=true;
+ $('week').scrollTop=0;
+ $('weekRetry').hidden=true;$('weekNote').textContent='';
  box.textContent='Schneeprognose wird geladen …';
  try{
-  const cache=get('snowWeek'),today=$('day').options[0].value;
-  let rows=cache?.date===today&&Date.now()-cache.at<1800000?cache.rows:null;
+  const cache=get('snowWeekV2'),today=$('day').options[0].value;
+  let rows=cache?.date===today&&Date.now()>=cache.at&&Date.now()-cache.at<1800000?cache.rows:null;
   if(!rows){
-   const q=new URLSearchParams({latitude:weekSites.map(x=>x[1]).join(','),longitude:weekSites.map(x=>x[2]).join(','),daily:'snowfall_sum',timezone:'Europe/Vienna',forecast_days:7});
-   rows=await json('https://api.open-meteo.com/v1/forecast?'+q);
+   const q=new URLSearchParams({latitude:weekSites.map(x=>x[1]).join(','),longitude:weekSites.map(x=>x[2]).join(','),daily:'snowfall_sum',
+    hourly:'snowfall,wind_direction_700hPa,wind_speed_700hPa',timezone:'Europe/Vienna',forecast_days:8});
+   const fetchWeek=()=>json('https://api.open-meteo.com/v1/forecast?'+q);
+   try{rows=await fetchWeek()}catch(e){
+    if(!/^HTTP (400|422)$/.test(e.message))throw e;
+    q.delete('hourly');rows=await fetchWeek();
+   }
   }
   if(request!==weekRequest)return;
-  const days=weekDaysFrom(rows);
-  const best=days.filter(d=>d.peak).sort((a,b)=>b.peak.cm-a.peak.cm)[0];
-  const complete=days.every(d=>d.peak);
-  if(complete&&!(cache?.rows===rows))put('snowWeek',{date:today,at:Date.now(),rows});
+  const days=weekDaysFrom(rows),complete=days.every(d=>d.peak);
+  if(complete&&cache?.rows!==rows)put('snowWeekV2',{date:today,at:Date.now(),rows});
   $('weekRetry').hidden=complete;
-  box.innerHTML='<div id="snowBrief"><p>'+esc(weekText(days,best))+'</p></div><div id="weekDays"></div><small>Neuschnee in cm · Tag antippen für die Karte</small>';
-  for(const d of days){
-   const b=document.createElement('button'),p=d.peak;
-   b.disabled=!p;b.title=d.label+(p?' · '+p.name+' · '+cmText(p.cm)+' cm':' · Keine Daten');
-   b.setAttribute('aria-label',b.title);
-   if(best===d&&p.cm)b.className='peak';
-   const height=p?.cm?Math.max(3,Math.round(40*p.cm/best.peak.cm)):0;
-   b.innerHTML='<b>'+esc(p?cmText(p.cm):'–')+'</b><i style="height:'+height+'px"></i>'+d.short;
-   b.onclick=()=>{
-    $('week').close();showView('map','none');
-    $('day').value=d.date;$('layer').value='snowfall_sum';$('layer').onchange();selectForecastDay();zoomAustria();
-    if(map&&p.cm)L.popup().setLatLng([p.lat,p.lon]).setContent(esc(b.title)).openOn(map);
-   };
-   $('weekDays').append(b);
-  }
+  paintSnowWeek(days);
  }catch{
   if(request!==weekRequest)return;
   box.textContent='Schneeprognose derzeit nicht verfügbar.';$('weekRetry').hidden=false;

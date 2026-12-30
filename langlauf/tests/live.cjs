@@ -152,5 +152,17 @@ const assert=require('node:assert/strict');
  assert.equal(valley.selected,'leutasch');
  console.log('LIVE Leutasch',JSON.stringify(valley));
  assert.deepEqual(errors,[]);
+ await p.click('#openWeek');
+ await p.waitForSelector('#weekDays button',{timeout:35000});
+ const outlook=await p.evaluate(()=>{
+  const rows=get('snowWeekV2')?.rows;
+  return {summary:$('snowBrief').innerText,days:$('weekDays').children.length,wind:rows?.[0]?.hourly_units?.wind_direction_700hPa,
+   speed:rows?.[0]?.hourly_units?.wind_speed_700hPa,
+   detail:rows?snowHoursFor(rows[0],$('day').options[0].value).length:0,tip:$('weekFavorite').innerText,
+   note:$('weekNote').innerText,phases:$('snowPhases')?.innerText,fits:$('week').scrollWidth<=$('week').clientWidth+1};
+ });
+ console.log('LIVE snow outlook',JSON.stringify(outlook));
+ assert.equal(outlook.days,7);assert.ok(outlook.fits);
+ assert.deepEqual(errors,[]);
  await b.close();
 })().catch(e=>{console.error(e);process.exit(1)});
