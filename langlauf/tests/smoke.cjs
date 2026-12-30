@@ -451,6 +451,17 @@ const assert=require('node:assert/strict');
  assert.equal(await page.evaluate(()=>get('onlyFavorites')),true);
  assert.equal(await page.evaluate(()=>favorites.has('leutasch')),false);
  assert.equal(await page.evaluate(()=>routeRows(areas.find(a=>a.id==='leutasch'),report(areas.find(a=>a.id==='leutasch'))).some(t=>t.name.includes('Alpenbad'))),true);
+ await page.evaluate(()=>{
+  const fields={town:'Leutasch',open_count:2,total_count:3,status:'partial',trail_entries:[
+   {name:'A6 - Alpenbad',status:'offen',open_km:5},
+   {name:'B4 - Skatingzentrum',status:'teilweise geöffnet',condition:'Nur Skatingspur geöffnet',open_km:1.2},
+   {name:'A4 - Muggenmoos',status:'geschlossen',open_km:0}]};
+  state.reports.leutasch={sources:[{source:'operator',fields,fetch_status:'ok',retrieved_at:new Date().toISOString()}]};
+  render();
+ });
+ assert.match(await page.innerText('#sheetSummary'),/1 offen · 1 eingeschränkt · 3 gesamt/);
+ assert.equal(await page.evaluate(()=>report(areas.find(a=>a.id==='leutasch')).km),5);
+ assert.equal(await page.evaluate(()=>report(areas.find(a=>a.id==='leutasch')).kmLower),true);
  await page.reload();await page.waitForSelector('#appNav');
  assert.ok(await page.isChecked('#onlyFavorites'));
  console.log('PASS: Leutasch link, fallback trails and unchanged favorite filter.');

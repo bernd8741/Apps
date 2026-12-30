@@ -143,5 +143,14 @@ const assert=require('node:assert/strict');
  console.log('LIVE sun',JSON.stringify(sun));
  assert.ok(sun.mode==='sunlight'&&sun.valid>0&&sun.hours===48&&sun.extent<=390);
  await p.selectOption('#layer','status');
+ await p.goto('https://bernd8741.github.io/Apps/langlauf/?gebiet=leutasch&check='+Date.now(),{waitUntil:'domcontentloaded'});
+ await p.waitForSelector('#sheetTitle');
+ assert.equal(await p.innerText('#sheetTitle'),'Leutasch');
+ await p.waitForFunction(()=>document.querySelector('#reportFeed')?.textContent.includes('automatischem Status'),{},{timeout:30000});
+ const valley=await p.evaluate(()=>({coverage:$('reportFeed').textContent,label:$('sheetSummary').querySelector('.summaryStatus').textContent,
+  rows:state.reports.leutasch?.sources?.[0]?.fields?.trail_entries?.length,selected:state.selected}));
+ assert.equal(valley.selected,'leutasch');
+ console.log('LIVE Leutasch',JSON.stringify(valley));
+ assert.deepEqual(errors,[]);
  await b.close();
 })().catch(e=>{console.error(e);process.exit(1)});
