@@ -34,6 +34,7 @@ SOURCES = {
     "badmitterndorf": "https://sdds4.intermaps.com/skigebietsmanager_template/Default.aspx?lang=de&region_id=1011",
 }
 EXTRA_SOURCES = [
+    ("osttirol","https://www.tirol.at/aktivitaeten/sport/langlaufen/loipen?listpos=1&regions%5B0%5D%5B0%5D=16","osttirol_list"),
     ("leutasch",SOURCES["seefeld"],"leutasch"),
     ("teichalm","https://www.steiermark.com/de/Oststeiermark/Urlaub-planen/Tourenportal/Hochmoor-Loipe-Teichalm_tour_1430537","teichalm_hochmoor"),
     ("teichalm","https://www.steiermark.com/de/Oststeiermark/Urlaub-planen/Tourenportal/Sommeralm-Loipe-Sommeralm_tour_1430526","teichalm_sommeralm"),
@@ -175,6 +176,42 @@ def parse_ramsau_detail(html,area,now):
             if v<=dt.datetime.fromisoformat(now):stamp=v.isoformat()
         except ValueError:pass
     return f,stamp
+
+# Match named routes from Tirol's Osttirol listing. Lengths are plan lengths.
+OST_NAMES = {
+    "Schwalenrunde":"Obertilliach Schwalenrunde",
+    "Obertilliach - Aufwärmrunde":"Obertilliach: Aufwärmrunde",
+    "Dolomitenloipe":"Lavant: Dolomitenrunde",
+    "Moosrunde Matrei":"Matrei i. O.: Moosrunde",
+    "Romantikloipe Kals":"Kals a. G.: Romantikloipe",
+    "Obertilliach - Leitertalrunde":"Obertilliach: Leitertalrunde",
+    "Obertilliach - Kartitscher Sattel Runde":"Obertilliach: Kartitscher Sattel Runde",
+}
+def parse_osttirol_pages(pages):
+    entries={}
+    conflicts=set()
+    names=list(OST_NAMES)+["Obertilliach - Dorfrunde","Obertilliach - Fiolrunde","Obertilliach - Gailrunde",
+        "Biathlonzentrum Wettkampf- und Trainingsloipe Obertilliach","Blusenrunde Prägraten",
+        "Beleuchtete Rundloipe Lavant","Schwarzachloipe Hopfgarten","Schwefelbrunnloipe St. Jakob",
+        "Sonnenloipe Sillian","Schattseitenloipe Sillian","Promenadenloipe Kals","Panoramaloipe Ströden"]
+    for page in pages:
+        t=text_of(page)
+        if "Osttirol" not in t:return {}
+        for raw in names:
+            pattern=(r"(?<!\w)"+re.escape(raw)+r"\s+(?:Öffnungszeiten:\s*)?(Geöffnet|gesperrt|Geschlossen|Teilweise geöffnet)"
+                     r"\s+(?:Schwierigkeit:\s*)?(?:leicht|mittelschwierig|schwierig|mittel|schwer)\s+(?:Länge:\s*)?(\d+(?:[,.]\d+)?)\s*(km|m)\b")
+            for m in re.finditer(pattern,t,re.I):
+                label=OST_NAMES.get(raw,raw)
+                status={"geöffnet":"offen","teilweise geöffnet":"teilweise geöffnet"}.get(m[1].lower(),"geschlossen")
+                length=decimal(m[2])/(1000 if m[3].lower()=="m" else 1)
+                if not 0<length<=80:continue
+                entry=dict(name=label,status=status,total_km=length,open_km=0 if status=="geschlossen" else None)
+                if label in entries and entries[label]!=entry:conflicts.add(label)
+                entries[label]=entry
+    rows=[e for k,e in entries.items() if k not in conflicts]
+    if not rows:return {}
+    return dict(trail_entries=rows,open_count=sum(e["status"]!="geschlossen" for e in rows),
+                total_count=len(rows),count_scope="Einzelloipen laut Tirol Werbung",count_kind="listed_entries")
 
 def parse_niederthai_pages(pages):
     # Explicitly selected local names; the list is a subset, never a full region total.
@@ -891,6 +928,17 @@ def collect(now):
                 if 'data-page="2"' in cache[url] and allowed(url+"?page=2"):
                     pages.append(request(url+"?page=2"))
                 f,stamp=parse_ausseerland_pages(pages),None
+            elif adapter=="osttirol_list":
+                pages=[cache[url]]
+                for n in (4,5,6,7):
+                    link=url.replace("listpos=1",f"listpos={n}")
+                    try:
+                        if allowed(link):pages.append(request(link))
+                    except urllib.error.HTTPError as e:
+                        if e.code in (401,403,429):break
+                    except Exception as e:print("Osttirol",n,type(e).__name__)
+                f,stamp=parse_osttirol_pages(pages),None
+                print("Osttirol local trails",len(f.get("trail_entries",[])))
             elif adapter=="niederthai_list":
                 pages=[cache[url]]
                 for n in (2,3,4):
@@ -911,7 +959,15 @@ def collect(now):
         if adapter.startswith(("mur_","ges_","portal_")) or adapter in ("hebalm_br","leutasch"):
             print(adapter,src["fetch_status"],len(src["fields"].get("trail_entries",[])))
         row["sources"].append(src)
-    for row in rows:combine_tours(row,now)
+    for row in rows:
+        combine_tours(row,now)
+        # Prefer the official tourist board for the local list. Regional totals
+        # can still be displayed separately, without mixing duplicate routes.
+        if row["id"]=="osttirol" and any(s["source"]=="operator" and s["fetch_status"]=="ok" and s["fields"].get("trail_entries") for s in row["sources"]):
+            for source in row["sources"]:
+                if source["source"]=="regional_portal":
+                    source["fields"]={k:v for k,v in source["fields"].items() if k.startswith("regional_")}
+                    if not source["fields"]:source["fetch_status"]="no_explicit_values"
     xc=collect_xc(now,old)
     for row in rows:
         # XC-Ski reports the whole plateau, not the municipality of Seefeld.
@@ -946,6 +1002,12 @@ def selftest():
     assert not tyrol_trails(text_of(th.replace("1 / 1.75","2 / 1.75")),"portal_tannheim").get("local_status")
     assert not tyrol_trails(text_of(th.replace("Geöffnet","Geschlossen")),"portal_tannheim").get("local_status")
     assert not tyrol_trails("Langlaufloipen im PillerseeTal Geöffnet Brixen Mittel Skating 3 / 3km","portal_pillerseetal")
+    ost="Osttirol Schwalenrunde Öffnungszeiten: Geöffnet Schwierigkeit: mittelschwierig Länge: 4,1 km"
+    ol=parse_osttirol_pages([ost,"Osttirol Obertilliach - Dorfrunde gesperrt leicht 400 m"])
+    assert ol["open_count"]==1 and ol["total_count"]==2 and ol["trail_entries"][0]["open_km"] is None
+    assert "status" not in ol and "combined_km" not in ol
+    assert not parse_osttirol_pages([ost,ost.replace("Geöffnet","gesperrt")])
+    assert not parse_osttirol_pages([ost.replace("Osttirol","Seefeld")])
     print("Regional scope and distance checks passed")
     test_cards='<section class="tour-teaser"><span>Geöffnet</span><h3>Testloipe</h3><div>Strecke 6,0 km Dauer 1:40 h Start Bad Mitterndorf Schwierigkeit mittel</div></section><section class="tour-teaser"><span>Geschlossen</span><h3>Andere</h3><div>Strecke 2 km Start Altaussee Schwierigkeit leicht</div></section>'
     result=parse_ausseerland_pages([test_cards,test_cards])

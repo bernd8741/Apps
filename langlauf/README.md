@@ -187,3 +187,11 @@ The Sonne layer shows sunshine minutes during the displayed hour. Open-Meteo sup
 - Zuhause übernimmt den vorhandenen lokalen Startpunkt. Zwei weitere Orte können gespeichert werden. Die freie Suche verwendet einen temporären Startpunkt. Eingaben gehen zur Suche an Nominatim, Startkoordinaten für die Fahrzeiten an OSRM. Es gibt keine öffentliche persönliche Standardadresse.
 - Tirol erhält sechs regionale Einträge mit einer Auswahl an Strecken und Links zu den Berichten. Regionale Summen ohne Meldedatum dienen nur zum Vergleich. Der Bericht für das PillerseeTal deckt auch weitere Teile der Kitzbüheler Alpen ab.
 - Die Sieben-Tage-Ansicht vergleicht auf Abruf 17 feste Orte per Open-Meteo. Ein Tagesmaximum erfordert 14 gültige Werte in cm. Die räumliche Abfolge ist ein Hinweis auf die Schneeverteilung. Sie erlaubt keine Bestimmung einer Wetterfront.
+
+### v2.14 – Leutasch und automatischer Status
+
+Die Seefelder und Leutascher Tabellen werden getrennt aus demselben Betreiberbericht eingelesen. Jede Ortstabelle muss zur jeweiligen Kontrollsumme passen. Bei Überlappungen wird nur eine Mindeststrecke ausgewiesen. Eingeschränkte und nur für eine Technik freigegebene Abschnitte werden kenntlich gemacht. Der Link ?gebiet=leutasch öffnet den Eintrag unabhängig vom gespeicherten Favoritenfilter. Er speichert keine Änderungen an den Favoriten.
+
+Bei Tiroler Regionalberichten wird eine Auswahl namentlich zugeordneter Strecken mit den ausgewiesenen gespurten Längen abgeglichen. In Osttirol hat die Einzelmeldung der Tirol Werbung Vorrang. Eine Planlänge gilt nie als gespurte Länge. Bei einer Teilmenge gesperrter Strecken bleibt der Gesamtstatus unbekannt. Die Auswertung für Eisenerz erfasst auch gemeinsame Kilometer, Trofaiach liest die datierte Meldung des Vereins. Der öffentliche Bergfex-Abruf respektiert weiterhin Sperren und Wartezeiten.
+
+Die App prüft im Vordergrund alle 30 Minuten und beim Wiederöffnen nach längerer Pause die vom bestehenden Zeitplan erzeugten Berichte. Im Menü zählt der automatische Status nur ausreichend aktuelle Öffnungs- oder Schließungsmeldungen. Private Importe, manuelle Recherche und dauerhaft eingestellte Betriebe zählen nicht zur automatischen Abdeckung.

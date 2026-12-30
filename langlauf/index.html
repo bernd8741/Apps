@@ -272,7 +272,7 @@ header small{margin-left:auto}
  .modal{padding:12px}
  #sheetBar #sheetExpand{padding:0 7px}
 }
-</style></head><body><header><h1><img class="brand-icon" src="./icons/berg-loipe-512.webp" width="30" height="30" alt="">Loipenradar</h1><small>35 Gebiete · v2.13 · Karten-App</small><button id="openWeek" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" width="17" height="17" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-.3L7 6M17 18l-1-3.7 4-.3M4 14l4 .3L7 18M17 6l-1 3.7 4 .3"/></svg>Schneeausblick</button></header>
+</style></head><body><header><h1><img class="brand-icon" src="./icons/berg-loipe-512.webp" width="30" height="30" alt="">Loipenradar</h1><small>36 Gebiete · v2.14 · Karten-App</small><button id="openWeek" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" width="17" height="17" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-.3L7 6M17 18l-1-3.7 4-.3M4 14l4 .3L7 18M17 6l-1 3.7 4 .3"/></svg>Schneeausblick</button></header>
 <dialog id="favDialog" class="modal" aria-labelledby="favTitle">
  <form method="dialog" class="modalHead"><h2 id="favTitle">Favoriten verwalten</h2><button autofocus>Fertig</button></form>
  <input id="favSearch" aria-label="Gebiet oder Region suchen" type="search" placeholder="Gebiet oder Region suchen">
@@ -349,6 +349,8 @@ const tyrolAreas=[
 for(const [id,name,lat,lon,reference,slug] of tyrolAreas){
  areas.push({id,name,lat,lon,region:'Tirol',reference,op:'https://www.langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/'+slug});
 }
+areas.push({id:'leutasch',name:'Leutasch',lat:47.37317,lon:11.15234,region:'Tirol',
+ op:'https://www.seefeld.com/de/loipenbericht.html'});
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),num=v=>typeof v==='number'&&Number.isFinite(v),fmt=(v,u)=>num(v)?Math.round(v*10)/10+' '+u:'—';
 const state={style:'all',selected:'joglland',origin:null,weather:{},routes:{},reports:{},localReports:{},picking:false};let map=null,markers=[],tiles=null,tileLoaded=false,mapError=false,quickPopup=null,gridLayer=null,gridCache=null,gridShown=false,gridBusy=false;
 const get=key=>{try{return JSON.parse(localStorage.getItem('loipenradar:'+key))}catch{return null}},put=(key,v)=>{try{localStorage.setItem('loipenradar:'+key,JSON.stringify(v))}catch{}};
@@ -359,7 +361,7 @@ function report(a){
  if(a.closedPermanent)return {km:0,snow:null,fresh:true,status:'Betrieb eingestellt',raw:'closed',source:'municipality',reportAt:'seit Saison 2025/26',openCount:0};
  const sources=[...(state.localReports[a.id]?.sources||[]),...(state.reports[a.id]?.sources||[]),...(researchSnapshots[a.id]?.sources||[])],op=sources.find(s=>s.source==='operator');
  const time=s=>Date.parse(s?.report_at||s?.fields?.report_at),isFresh=s=>Number.isFinite(time(s))&&Date.now()>=time(s)&&Date.now()-time(s)<172800000;
- const pick=(fn)=>sources.filter(s=>fn(s.fields||{})).sort((x,y)=>Number(isFresh(y))-Number(isFresh(x))||(Number.isFinite(time(y))&&Number.isFinite(time(x))?time(y)-time(x):0)||Number(y.source==='xc_ski_snapshot'&&x.source==='bergfex_snapshot')-Number(x.source==='xc_ski_snapshot'&&y.source==='bergfex_snapshot')||Number(y.source==='bergfex')-Number(x.source==='bergfex'))[0];
+ const pick=(fn)=>sources.filter(s=>fn(s.fields||{})).sort((x,y)=>Number(currentTrailSource(y))-Number(currentTrailSource(x))||Number(isFresh(y))-Number(isFresh(x))||(Number.isFinite(time(y))&&Number.isFinite(time(x))?time(y)-time(x):0)||Number(y.source==='xc_ski_snapshot'&&x.source==='bergfex_snapshot')-Number(x.source==='xc_ski_snapshot'&&y.source==='bergfex_snapshot')||Number(y.source==='bergfex')-Number(x.source==='bergfex'))[0];
  const scoped=sources.filter(s=>s.fields?.local_status).map(s=>({status:s.fields.local_status,scope:s.fields.local_scope,url:s.url}));
  const kmKey='combined_km',ks=pick(f=>!f.local_scope&&!f.count_scope&&(num(f.minimum_km)||num(f.combined_km)||num(f.skating_km)||num(f.classic_km))),gs=ks&&num(ks.fields.combined_km)?ks:null,ts=pick(f=>Array.isArray(f.trail_entries)&&f.trail_entries.length),ss=pick(f=>!!f.status),cs=(ts&&num(ts.fields.open_count)?ts:pick(f=>num(f.open_count))),ns=pick(f=>num(f.snow_cm)||num(f.snow_valley_cm)||num(f.snow_mountain_cm)),src=ks||gs||ts||ss||cs,f=src?.fields||{},fresh=isFresh(src);
  // Do not turn a positive historical value into today's opening status.
@@ -369,6 +371,11 @@ function report(a){
  const statusText=src?.source==='bergfex_snapshot'?'Bergfex-Momentaufnahme · nicht live bestätigt':src?.fields?.count_kind==='listed_entries'&&!num(ks?.fields?.[kmKey])?((fresh?'':'Nicht aktuell bestätigt · ')+src.fields.open_count+'/'+src.fields.total_count+' Loipeneinträge laut Betreiberbericht'):src?(fresh?(words[status]||'Kilometer gemeldet'):!src.report_at&&!f.report_at?(({open:'Offen gemeldet',partial:'Teilweise offen gemeldet',closed:'Geschlossen gemeldet'}[status]||'Kilometer gemeldet')+' · Datum fehlt'):'Nicht aktuell bestätigt'):'Unbekannt';
  const result = {scoped,kmFresh:isFresh(ks),kmDate:ks?.report_at||ks?.fields?.report_at,snapshot:src?.source==='bergfex_snapshot'||src?.fetch_status==='manual_snapshot',km,kmLower,combinedKm:gs?.fields?.combined_km??null,combinedTotal:gs?.fields?.combined_total_km??null,longest:longestValues.length?Math.max(...longestValues):null,trailEntries:ts?.fields?.trail_entries??[],trailSource:ts,trailReportAt:ts?.report_at,trailUrl:ts?.url,countDate:cs?.report_at||cs?.fields?.report_at,countUrl:cs?.url,countScope:cs?.fields?.count_scope,snow:ns?.fields?.snow_cm??ns?.fields?.snow_valley_cm??ns?.fields?.snow_mountain_cm??null,fresh,status:statusText,raw:status,openCount:cs?.fields?.open_count,totalCount:cs?.fields?.total_count,countKind:cs?.fields?.count_kind,countSource:cs?.source,source:src?.source,sourceLocal:!!src&&(state.localReports[a.id]?.sources||[]).includes(src),bfServer:state.reports[a.id]?.sources?.find(s=>s.source==='bergfex'),condition:null,reportAt:src?.report_at||f.report_at,fetchStatus:op?.fetch_status,retrievedAt:op?.retrieved_at,checkedAt:op?.checked_at,attemptedAt:op?.attempted_at,snowDate:ns?.report_at,snowSource:ns?.source,snowLocation:num(ns?.fields?.snow_cm)?'':num(ns?.fields?.snow_valley_cm)?'Tal':num(ns?.fields?.snow_mountain_cm)?'Berg':''};
  const currentStatus = mapStatus(a);
+ if(ts&&!currentTrailSource(ts))result.longest=null;
+ if(currentStatus.kind==='closed'&&result.km>0){
+  Object.assign(result,{km:null,kmDate:null,kmFresh:false,longest:null,combinedKm:null,kmLower:false});
+ }
+ if(currentStatus.kind==='open'&&ts?.fields?.town)result.status=trailSummary(a,result);
  if(a.region && !['open','closed'].includes(currentStatus.kind)){
   Object.assign(result,{km:null,kmDate:null,kmFresh:false,longest:null,openCount:null,status:currentStatus.label});
  }
@@ -417,6 +424,7 @@ function mapStatusFor(id,sources,permanent=false,now=Date.now()){
   if(!stamp&&(!['operator','regional_portal'].includes(s.source)||s.fetch_status!=='ok'))continue;
   if(s.source==='regional_portal'&&(!f.local_scope||!f.count_scope||!Array.isArray(f.trail_entries)))continue;
   if(s.fetch_status&&s.fetch_status!=='ok')continue;
+  if(s.source==='operator'&&id==='seefeld'&&f.trail_entries&&!f.town&&s.url?.includes('seefeld.com'))continue;
   if (f.confirmed_by) {
    const diaryAge = now - Date.parse(f.confirmed_by);
    if (!Number.isFinite(diaryAge) || diaryAge < 0 || diaryAge > 7*24*hour) continue;
@@ -454,6 +462,11 @@ function mapStatusFor(id,sources,permanent=false,now=Date.now()){
  return {kind,distance:best?.distance,label:(kind==='open'?'Mindestens eine Loipe offen gemeldet':'Gebiet geschlossen gemeldet')+(dated?'':' · Meldedatum fehlt')};
 }
 function mapStatus(a){return mapStatusFor(a.id,[...(state.localReports[a.id]?.sources||[]),...(state.reports[a.id]?.sources||[])],!!a.closedPermanent)}
+function automaticCoverage(){
+ const active=areas.filter(a=>!a.closedPermanent);
+ const covered=active.filter(a=>['open','closed'].includes(mapStatusFor(a.id,(state.reports[a.id]?.sources||[]).filter(s=>s.source!=='research')).kind));
+ return covered.length+' von '+active.length+' aktiven Gebieten mit automatischem Status';
+}
 const statusColors = {open:'#247b58',stale:'#e9ae19',closed:'#ad4848',unknown:'#777f85'};
 // Fixed national forecast grid with a southern margin. Locations do not depend on the user's origin.
 const snowGeo={west:9,east:18.1,north:49.4,south:45.2,nx:27,ny:15};
@@ -975,6 +988,8 @@ function trailSummary(area, reportData) {
  return label;
 }
 function areaAdvice(area) {
+ if(area.id==='leutasch')return '<p class="muted">Einstieg Alpenbad · <a href="https://www.seefeld.com/de/infrastrukturen/parkplatz-alpenbad-p23-leutasch.html" target="_blank" rel="noopener">Parkplatz P23</a>. Nur die Loipen aus dem Abschnitt Leutasch. Einschränkungen zählen bei der Zahl der offenen Loipen mit.</p>';
+ if(area.id==='seefeld')return '<p class="muted">Ortsbericht Seefeld · Leutasch hat einen eigenen Eintrag. Weitere Orte findest du im Regionalbericht.</p>';
  if(area.reference)return '<p class="muted">Tirol · Wetter und Anfahrt für '+esc(area.reference)+'. Auswahl an Loipen. Den aktuellen Status findest du im <a target="_blank" rel="noopener" href="'+esc(area.op)+'">Regionalbericht</a>.</p>';
  if(area.region) return '<p class="muted">'+area.region+' · Die Fahrzeit gilt ungefähr bis zum Gebiet. Den Loipeneinstieg bitte im Regionalbericht prüfen.</p>';
  if(area.id==='thal' && mapStatus(area).kind==='unknown') return '<p class="muted"><a href="tel:+436648590331">Loipentelefon Thal · 0664 8590331</a><br>Nur bei Loipenbetrieb besetzt.</p>';
@@ -994,6 +1009,8 @@ function areaAdvice(area) {
 }
 // Reference itineraries, not live distances. Checked 13 Dec 2026.
 const routePlans = {
+ seefeld:{url:'https://www.seefeld.com/de/loipenbericht.html',routes:[['A1 - Seekirchl Loipe',3.1],['A3 - Torfstich',1.8],['B1 - Mösern',5.8]]},
+ leutasch:{url:'https://www.seefeld.com/de/loipenbericht.html',routes:[['A2 - Snowfarmingloipe Leutasch',2.8],['A5 - Obern',5.2],['A6 - Alpenbad',5],['A7 - Gasse',4.7],['A9 - Unterleutasch',13.9],['A10 - Weidach',2.5]]},
  eisenerz: {url:'https://www.erzbergarena.at/sportstatten/loipen-langlaufschule/',routes:[["Familienrunde",5],["Erzberg-Panorama-Runde",9.2],["Ramsauer-Almboden-Runde",10.8],["Lukas-Klapfer-Runde",2.5]]},
  joglland: {url:'https://www.bergfex.at/steiermark/langlaufen/stjakobimwalde/loipenplan/',routes:[["Blochplatz-Loipe",2],["Haus-Loipe",3.3],["Flutlicht-Loipe",3.9],["Eggberg-Loipe",5.3],["Sport-Loipe · 5 km"],["Joglland-Loipe · 10 km"],["Teichrunde",0.8],["Sport-Loipe · 6 km"]]},
  hebalm: {url:'https://www.steiermark.com/de/Suedsteiermark/Urlaub-planen/Ausflugsziele/Langlaufzentrum-Hebalm_isd_307878',routes:[
@@ -1053,7 +1070,7 @@ function routeRows(a,r){
   }
   return t;
  });
- if(plan){
+ if(plan&&!r.trailSource?.fields?.town){
   const local=url=>current.find(s=>s.url?.endsWith(url)&&currentTrailSource(s))?.fields?.local_status;
   for(const [name,total_km] of plan.routes){
    if(entries.some(e=>e.name===name))continue;
@@ -1070,7 +1087,7 @@ function routeRows(a,r){
 }
 function trailBadge(t){
  const kind=trailKind(t.status);
- const label=kind==='open'?'Offen':kind==='partial'?'Teilweise offen':t.status==='geschlossen'?'Geschlossen':t.status||'Nicht gemeldet';
+ const label=kind==='open'?'Offen':kind==='partial'?(t.condition==='Eingeschränkt'?'Eingeschränkt':'Teilweise offen'):t.status==='geschlossen'?'Geschlossen':t.status||'Nicht gemeldet';
  return '<strong class="trailState '+kind+'">'+esc(label)+'</strong>';
 }
 function trailCounts(rows){
@@ -1182,6 +1199,8 @@ function coverageReason(area) {
  const dates = relevant.map(s => Date.parse(s.report_at || s.fields.report_at)).filter(num);
  if (area.id==='thal' && status.label.includes('Stadt Graz')) return status.label;
  if (status.label.includes('Widersprüchliche')) return 'Widersprüchliche Meldungen';
+ if (sources.some(s=>s.source==='regional_portal'&&s.fetch_status==='ok'&&s.fields?.regional_scope))return 'Regionalbericht vorhanden · kein eindeutiger Ortsstatus';
+ if (area.id==='hebalm'&&sources.some(s=>s.source==='bergfex'&&['forbidden','host_paused'].includes(s.fetch_status)))return 'Bergfex-Abruf gesperrt · keine Bestätigung für das Loipenzentrum';
  if (dates.length) return 'Letzte Statusmeldung vom ' + new Date(Math.max(...dates)).toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'});
  if (sources.some(s => s.fields?.local_status || s.fields?.count_scope)) return 'Nur Teilgebiete gemeldet';
  if (sources.some(s => num(s.fields?.snow_cm))) return 'Nur Schneehöhe gemeldet';
@@ -1335,7 +1354,7 @@ function draw(){if(!map){fallback();return}$('mapShell').classList.remove('map-f
 function initMap(){try{if(!window.L)throw Error('Leaflet fehlt');$('map').innerHTML='';map=L.map('map',{fadeAnimation:false}).setView([47.22,15.38],9);tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);tiles.on('tileload',()=>{tileLoaded=true});tiles.on('tileerror',()=>{mapError=true});fitCatalog();map.on('zoomend moveend',()=>draw());map.on('click',e=>{if(!state.picking&&snowMode()){snowInspect(e.latlng);return}if(state.picking){state.picking=false;setOrigin(e.latlng.lat,e.latlng.lng,'Startpunkt auf Karte')}});setTimeout(()=>{if(map){map.invalidateSize();if(!tileLoaded&&mapError){map.remove();map=null;fallback();snowSync()}}},4500);window.addEventListener('resize',()=>map?.invalidateSize())}catch{if(map)map.remove();map=null;fallback();snowSync()}}
 async function json(url){let r=await fetch(url,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
 async function weather(force=false){const todo=[];for(let a of areas){let c=get('weather:'+a.id);if(!state.weather[a.id]&&c&&Date.now()-c.at<21600000)state.weather[a.id]=c;if(force||state.weather[a.id]?.daily?.time?.length!==7||todayWeatherIndex(a)!==0||Date.now()-state.weather[a.id].at>1800000)todo.push(a)}render();if(!todo.length)return;try{const data=await json(forecastUrl(todo)),rows=Array.isArray(data)?data:[data];if(rows.length!==todo.length)throw Error('Forecast response size');todo.forEach((a,i)=>{try{state.weather[a.id]=forecastRow(rows[i]);put('weather:'+a.id,state.weather[a.id])}catch{if(!state.weather[a.id]?.daily)state.weather[a.id]={error:'Keine Wetterdaten für diesen Ort.'}}})}catch{for(let a of todo)if(!state.weather[a.id]?.daily)state.weather[a.id]={error:'Wetterdienst nicht erreichbar. Bitte erneut versuchen.'}}render()}
-async function routes(force=false){if(!state.origin)return;let o=state.origin,key='routes:v12:'+o.lat+','+o.lon,c=places.includes(o)?get(key):null;if(!force&&c&&Date.now()-c.at<604800000){state.routes=c.data;render();return}try{let coords=[[o.lon,o.lat],...areas.map(a=>[a.driveLon??a.lon,a.driveLat??a.lat])].map(p=>p.join(',')).join(';'),r=await json('https://router.project-osrm.org/table/v1/driving/'+coords+'?sources=0&destinations='+areas.map((a,i)=>i+1).join(';')+'&annotations=duration,distance');if(state.origin!==o)return;if(r.code!=='Ok')throw Error();state.routes=Object.fromEntries(areas.map((a,i)=>[a.id,{min:num(r.durations?.[0]?.[i])?Math.round(r.durations[0][i]/60):null,km:num(r.distances?.[0]?.[i])?Math.round(r.distances[0][i]/100)/10:null}]));if(places.includes(o))put(key,{at:Date.now(),data:state.routes});if(editingPlace===-1)$('originNote').textContent=(places.includes(o)?'Gespeicherter Startpunkt. ':'Einmaliger Startpunkt. ')+'Fahrzeiten ohne Verkehr.'}catch{if(state.origin!==o)return;$('originNote').textContent='Routendienst derzeit nicht erreichbar.'}render()}
+async function routes(force=false){if(!state.origin)return;let o=state.origin,key='routes:v13:'+o.lat+','+o.lon,c=places.includes(o)?get(key):null;if(!force&&c&&Date.now()-c.at<604800000){state.routes=c.data;render();return}try{let coords=[[o.lon,o.lat],...areas.map(a=>[a.driveLon??a.lon,a.driveLat??a.lat])].map(p=>p.join(',')).join(';'),r=await json('https://router.project-osrm.org/table/v1/driving/'+coords+'?sources=0&destinations='+areas.map((a,i)=>i+1).join(';')+'&annotations=duration,distance');if(state.origin!==o)return;if(r.code!=='Ok')throw Error();state.routes=Object.fromEntries(areas.map((a,i)=>[a.id,{min:num(r.durations?.[0]?.[i])?Math.round(r.durations[0][i]/60):null,km:num(r.distances?.[0]?.[i])?Math.round(r.distances[0][i]/100)/10:null}]));if(places.includes(o))put(key,{at:Date.now(),data:state.routes});if(editingPlace===-1)$('originNote').textContent=(places.includes(o)?'Gespeicherter Startpunkt. ':'Einmaliger Startpunkt. ')+'Fahrzeiten ohne Verkehr.'}catch{if(state.origin!==o)return;$('originNote').textContent='Routendienst derzeit nicht erreichbar.'}render()}
 // Research feed is independent of the operator refresh and only accepts dated, scoped facts.
 function researchRows(d,now=Date.now()){
  if(d?.schema_version!==1||!Array.isArray(d.areas))return [];
@@ -1353,7 +1372,17 @@ function researchRows(d,now=Date.now()){
   return [{source:'research',url:r.url,report_at:r.report_at,retrieved_at:r.retrieved_at,fetch_status:'ok',fields:out,snapshot_note:typeof r.note==='string'?r.note.slice(0,350):'Datierte Zusatzrecherche; Originalmeldung beachten.'}];
  })})).filter(a=>a.sources.length);
 }
-async function loadReports(){try{const urls=['https://raw.githubusercontent.com/bernd8741/Apps/main/langlauf/data/reports.json','data/reports.json'];const results=await Promise.allSettled(urls.map(url=>json(url+'?ts='+Date.now())));const valid=results.filter(x=>x.status==='fulfilled').map(x=>x.value).filter(x=>x.schema_version===1&&Array.isArray(x.areas));const d=valid.sort((a,b)=>(Date.parse(b.updated_at)||0)-(Date.parse(a.updated_at)||0))[0];if(!d)throw Error('Schema');state.reports=Object.fromEntries(d.areas.filter(x=>areas.some(a=>a.id===x.id)&&Array.isArray(x.sources)).map(x=>[x.id,x]));try{const extra=await Promise.allSettled(['https://raw.githubusercontent.com/bernd8741/Apps/main/langlauf/data/research.json','data/research.json'].map(url=>json(url+'?ts='+Date.now())));const rd=extra.filter(x=>x.status==='fulfilled'&&x.value?.schema_version===1).map(x=>x.value).sort((a,b)=>(Date.parse(b.updated_at)||0)-(Date.parse(a.updated_at)||0))[0];for(const row of researchRows(rd)){const current=state.reports[row.id]||{id:row.id,sources:[]};const keys=new Set(current.sources.map(x=>x.url+'|'+x.report_at));state.reports[row.id]={...current,sources:[...current.sources,...row.sources.filter(x=>!keys.has(x.url+'|'+x.report_at))]}}}catch{console.warn('Zusatzrecherche nicht erreichbar; Betreiberberichte bleiben verfügbar')}$('reportFeed').textContent=d.updated_at?'Letzter Importversuch: '+new Date(d.updated_at).toLocaleString('de-AT')+' · '+Object.values(state.reports).filter(x=>x.sources?.some(s=>Object.keys(s.fields||{}).length)).length+' Gebiete mit Berichtsdaten (auch ältere)':'Automatischer Import wartet auf ersten Lauf; recherchierte Momentaufnahmen vorhanden.';updateBfSummary();render();void autoHebalm()}catch{$('reportFeed').textContent='Loipenfeed nicht erreichbar. Originalberichte öffnen.'}}
+let lastFeedAttempt=0,feedBusy=false;
+function refreshVisibleReports(){
+ if(!document.hidden&&!feedBusy&&Date.now()-lastFeedAttempt>=30*60000)void loadReports();
+}
+document.addEventListener('visibilitychange',refreshVisibleReports);
+window.addEventListener('pageshow',refreshVisibleReports);
+window.setInterval(refreshVisibleReports,60000);
+async function loadReports(){
+ if(feedBusy)return;
+ feedBusy=true;lastFeedAttempt=Date.now();
+ try{const urls=['https://raw.githubusercontent.com/bernd8741/Apps/main/langlauf/data/reports.json','data/reports.json'];const results=await Promise.allSettled(urls.map(url=>json(url+'?ts='+Date.now())));const valid=results.filter(x=>x.status==='fulfilled').map(x=>x.value).filter(x=>x.schema_version===1&&Array.isArray(x.areas));const d=valid.sort((a,b)=>(Date.parse(b.updated_at)||0)-(Date.parse(a.updated_at)||0))[0];if(!d)throw Error('Schema');state.reports=Object.fromEntries(d.areas.filter(x=>areas.some(a=>a.id===x.id)&&Array.isArray(x.sources)).map(x=>[x.id,x]));try{const extra=await Promise.allSettled(['https://raw.githubusercontent.com/bernd8741/Apps/main/langlauf/data/research.json','data/research.json'].map(url=>json(url+'?ts='+Date.now())));const rd=extra.filter(x=>x.status==='fulfilled'&&x.value?.schema_version===1).map(x=>x.value).sort((a,b)=>(Date.parse(b.updated_at)||0)-(Date.parse(a.updated_at)||0))[0];for(const row of researchRows(rd)){const current=state.reports[row.id]||{id:row.id,sources:[]};const keys=new Set(current.sources.map(x=>x.url+'|'+x.report_at));state.reports[row.id]={...current,sources:[...current.sources,...row.sources.filter(x=>!keys.has(x.url+'|'+x.report_at))]}}}catch{console.warn('Zusatzrecherche nicht erreichbar; Betreiberberichte bleiben verfügbar')}$('reportFeed').textContent=d.updated_at?'Letzter Importversuch: '+new Date(d.updated_at).toLocaleString('de-AT')+' · '+automaticCoverage():'Automatischer Import wartet auf ersten Lauf; recherchierte Momentaufnahmen vorhanden.';updateBfSummary();render();void autoHebalm()}catch{$('reportFeed').textContent='Loipenfeed nicht erreichbar. Originalberichte öffnen.';render()}finally{feedBusy=false}}
 const savedFavorites=get('favorites');
 const favorites=new Set(Array.isArray(savedFavorites)?savedFavorites:originalIds);
 if(!Array.isArray(savedFavorites))put('favorites',originalIds);
@@ -1778,5 +1807,15 @@ function previewImport(){
 }
 window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#bfBatch='))previewImport()});
 previewImport();render();weather();routes();loadReports();loadOfficialWidgets();
+// A shared area link can reveal a hidden marker without changing saved preferences.
+const linkedArea=areas.find(a=>a.id===new URLSearchParams(location.search).get('gebiet'));
+if(linkedArea&&!location.hash){
+ if(!favorites.has(linkedArea.id))$('onlyFavorites').checked=false;
+ $('hideClosed').checked=false;
+ choose(linkedArea.id);
+ if(map)map.setView([linkedArea.lat,linkedArea.lon],13,{animate:false});
+ const clean=new URL(location.href);clean.searchParams.delete('gebiet');
+ history.replaceState(null,'',clean);
+}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(e=>console.warn('App-Installation: Service Worker nicht verfügbar',e));}
 </script></body></html>
