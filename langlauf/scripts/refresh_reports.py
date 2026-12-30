@@ -14,6 +14,7 @@ from pathlib import Path
 from functools import lru_cache
 from urllib.parse import urlsplit, urljoin
 from zoneinfo import ZoneInfo
+from sledding import collect_sleds
 from bergfex_reports import collect_bf, selftest_bf
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -873,6 +874,7 @@ def collect(now):
     rows=[]
     try: previous=json.loads(OUT.read_text(encoding="utf-8"))
     except (OSError,ValueError): previous={}
+    sleds=collect_sleds(previous.get("sledding",{}),request,allowed)
     old={x.get("id"):x for x in previous.get("areas",[])}
     cache={}
     for area,url in SOURCES.items():
@@ -975,7 +977,7 @@ def collect(now):
     bf=collect_bf(now,request,allowed,old)
     for row in rows:
         if row["id"] in bf:row["sources"].append(bf[row["id"]])
-    return {"schema_version":1,"updated_at":now,"areas":rows}
+    return {"schema_version":1,"updated_at":now,"areas":rows,"sledding":sleds}
 
 def selftest():
     example = "<h2>Langlaufloipen in Seefeld</h2> Klassisch: 24/152.5km gespurt - 10/39 geöffnet Skating: 36,9/147.5km gespurt - 10/38 geöffnet"

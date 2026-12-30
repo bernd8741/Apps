@@ -1,0 +1,174 @@
+"""Innsbruck Hbf -> public parking. Independent of user locations and XC reports.
+Parking & route facts: individual Winterrodeln.org pages (GNU FDL 1.2).
+Distances and times: OSRM / OpenStreetMap contributors (ODbL).
+"""
+import datetime as dt
+import json
+import re
+from html.parser import HTMLParser
+from zoneinfo import ZoneInfo
+
+# Stable ID, page, car park lat/lon, metres, elevation range, walk minutes, lift, light, rental
+CANDIDATES = [
+    [123,"Birgitzer Alm (vom Adelshof)",47.217809,11.294321,3200,"1370-1808",90,0,0,0],
+    [124,"Birgitzer Alm (von Birgitz)",47.236189,11.301471,6900,"880-1808",180,0,0,0],
+    [125,"Glungezer",47.256518,11.53505,3682,"1542-2054",0,1,0,1],
+    [126,"Götzner Alm",47.230342,11.308892,2967,"1088-1542",90,0,0,0],
+    [127,"Kemater Alm",47.22589,11.253803,5700,"1000-1673",120,0,0,1],
+    [128,"Mutterer Alm - Familienrodelbahn",47.22177,11.370283,2720,"1245-1608",60,1,0,1],
+    [129,"Mutterer Alm - Sportrodelbahn",47.22177,11.370283,4350,"958-1608",120,1,0,1],
+    [130,"Pleisenhütte Axamer Lizum",47.198684,11.302917,2000,"1555-1808",50,0,0,1],
+    [131,"Rinner Alm",47.248297,11.504663,3720,"960-1394",70,0,1,0],
+    [132,"Rumer Alm",47.291955,11.442805,3900,"740-1243",90,0,0,1],
+    [133,"Scheipenhof",47.218539,11.374602,1472,"940-1139",30,0,0,0],
+    [135,"Völs - Burgruine Vellenberg",47.251351,11.3275,1400,"635-809",35,0,0,0],
+    [141,"Auffangalm - Bichlhof",47.10393,11.278803,4800,"1158-1620",100,0,0,1],
+    [142,"Brandstatt Alm",47.116256,11.249898,3510,"1360-1780",75,0,0,1],
+    [143,"Elfer (Neustift)",47.111464,11.312107,6600,"993-1820",120,1,1,1],
+    [144,"Elfer (Pinnistal)",47.111464,11.312107,6190,"1030-1820",125,1,1,1],
+    [145,"Gleinserhöfe",47.183282,11.406966,2630,"1040-1410",65,0,1,1],
+    [146,"Mieders",47.164,11.38004,6000,"960-1600",0,1,0,1],
+    [147,"Milderaun (Milders)",47.10393,11.278803,5250,"1106-1664",105,0,0,1],
+    [148,"Milderaun (Oberegg)",47.085397,11.270334,4100,"1159-1664",90,0,0,1],
+    [149,"Pinnistal",47.122011,11.326826,5350,"1035-1490",120,0,0,0],
+    [151,"Waldrastsattel",47.164,11.38004,1400,"1565-1685",50,0,0,1],
+    [156,"Bergeralm",47.09005,11.460517,5000,"1063-1577",90,1,1,0],
+    [159,"Maria Waldrast",47.135894,11.437681,3610,"1160-1638",75,0,1,1],
+    [160,"Meißner Haus",47.186933,11.439818,4970,"1080-1720",105,0,0,0],
+    [161,"Naviser Hütte",47.136833,11.553442,2920,"1400-1787",60,0,0,0],
+    [162,"Nösslachhütte",47.051405,11.471987,1580,"1440-1604",30,0,0,0],
+    [163,"Obernberger See",47.006641,11.40203,1465,"1438-1591",35,0,1,1],
+    [164,"Patscher Alm",47.212772,11.417606,4850,"1052-1698",120,0,0,0],
+    [165,"Peeralm",47.142,11.5537,1460,"1530-1673",30,0,0,0],
+    [166,"Sattelberg",47.025598,11.46197,3600,"1368-1650",80,0,0,1],
+    [167,"Stöckl Alm",47.136833,11.553442,3750,"1400-1882",85,0,0,0],
+    [168,"Trins",47.078336,11.413424,1000,"1190-1290",30,0,0,0],
+    [172,"Hoher Sattel",47.382189,11.172149,2500,"1110-1495",75,0,0,0],
+    [173,"Hämmermoosalm",47.365382,11.093558,2000,"1250-1417",40,0,0,0],
+    [174,"Katzenkopf",47.365323,11.164234,2000,"1120-1360",50,1,1,1],
+    [175,"Kreidegraben",47.383785,11.272721,2000,"996-1226",45,0,0,1],
+    [176,"Mühlberg",47.383089,11.255578,2500,"993-1307",60,0,0,0],
+    [177,"Rauthhütte",47.357027,11.123074,3000,"1170-1605",80,0,0,0],
+    [178,"Reither Joch Alm",47.330335,11.200232,2500,"1210-1500",60,0,0,0],
+    [184,"Brunntal",47.273397,11.253865,4300,"657-1140",90,0,0,0],
+    [185,"Feldringalm",47.231175,10.927504,2130,"1690-1888",45,0,0,1],
+    [186,"Finstertaler Speicher",47.21115,11.015333,2500,"1975-2145",50,0,1,1],
+    [187,"Fotsch (Bergheim)",47.203081,11.219921,3720,"1092-1464",60,0,0,0],
+    [189,"Gleirschalm",47.201107,11.100918,1600,"1515-1666",30,0,1,1],
+    [190,"Juifenalm",47.171528,11.144047,4580,"1430-2022",105,0,0,0],
+    [191,"Lehnberghaus",47.31241,10.903155,3380,"1150-1554",60,0,0,1],
+    [192,"Neder Gries im Sellrain",47.194311,11.154476,1500,"1240-1375",30,0,0,1],
+    [193,"Praxmar",47.14955,11.13344,4700,"1669-2148",100,0,0,1],
+    [194,"Rangger Köpfl",47.246063,11.238347,7940,"856-1808",180,1,1,1],
+    [195,"Simmeringalm",47.293429,10.913186,6400,"1051-1813",140,0,0,0],
+    [200,"Horlachtal",47.128333,10.967833,7000,"1538-2028",120,0,0,1],
+    [201,"Nisslalm",47.06973,11.026663,4900,"1600-2054",100,0,0,1],
+    [203,"Wurzbergalm",47.098007,10.937321,3850,"1180-1580",90,0,0,1],
+    [208,"Hochzeiger",47.153197,10.756726,6000,"1455-2020",90,1,1,0],
+    [210,"Latschenhütte",47.255415,10.738377,5713,"976-1632",120,0,0,0],
+    [219,"Halltal",47.307503,11.518955,4500,"790-1287",85,0,0,1],
+    [220,"Hinterhorn Alm",47.319617,11.552225,2000,"891-1091",45,0,0,0],
+    [221,"Nonsalm",47.288348,11.679537,5900,"1300-1785",105,0,0,1],
+    [223,"Runstboden",47.307503,11.518955,1280,"790-950",30,0,0,0],
+    [224,"Volderberg Krepperhütte",47.256768,11.573922,2180,"1389-1663",60,0,0,0],
+    [225,"Vögelsberg",47.287848,11.592263,1900,"587-863",40,0,1,0],
+    [226,"Wattenberg - Kreuztaxen",47.268867,11.619283,2150,"1350-1600",50,0,0,0],
+    [228,"Weidener Hütte",47.25992,11.69375,7200,"1260-1799",110,0,0,0],
+    [232,"Christlum",47.512741,11.697548,2700,"950-1295",75,1,1,1],
+    [233,"Faulbaumgartenalm",47.365438,11.980511,3600,"1129-1483",90,0,0,0],
+    [234,"Gerlosstein",47.21783,11.900423,7000,"929-1644",140,1,1,1],
+    [235,"Goglhof",47.34479,11.84217,3300,"620-960",65,0,1,1],
+    [236,"Jenbach",47.398734,11.76759,2000,"695-925",45,0,1,0],
+    [237,"Kellerjoch",47.322616,11.721203,4000,"1312-1886",90,1,0,1],
+    [238,"Koglmoos",47.363397,11.756519,2690,"850-1150",60,0,0,0],
+    [239,"Kupfnerberg",47.31326,11.857432,3000,"561-862",75,0,0,0],
+    [240,"Loas",47.315971,11.728384,4000,"1330-1683",60,0,0,0],
+    [241,"Münster - Höllenstein",47.426578,11.821504,3100,"540-875",60,0,1,0],
+    [242,"Rodelhütte Pertisau",47.43712,11.69597,1130,"1050-1150",30,0,1,1],
+    [243,"Schatzberg",47.408417,12.037167,3600,"869-1290",75,1,0,1],
+    [244,"Spieljoch",47.339425,11.843922,6200,"1183-1846",150,1,0,1],
+    [245,"Wiesing Breitlahn",47.404448,11.777312,2400,"707-963",45,0,1,0],
+    [249,"Kala Alm",47.58025,12.093672,3000,"1000-1430",65,0,1,1],
+    [250,"Lanerköpfl",47.44727,12.08765,5600,"820-1560",120,1,0,1],
+    [251,"Söll - Hexenritt",47.49634,12.198125,2836,"755-1135",60,1,1,1],
+    [252,"Söll - Mondrodelbahn",47.49634,12.198125,4082,"730-1151",60,1,1,1],
+]
+ORIGIN = "11.40055,47.26311"
+SOURCE = "https://www.winterrodeln.org/wiki/Nordtirol"
+
+
+def distances(previous, request):
+    fingerprint = ORIGIN + ";" + ";".join(f"{r[3]},{r[2]}" for r in CANDIDATES)
+    if previous.get("coordinates") == fingerprint and previous.get("routes"):
+        return previous
+    suffix = fingerprint + "?sources=0&annotations=duration,distance"
+    for host in ("https://router.project-osrm.org", "https://routing.openstreetmap.de/routed-car"):
+        try:
+            data = json.loads(request(host + "/table/v1/driving/" + suffix))
+            assert data["code"] == "Ok"
+            routes = {}
+            for j, (key, name, *_) in enumerate(CANDIDATES, 1):
+                seconds, metres = data["durations"][0][j], data["distances"][0][j]
+                if not seconds or not metres or data["destinations"][j]["distance"] > 450:
+                    print("Check parking", key, name)
+                    continue
+                if seconds <= 4200:
+                    routes[str(key)] = [round(seconds/60), round(metres/1000, 1)]
+                else:
+                    print("Over 70 min", key, round(seconds/60, 1))
+            if len(routes) < 20:
+                raise ValueError("insufficient coverage")
+            print("Innsbruck routes", json.dumps(routes))
+            return {"coordinates": fingerprint, "routes": routes}
+        except Exception as exc:
+            print("Routing unavailable", host, str(exc)[:100])
+    return {}
+
+
+class SledTable(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.entries = {}
+        self.cell = None
+        self.names = {r[1]: str(r[0]) for r in CANDIDATES}
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "tr":
+            self.row = []
+        if tag == "td":
+            self.cell = []
+        if tag == "img" and self.cell is not None:
+            self.cell.append(" " + " ".join(v or "" for k, v in attrs if k in ("alt","title")))
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "td" and self.cell is not None:
+            self.row.append(" ".join("".join(self.cell).split()))
+            self.cell = None
+        if tag != "tr" or len(self.row) < 6 or self.row[0] not in self.names:
+            return
+        status = re.search(r"\b(Geöffnet|Gesperrt)\b.*?Letztes Update:\s*(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)", self.row[2])
+        if status:
+            self.entries[self.names[self.row[0]]] = {
+                "status": "open" if status[1] == "Geöffnet" else "closed",
+                "at": dt.datetime.fromisoformat(status[2]).replace(tzinfo=ZoneInfo("Europe/Vienna")).isoformat()
+            }
+
+
+def collect_sleds(previous, request, allowed):
+    out = distances(previous, request)
+    out.pop("reports", None)
+    try:
+        if allowed(SOURCE):
+            table = SledTable()
+            table.feed(request(SOURCE))
+            out["reports"] = table.entries
+            print("Dated sled reports", len(table.entries))
+        else:
+            print("Sled source excluded")
+    except Exception as exc:
+        print("Sled reports unavailable", str(exc)[:100])
+    return out
