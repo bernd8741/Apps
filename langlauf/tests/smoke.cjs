@@ -545,6 +545,40 @@ const assert=require('node:assert/strict');
  assert.match(await page.textContent('#rank'),/Community/);
  await page.check('#hideClosed');
  assert.equal(await page.locator('#rank button.area').count(),0);
+ await page.selectOption('#sledRegion','graz');
+ await page.waitForURL(/region=graz/);await page.waitForSelector('#sledTools');
+ assert.equal(await page.locator('#rank button.area').count(),20);
+ assert.ok(await page.evaluate(()=>areas.every(a=>a.baseRoute.min<=90&&a.baseRoute.km>0&&a.op.startsWith('https:')&&a.phone)&&state.origin.label==='Graz Hauptbahnhof'));
+ assert.ok(await page.evaluate(()=>get('sled:favorites').includes('rodel-156')&&favorites.size===0));
+ for(const width of [320,360,412]){
+  await page.setViewportSize({width,height:800});
+  assert.ok(await page.evaluate(()=>$('sledTools').scrollWidth<=innerWidth+1&&$('sledRegion').selectedOptions[0].textContent.includes('Graz')));
+ }
+ await page.click('#appNav [data-view=rank]');
+ await page.click('#rank [data-id=rodel-301]');await page.click('#sheetExpand');
+ assert.match(await page.innerText('#detailOverview'),/Graz Hauptbahnhof/);
+ assert.equal(await page.getAttribute('.sledCall','href'),'tel:+4331412160');
+ assert.match(await page.innerText('#detailOverview'),/Rodelhütte/);
+ await page.click('[data-detail-tab=sources]');
+ assert.match(await page.innerText('#detailSources'),/LiftRadar/);
+ await page.click('#sheetClose');await page.click('#appNav [data-view=rank]');
+ await page.evaluate(()=>{
+  const day=viennaDate(),at=new Date().toISOString();
+  useSledReports({sledding:{radar:{reports:{
+    315:{day,at,status:'closed',provider:'liftradar'},317:{at,day:'2025-01-02',status:'open',provider:'liftradar'},
+    320:{day,at,status:'open',provider:'liftradar'}
+  }}}});
+ });
+ assert.match(await page.textContent('#rank [data-id=rodel-315]'),/Gesperrt/);
+ assert.doesNotMatch(await page.textContent('#rank [data-id=rodel-317]'),/Geöffnet/);
+ assert.doesNotMatch(await page.textContent('#rank [data-id=rodel-304]'),/0 km Abfahrt/);
+ await page.selectOption('#sort','open');
+ assert.equal(await page.locator('#rank button.area').first().getAttribute('data-id'),'rodel-320');
+ await page.check('#hideClosed');
+ assert.equal(await page.locator('#rank button.area').count(),19);
+ await page.selectOption('#sledRegion','innsbruck');await page.waitForURL(/region=innsbruck/);await page.waitForSelector('#sledTools');
+ assert.ok(await page.evaluate(()=>favorites.has('rodel-156')&&areas.length===81&&state.origin===baseInnsbruck));
+ console.log('PASS: Graz routes, source dates, status filter, calls and region switching at 320–412 px.');
  await page.click('#sports a[data-sport=loipen]');await page.waitForSelector('#appNav');
  assert.equal(await page.evaluate(()=>areas.length),36);
  assert.deepEqual(errors,[]);

@@ -315,7 +315,16 @@ header small{margin-left:auto}
 @media(max-width:535px){header h1 span{display:none}#openWeek{padding:5px 8px;font-size:12px;gap:3px}#sledTools{padding:4px 5px;gap:4px}#sledTools button{padding:6px 9px;font-size:12px}#sledCount{font-size:12px;margin-right:auto}}
 @media(max-width:365px){#sports a{padding:7px 6px}#openWeek svg{display:none}#sledCount{font-size:11px;max-width:100px}#sledTools button{padding:5px 7px}}
 .sledRating{font-size:13px;color:#425f6d;margin:6px 0}
-</style></head><body><header><h1><img class="brand-icon" src="./icons/berg-loipe-512.webp" width="30" height="30" alt="Loipenradar"><span>Loipenradar</span></h1><div id="sports" role="group" aria-label="Sportart"><a href="./" data-sport="loipen">Loipen</a><a href="?sport=rodeln" data-sport="rodeln">Rodeln</a></div><small>36 Gebiete · v2.16.1 · Karten-App</small><button id="openWeek" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" width="17" height="17" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-.3L7 6M17 18l-1-3.7 4-.3M4 14l4 .3L7 18M17 6l-1 3.7 4 .3"/></svg>Schneeausblick</button></header>
+
+#sledRegion{appearance:auto;width:auto;max-width:154px;border:1px solid #93b8b8;border-radius:10px;background:#fff;color:#0c4851;font-size:13px;font-weight:650;padding:6px;min-height:33px;margin:0}
+#sledCount{margin:0 6px 0 0;white-space:nowrap}
+#sledTools .regionBox{display:flex;align-items:center;gap:6px}
+.sledCall{display:flex;align-items:center;justify-content:space-between;margin:9px 0;padding:10px 12px;border-radius:10px;color:#0b5860;background:#e6f4f2;text-decoration:none;font-size:14px;gap:5px}
+.sledCall span:last-child{white-space:nowrap}
+#detailSources .sledLinks a{overflow-wrap:anywhere}
+@media(max-width:540px){#sledTools{justify-content:space-between;gap:3px}#sledRegion{padding:4px 2px;font-size:12px;width:123px}#sledTools button{padding-inline:7px}#sledCount{font-size:11px;margin:0}#sledTools .regionBox{gap:4px}}
+@media(max-width:365px){#sledTools button{font-size:11px;padding-inline:5px}#sledRegion{width:109px;font-size:11px}#sledTools .regionBox{gap:2px}}
+</style></head><body><header><h1><img class="brand-icon" src="./icons/berg-loipe-512.webp" width="30" height="30" alt="Loipenradar"><span>Loipenradar</span></h1><div id="sports" role="group" aria-label="Sportart"><a href="./" data-sport="loipen">Loipen</a><a href="?sport=rodeln" data-sport="rodeln">Rodeln</a></div><small>36 Gebiete · v2.17 · Karten-App</small><button id="openWeek" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" width="17" height="17" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-.3L7 6M17 18l-1-3.7 4-.3M4 14l4 .3L7 18M17 6l-1 3.7 4 .3"/></svg>Schneeausblick</button></header>
 <dialog id="favDialog" class="modal" aria-labelledby="favTitle">
  <form method="dialog" class="modalHead"><h2 id="favTitle">Favoriten verwalten</h2><button autofocus>Fertig</button></form>
  <input id="favSearch" aria-label="Gebiet oder Region suchen" type="search" placeholder="Gebiet oder Region suchen">
@@ -396,6 +405,10 @@ areas.push({id:'leutasch',name:'Leutasch',lat:47.37317,lon:11.15234,region:'Tiro
  op:'https://www.seefeld.com/de/loipenbericht.html'});
 const sledMode=new URLSearchParams(location.search).get('sport')==='rodeln';
 const baseInnsbruck={lat:47.26311,lon:11.40055,label:'Innsbruck Hauptbahnhof'};
+const sledQuery=new URLSearchParams(location.search);
+const grazMode=sledMode&&(sledQuery.has('gebiet')?/^rodel-3\d\d$/.test(sledQuery.get('gebiet')):sledQuery.get('region')==='graz');
+const sledOrigin=grazMode?{lat:47.07117,lon:15.41892,label:'Graz Hauptbahnhof'}:baseInnsbruck;
+const sledCity=grazMode?'Graz':'Innsbruck',sledMinutes=grazMode?90:70;
 const sledFilters=new Set();
 let sledReports={};
 const sledData=[
@@ -481,26 +494,62 @@ const sledData=[
 [251,"Söll - Hexenritt",47.49634,12.198125,2836,"755-1135",60,1,1,1,62,72.9,"Söll"],
 [252,"Söll - Mondrodelbahn",47.49634,12.198125,4000,"730-1151",60,1,1,1,62,72.9,"Söll"]
 ];
-const sledOperators={"125":"https://www.glungezerbahn.at/winter/rodelbahn/","128":"https://www.muttereralm.at/winter/rodeln","129":"https://www.muttereralm.at/winter/rodeln","131":"https://www.innsbruck.info/essen-und-trinken/i/rinner-alm.html","144":"https://www.tirol.at/aktivitaeten/sport/rodeln/rodelbahnen/rodelbahn-elfer-pinnistal","156":"https://www.bergeralm.net/rodeln/","161":"https://www.wipptal.at/huettenoeffnungszeiten/pois/AT2/4d56f9d1-21da-4329-8801-1bc4490ca656/naviser-huette","174":"https://www.seefeld.com/de/touren/rodelbahn-katzenkopfhuette.html","186":"https://www.innsbruck.info/sport/m/rodelbahn-kuehtai.html","189":"https://www.innsbruck.info/sport/m/rodelbahn-gleirsch.html","194":"https://www.rangger-koepfl.at/winter/rodeln/","242":"https://www.achensee.com/de/map-detail/rodelbahn-rodlhuette-pertisau-800019/","244":"https://www.spieljochbahn.at/winter/rodeln/","251":"https://www.skiwelt.at/de/hexenritt-rodelbahn-soell.html","252":"https://www.skiwelt.at/de/mondrodelbahn-soell.html"};
+const grazData=[
+[301,"Salzstiegl",47.06319,14.87861,2000,"1320–1554",50,0,1,1,73,68.2,"Hirschegg","https://www.salzstiegl.at/ski-rodelgebiet/rodeln","Rodeltaxi","Treffpunkt bei der Rodelhütte am Moasterhaus. Für den Aufstieg zu Fuß die separate Route nehmen.","+43 3141 2160"],
+[302,"Gaberl · Alte Bundesstraße",47.107733,14.91662,3000,"",0,0,0,0,66,61.2,"Gaberlpass","https://gaberl.at/","Aufstieg prüfen","Am Pass beginnt die längere der beiden Abfahrten. Rückweg vorher klären.","+43 3147 243"],
+[303,"Gaberl · Plankogel",47.107733,14.91662,300,"",0,0,0,0,66,61.2,"Gaberlpass","https://gaberl.at/","Zu Fuß","Kurzer Hang bei der Gaberlkirche bis zum Sportgasthof Lipp.","+43 3147 243"],
+[304,"Teichalm · Waldrodelbahn",47.3506,15.4597,null,"",0,1,0,1,48,57.2,"Fladnitz","https://www.teichalmlifte.at/kids-area","Zauberteppich","In der Kids Area rechts der Lifte. Die Bahn beginnt oben am langen Förderband.","+43 3179 7177"],
+[305,"Pirstingerkogel",47.34526,15.54183,1000,"",0,0,0,1,50,61.1,"Sommeralm","https://www.almenland.at/bewegen-erleben/wintersport/rodeln/","Pistengerät auf Anfrage","Bei der Holdahütt’n nach Leihrodel und Bergauf-Rodeln fragen.","+43 3179 81104"],
+[306,"Holzmeisterlift",47.35133,15.51847,null,"",0,1,0,0,49,59.2,"Sommeralm","https://www.almenland.at/bewegen-erleben/wintersport/rodeln/","Kinderlift","Rodelbereich am Pistenrand. Die örtliche Abgrenzung beachten.","+43 3179 7141"],
+[307,"Bürgeralm · Panoramastraße",47.55361,15.23654,8000,"",0,1,1,1,68,76.3,"Aflenz","https://www.aflenzer-buergeralm.at/winter/rodeln/rodelbahn-panoramastrasse/","Sessellift","Nur der untere Teil ab Pierergut ist beleuchtet. Dort kannst du auch eine Rodel ausleihen.","+43 3861 32164"],
+[308,"Bürgeralm · Schönleitenhaus",47.55361,15.23654,1000,"",0,1,0,0,68,76.3,"Aflenz","https://www.aflenzer-buergeralm.at/winter/rodeln/rodelbahn-schoenleitenhaus/","Sessellift + Fußweg","Ab der Bergstation zu Fuß zum Schönleitenhaus. Für die Weiterfahrt die Panoramastraße separat prüfen.","+43 3861 2339"],
+[309,"Präbichl",47.51543,14.97171,1100,"",0,0,0,1,57,70.5,"Vordernberg","https://www.steiermark.com/de/Erzberg-Leoben/Urlaub-planen/Tourenportal/Rodelbahn-am-Praebichl_tour_6963582","Zu Fuß","Die ehemalige Bundesstraße führt zum Gasthaus Langreiter. Dort gibt es Leihrodeln.","+43 3849 210"],
+[310,"St. Jakob · Bergauf-Rodeln",47.47717,15.78388,null,"",0,1,1,1,82,74.3,"St. Jakob im Walde","https://www.familienschiberg.at/bergauf-rodeln-st-jakob.html","Schlepplift","Laut Betreiber samstags von 16.30 bis 18.30 Uhr mit speziellen Leihrodeln. Vorab reservieren.","+43 3336 825976"],
+[312,"Hebalm · Rodelwiese",46.9095,15.03628,null,"",0,0,0,0,60,59.3,"Kluglifte","https://www.steiermark.com/de/Suedsteiermark/Urlaub-planen/Ausflugsziele/Rodelwiese-Hebalm_isd_314847","Zu Fuß","Familienwiese bei den Klugliften, unweit der Rehbockhütte.","+43 3469 258"],
+[313,"Rieseralm · Bergauf-Rodeln",47.09171,14.60894,null,"",0,1,0,0,88,105,"Obdach","https://www.steiermark.com/de/Murtal/Aktivitaeten/Ausflugsziele/BergaufRodeln-auf-der-Rieseralm_isd_23736288","Schlepplift","Bergauf-Rodeln mit dem Schlepplift. Termine und Ausrüstung vorab erfragen.","+43 3578 8215"],
+[314,"Winterleiten",47.097787,14.57203,2400,"1560–1800",0,0,1,1,88,103.8,"Seetaler Alpen","https://www.steiermark.com/de/Murtal/Aktivitaeten/Ausflugsziele/Rodelbahn-Winterleiten_isd_300033","Zu Fuß","Von der Winterleitenhütte zur Schmelzhütte. Vor der Fahrt auf Rennbetrieb und Sperren achten.","+43 664 73725408"],
+[315,"Stuhleck · Naturrodelbahn",47.610192,15.754284,5000,"820–1307",0,1,0,1,69,96.8,"Spital am Semmering","https://www.steiermark.com/de/Hochsteiermark/Urlaub-planen/Tourenportal/Naturrodelbahn-Stuhleck_tour_46460459","Sessellift","Rodelverleih bei den Bergbahnen. Abfahrt ab der Bergstation der Vierersesselbahn.","+43 3853 270"],
+[316,"Hirschenkogel",47.631653,15.829527,3000,"",0,1,1,1,74,103.3,"Semmering","https://www.semmering.com/aktivitaeten/rodeln/","Gondel","Für den Abendbetrieb den aktuellen Fahrplan der Bergbahn prüfen.","+43 2664 8038"],
+[317,"Weinebene",46.839829,15.015991,200,"",0,1,0,1,62,64.2,"Weinebene","https://www.steiermark.com/de/Suedsteiermark/Urlaub-planen/Tourenportal/Rodelbahn-Weinebene_tour_46460460","Zauberlift","Kurze Rodel- und Bobbahn mit Förderband. Schlitten gibt es beim Skiverleih.","+43 4352 71338"],
+[318,"Ganzalm · Bärenkogelsattel",47.56637,15.68607,4000,"",60,0,0,1,73,93.4,"Mürzzuschlag","https://www.steiermark.com/de/Hochsteiermark/Urlaub-planen/Tourenportal/Rodelstrecke-Ganzalm-Baerenkogelsattel_tour_1580332","Zu Fuß ca. 60 min","Auto am Bärenkogelsattel lassen. Leihrodeln beim Ganzalmhaus anfragen.","+43 676 5203193"],
+[319,"Edelrautehütte",47.4411,14.437,5000,"",0,0,0,1,90,111.9,"Hohentauern","https://lanz-hohentauern.at/rodeln/","Zu Fuß / Rodeltaxi","Fahrzeit bis zum oberen Parkplatz. Mautstraße mit Schneekettenpflicht im Winter. Für die Abfahrt Freigabe und Rückweg vorab mit der Hütte klären.","+43 3618 21014"],
+[320,"Lachtal · Hirzmann-Alm",47.2513,14.3673,1500,"",0,0,1,1,86,114.7,"Schönberg-Lachtal","https://www.steiermark.com/de/Murau/Urlaub-planen/Ausflugsziele/Rodeln-Lachtal_isd_5920477","Zu Fuß","Keine Zufahrt mit dem Auto zur Alm. Leihrodeln beim Café Hannes.","+43 3587 396"],
+[321,"Rodelhügel Premstätten",46.97683,15.39632,null,"",0,0,0,0,16,12.4,"Unterpremstätten","https://www.premstaetten.gv.at/","Zu Fuß","Kurzer Hang beim Schloss. Die Fahrzeit bezieht sich auf die Umgebung. Vorher bei der Gemeinde nachfragen.","+43 3136 52405"]
+];
+const sledOperators={319:'https://hohentauern.at/maut/',"125":"https://www.glungezerbahn.at/winter/rodelbahn/","128":"https://www.muttereralm.at/winter/rodeln","129":"https://www.muttereralm.at/winter/rodeln","131":"https://www.innsbruck.info/essen-und-trinken/i/rinner-alm.html","144":"https://www.tirol.at/aktivitaeten/sport/rodeln/rodelbahnen/rodelbahn-elfer-pinnistal","156":"https://www.bergeralm.net/rodeln/","161":"https://www.wipptal.at/huettenoeffnungszeiten/pois/AT2/4d56f9d1-21da-4329-8801-1bc4490ca656/naviser-huette","174":"https://www.seefeld.com/de/touren/rodelbahn-katzenkopfhuette.html","186":"https://www.innsbruck.info/sport/m/rodelbahn-kuehtai.html","189":"https://www.innsbruck.info/sport/m/rodelbahn-gleirsch.html","194":"https://www.rangger-koepfl.at/winter/rodeln/","242":"https://www.achensee.com/de/map-detail/rodelbahn-rodlhuette-pertisau-800019/","244":"https://www.spieljochbahn.at/winter/rodeln/","251":"https://www.skiwelt.at/de/hexenritt-rodelbahn-soell.html","252":"https://www.skiwelt.at/de/mondrodelbahn-soell.html"};
 if(sledMode){
- areas.splice(0,areas.length,...sledData.map(([key,title,lat,lon,m,elevation,walk,lift,light,rent,min,km,place])=>({
+ areas.splice(0,areas.length,...(grazMode?grazData:sledData).map(([key,title,lat,lon,m,elevation,walk,lift,light,rent,min,km,place,source,access,extra,phone])=>({
+  access,extra,phone,
   id:'rodel-'+key,key,name:title,lat,lon,region:place,walk,lift,light,rent,elevation,
-  length:m/1000,baseRoute:{min,km},op:'https://www.winterrodeln.org/wiki/'+encodeURIComponent(title.replaceAll(' ','_')),operator:sledOperators[key]
+  length:m?m/1000:null,baseRoute:{min,km},op:source||'https://www.winterrodeln.org/wiki/'+encodeURIComponent(title.replaceAll(' ','_')),operator:sledOperators[key]
  })).sort((a,b)=>a.baseRoute.min-b.baseRoute.min));
  originalIds.length=0;
- document.title='Rodeln bei Innsbruck · Loipenradar';
- document.querySelector('header small').textContent=areas.length+' Bahnen · v2.16.1 · Innsbruck';
+ document.title='Rodeln bei '+sledCity+' · Loipenradar';
+ document.querySelector('header small').textContent=areas.length+' Bahnen · v2.17 · '+sledCity;
 }
+try{
+ if(sledMode)localStorage.setItem('loipenradar:sled:lastRegion',grazMode?'graz':'innsbruck');
+ else if(localStorage.getItem('loipenradar:sled:lastRegion')==='graz')document.querySelector('#sports a[data-sport="rodeln"]').href='?sport=rodeln&region=graz';
+}catch{}
 document.querySelector('#sports a[data-sport="'+(sledMode?'rodeln':'loipen')+'"]').setAttribute('aria-current','page');
-const pref=key=>sledMode?'sled:'+key:key;
+const pref=key=>grazMode?'sled:graz:'+key:sledMode?'sled:'+key:key;
+function sledReportInfo(a,link){
+ const row=sledReports[a.key],status=sledStatus(a);
+ const radar=link('https://liftradar.eu/de/oesterreich/rodelbahnen','LiftRadar (liftradar.eu)')+' · '+link('https://www.intermaps.com/','Intermaps');
+ const active=status.kind!=='unknown';
+ const label=active?(row.provider==='liftradar'?'Tagesmeldung über LiftRadar. Die Uhrzeit bezeichnet den Abruf, nicht die Betriebszeiten.':'Intermaps über Winterrodeln. Meldungen werden bis zu 48 Stunden angezeigt.'):
+ 'Keine passende aktuelle Freigabe oder Sperre gefunden. Vor der Anfahrt bei der Region oder dem Betreiber nachfragen.';
+ return '<p><b>'+esc(status.label)+'</b></p><p>'+label+'</p><div class="sledLinks">'+radar+'</div><small>Auszug aus der österreichischen Rodelübersicht · '+link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'</small>';
+}
 function sledStatus(a){
  const info=sledReports[a.key],age=Date.now()-Date.parse(info?.at);
+ if(info?.provider==='liftradar'&&(info.day!==viennaDate()||age<0||!Number.isFinite(age)))return {kind:'unknown',label:'Keine aktuelle Bestätigung'};
  if(age>=0&&age<48*3600000&&['open','closed'].includes(info.status))
-  return {kind:info.status,label:(info.status==='open'?'Geöffnet':'Gesperrt')+' · '+new Date(info.at).toLocaleString('de-AT',{timeZone:'Europe/Vienna',dateStyle:'short',timeStyle:'short'})};
+  return {kind:info.status,label:(info.status==='open'?'Geöffnet':'Gesperrt')+(info.provider==='liftradar'?' · Abruf ':' · ')+new Date(info.at).toLocaleString('de-AT',{timeZone:'Europe/Vienna',dateStyle:'short',timeStyle:'short'})};
  return {kind:'unknown',label:'Öffnung nicht bestätigt'};
 }
 function sledSize(a){return fmt(a.length,'km').replace('.',',')}
-function sledAccess(a){return a.lift?'Mit Lift':a.key===151?'Zustieg per Gondel':a.walk?'Zu Fuß ca. '+a.walk+' min':'Aufstieg prüfen'}
+function sledAccess(a){return a.access||(a.lift?'Mit Lift':a.key===151?'Zustieg per Gondel':a.walk?'Zu Fuß ca. '+a.walk+' min':'Aufstieg prüfen')}
 function sledTags(a){return '<div class="sledTags">'+[sledAccess(a),a.light?'Beleuchtet':'',a.rent?'Verleih':''].filter(Boolean).join(' · ')+'</div>'}
 function sledSummary(a){
  const status=sledStatus(a),route=state.routes[a.id];
@@ -513,15 +562,17 @@ function sledRank(a){
  const status=sledStatus(a),route=state.routes[a.id];
  return '<div class="rankItem">'+rankStar(a)+'<button class="area '+(a.id===state.selected?'selected':'')+'" data-id="'+a.id+'">'+
  '<div class="sledTitle"><strong>'+esc(a.name)+'</strong><b>'+fmt(route?.min,'min')+'</b></div><small>'+esc(a.region)+' · '+esc(status.label)+'</small>'+
- '<div class="sledSummary">'+sledSize(a)+' Abfahrt · '+a.elevation+' m</div>'+sledTags(a)+sledRating(a)+
+ '<div class="sledSummary">'+[num(a.length)?sledSize(a)+' Abfahrt':'',a.elevation?a.elevation+' m':''].filter(Boolean).join(' · ')+'</div>'+sledTags(a)+sledRating(a)+
  '<div class="rank-snow"><small>'+esc(forecastLabel())+' · '+fmt(dayWeather(a,'temperature_2m_max'),'°C')+' · Schnee '+fmt(dayWeather(a,'depth'),'cm')+
  ($('sort').value==='sun'?' · Sonne '+fmt(dayWeather(a,'sunshine_duration'),'h'):'')+'</small></div></button></div>';
 }
 function sledDetails(a){
  const route=state.routes[a.id],link=(url,title)=>'<a target="_blank" rel="noopener" href="'+esc(url)+'">'+title+' ↗</a>';
- const nav=link('https://www.google.com/maps/dir/?api=1&destination='+a.lat+','+a.lon+'&travelmode=driving','Zum Parkplatz');
- const original=link(a.op,'Bahnbericht'),operator=a.operator?link(a.operator,'Betreiber & Region'):'';
- const extra=({
+ const nav=link('https://www.google.com/maps/dir/?api=1&destination='+(a.key===321?encodeURIComponent('Rodelhügel Premstätten, Tobelbader Straße 26, 8141 Premstätten'):a.lat+','+a.lon)+'&travelmode=driving',grazMode?'Anfahrt':'Zum Parkplatz');
+ const call=a.phone?'<a class="sledCall" href="tel:'+a.phone.replaceAll(' ','')+'"><span>'+(a.key===321?'Gemeinde':a.key===307?'Pierergut':a.key===310?'Reservieren':'Auskunft')+' anrufen</span><span>'+esc(a.phone)+'</span></a>':'';
+ const reportInfo=sledReportInfo(a,link);
+ const original=link(a.op,grazMode?(a.key===321?'Gemeinde':'Bahninfo'):'Bahnbericht'),operator=a.operator?link(a.operator,a.key===319?'Maut & Anfahrt':'Betreiber & Region'):'';
+ const extra=esc(a.extra||({
   126:'Nur die markierte Bahn nutzen. Die Abkürzung beim Grangler Hof ist kein offizieller Teil der Strecke.',
   156:'Die Auffahrt erfolgt mit der Gondel. Rodelverleih an der Mittelstation.',
   166:'Auf der Gemeindestraße gilt Rodelverbot. Den unteren Abschnitt zu Fuß zurücklegen und die Beschilderung beachten.',
@@ -531,15 +582,15 @@ function sledDetails(a){
   226:'Auf der Zufahrtsstraße gilt Rodelverbot. Erst die ausgewiesene Strecke am Forstweg nutzen.',
   242:'Der Rodlexpress nutzt die Strecke mit. Die Ampeln und Sperrzeiten vor Ort beachten.',
   252:'Nur für den Abendbetrieb. Tagsüber ist die Strecke eine Skipiste. Die Auffahrt erfolgt per Gondel.',
-  144:'Die Abfahrt endet in Neder. Vorher Rückfahrt zur Elferbahn klären.',151:'Der Parkplatz liegt bei der Serlesbahn. Die Strecke liegt oben am Berg.',194:'Drei Abschnitte. Nur die beiden unteren sind beleuchtet. Freigabe je Abschnitt prüfen.',128:'Die Familienbahn endet an der Mittelstation.',125:'Die Bahn liegt oberhalb der Talstation. Für die Auffahrt die Liftzeiten prüfen.',244:'Die Abfahrt endet an der Mittelstation.'})[a.key]||'';
+  144:'Die Abfahrt endet in Neder. Vorher Rückfahrt zur Elferbahn klären.',151:'Der Parkplatz liegt bei der Serlesbahn. Die Strecke liegt oben am Berg.',194:'Drei Abschnitte. Nur die beiden unteren sind beleuchtet. Freigabe je Abschnitt prüfen.',128:'Die Familienbahn endet an der Mittelstation.',125:'Die Bahn liegt oberhalb der Talstation. Für die Auffahrt die Liftzeiten prüfen.',244:'Die Abfahrt endet an der Mittelstation.'})[a.key]||'');
  const metric=(v,k)=>'<div><small>'+k+'</small><b>'+v+'</b></div>';
- return '<div id="detailOverview"><p><b>'+fmt(route?.min,'min')+' · '+fmt(route?.km,'km').replace('.',',')+'</b> ab '+esc(state.origin?.label||'Startpunkt')+' zum Parkplatz, ohne Live-Verkehr.</p>'+
- (extra?'<p>'+extra+'</p>':'')+'<div class="row">'+(operator||original)+nav+'</div><p class="muted">Vor Abfahrt Freigabe und Betriebszeiten prüfen. '+(a.light?'Beleuchtung bedeutet keinen täglichen Nachtbetrieb.':'')+'</p></div>'+
- '<div id="detailTrails"><div class="sledTable">'+metric(sledSize(a),'Bahnlänge')+metric(a.elevation+' m','Höhenlage')+metric(sledAccess(a),'Aufstieg')+metric(a.rent?'Angeboten':'Bitte prüfen','Verleih')+
- '</div><p>Die Wetterprognose bezieht sich auf den Parkplatz. Schnee und Bedingungen können oben anders sein.</p><div class="sledLinks">'+original+nav+'</div></div>'+
- '<div id="detailSources"><div class="sledLinks">'+original+operator+'</div><p>Parkplatz und Streckendaten nach Winterrodeln.org (GNU FDL 1.2) und regionalen Angaben. Längen und Gehzeiten sind Richtwerte.</p>'+
- '<p>'+esc(sledStatus(a).label)+' · Nur datierte Intermaps-Meldungen über Winterrodeln der letzten 48 Stunden zählen. Die Schneehöhe sagt nichts über die Freigabe aus.</p>'+
- '<p>Fahrzeit ab Innsbruck Hbf mit OSRM und © OpenStreetMap-Mitwirkende. Wetter von Open-Meteo.</p></div>';
+ return '<div id="detailOverview"><p><b>'+fmt(route?.min,'min')+' · '+fmt(route?.km,'km').replace('.',',')+'</b> ab '+esc(state.origin?.label||'Startpunkt')+(grazMode?' zum Ausgangspunkt':' zum Parkplatz')+', ohne Live-Verkehr.</p>'+
+ (extra?'<p>'+extra+'</p>':'')+'<div class="row">'+(grazMode?original:operator||original)+nav+'</div>'+call+'<p class="muted">Vor Abfahrt Freigabe und Betriebszeiten prüfen. '+(a.light?'Beleuchtung bedeutet keinen täglichen Nachtbetrieb.':'')+'</p></div>'+
+ '<div id="detailTrails"><div class="sledTable">'+metric(sledSize(a),'Bahnlänge')+metric(a.elevation?a.elevation+' m':'—','Höhenlage')+metric(sledAccess(a),'Aufstieg')+metric(a.rent?'Angeboten':'Bitte prüfen','Verleih')+
+ '</div><p>Die Wetterprognose bezieht sich auf den markierten Ausgangspunkt. Schnee und Bedingungen können oben anders sein.</p><div class="sledLinks">'+original+nav+'</div></div>'+
+ '<div id="detailSources"><div class="sledLinks">'+original+operator+'</div>'+reportInfo+'<p>'+(grazMode?'Streckenangaben laut Betreiber oder Tourismusregion. Kartenpunkte und Fahrtziele sind teils angenähert.':'Parkplatz und Streckendaten nach Winterrodeln.org (GNU FDL 1.2) und regionalen Angaben.')+' Längen und Gehzeiten sind Richtwerte.</p>'+
+ '<p>Schneehöhe und Liftbetrieb sind keine Freigabe der Rodelbahn.</p>'+
+ '<p>Fahrzeit ab '+sledCity+' Hbf mit OSRM und © OpenStreetMap-Mitwirkende. Wetter von Open-Meteo.</p></div>';
 }
 let sledConditions={};
 function sledRating(a){
@@ -547,7 +598,11 @@ function sledRating(a){
  return age>=0&&age<7*86400000?'<div class="sledRating">Bahnzustand · '+esc(item.day.slice(8,10)+'.'+item.day.slice(5,7)+'.')+' · <b>'+esc(item.value)+'</b> (Community)</div>':'';
 }
 function setupSled(){
- const bar=document.createElement('div');bar.id='sledTools';bar.innerHTML='<span id="sledCount" role="status"></span>';
+ const bar=document.createElement('div');bar.id='sledTools';bar.innerHTML='<div class="regionBox"><select id="sledRegion" aria-label="Rodelregion"><option value="innsbruck">Innsbruck · 70 min</option><option value="graz">Graz · 90 min</option></select><span id="sledCount" role="status"></span></div>';
+ const selector=bar.querySelector('select');
+ selector.value=grazMode?'graz':'innsbruck';
+ selector.onchange=()=>{location.search='?sport=rodeln&region='+selector.value};
+ window.addEventListener('pageshow',()=>{selector.value=grazMode?'graz':'innsbruck'});
  for(const [field,title] of [['lift','Lift'],['light','Beleuchtet'],['rent','Verleih']]){
   const b=document.createElement('button');b.textContent=title;b.dataset.filter=field;b.setAttribute('aria-pressed','false');
   b.onclick=()=>{if(sledFilters.has(field))sledFilters.delete(field);else sledFilters.add(field);
@@ -557,32 +612,41 @@ function setupSled(){
  $('topFilters').after(bar);
  const sort=$('sort');sort.querySelector('[value=km]').textContent='Bahnlänge';
  sort.querySelector('[value=longest]').remove();
- sort.add(new Option('Neueste Zustandsberichte','feedback'),1);sort.value='time';
+ if(!grazMode)sort.add(new Option('Neueste Zustandsberichte','feedback'),1);
+ sort.add(new Option('Geöffnet zuerst','open'),0);sort.value='time';
  for(const [value,title] of [[20,'20 min'],[30,'30 min'],[45,'45 min'],[70,'70 min']]){
   $('limit').add(new Option(title,value),Array.from($('limit').options).find(o=>+o.value>value));
  }
  $('forecastNote').textContent='Nur das Wetter ist eine Prognose. Die Freigabe gilt laut letzter Meldung.';
  $('layer').options[0].textContent='Bahnstatus';
- $('map').setAttribute('aria-label','Rodelbahnen ab Innsbruck');
+ $('map').setAttribute('aria-label','Rodelbahnen ab '+sledCity);
  document.querySelector('.mapline h2').textContent='Rodelbahnen';
  document.querySelector('[data-detail-tab="trails"]').textContent='Bahn';
  document.querySelector('label[for=weatherArea]').textContent='Rodelbahn';
  $('snowPins').nextSibling.textContent=' Bahnen';
- $('gridNote').textContent='Wettermodell am Parkplatz';
- $('places').nextElementSibling.textContent='Beim Rodeln startest du in Innsbruck. Die Auswahl der Bahnen bleibt gleich, wenn du den Startpunkt für die Anfahrt wechselst.';
- const reset=document.createElement('button');reset.textContent='Ab Innsbruck Hauptbahnhof';reset.onclick=()=>usePlace(baseInnsbruck);
+ $('gridNote').textContent='Wettermodell am Ausgangspunkt';
+ $('places').nextElementSibling.textContent='Beim Rodeln startest du in '+sledCity+'. Die Auswahl der Bahnen bleibt gleich, wenn du den Startpunkt für die Anfahrt wechselst.';
+ const reset=document.createElement('button');reset.textContent='Ab '+sledOrigin.label;reset.onclick=()=>usePlace(sledOrigin);
  $('places').before(reset);
- $('originNote').textContent='Anfahrt ab Innsbruck Hbf ohne Live-Verkehr. Die Adresssuche verwendet OpenStreetMap.';
+ $('originNote').textContent='Anfahrt ab '+sledCity+' Hbf ohne Live-Verkehr. Die Adresssuche verwendet OpenStreetMap.';
  $('reportFeed').textContent='Bahnberichte werden geladen …';
- $('coverage').nextElementSibling.textContent='Eine Freigabe oder Sperre wird bis 48 Stunden nach der Meldung angezeigt. Grau bedeutet unbekannt. Bewertungen von Rodlern gelten als Erfahrungsberichte.';
- $('refresh').previousElementSibling.textContent='Auswahl bis 70 Autominuten ab Innsbruck Hbf. Fahrzeiten ohne Verkehr, Stau oder Winterverzögerungen.';
+ $('coverage').nextElementSibling.textContent='Grau bedeutet unbekannt. Wir prüfen konkrete Bahnmeldungen. LiftRadar wird nur für den aktuellen Tag verwendet.'+(grazMode?'':' Intermaps-Meldungen gelten maximal 48 Stunden. Bewertungen von Rodlern sind Erfahrungsberichte.');
+ $('refresh').previousElementSibling.textContent='Auswahl bis '+sledMinutes+' Autominuten ab '+sledCity+' Hbf. Fahrzeiten ohne Verkehr, Stau oder Winterverzögerungen.';
  for(const el of [$('bfPanel'),$('import'),$('importNote'),document.querySelector('label[for=import]')])el.hidden=true;
 }
 function useSledReports(d){
- sledReports=d.sledding?.reports||{};sledConditions=d.sledding?.conditions||{};
+ sledReports={...d.sledding?.reports};sledConditions=d.sledding?.conditions||{};
+ for(const a of areas){
+  const row=d.sledding?.radar?.reports?.[a.key],prior=sledReports[a.key];
+  if(row?.provider!=='liftradar'||row.day!==viennaDate()||!['open','closed'].includes(row.status))continue;
+  if(prior?.at&&viennaDate(new Date(prior.at))===row.day&&prior.status!==row.status){
+   delete sledReports[a.key];continue;
+  }
+  if(!prior?.at||Date.parse(row.at)>Date.parse(prior.at))sledReports[a.key]=row;
+ }
  const confirmed=areas.filter(a=>sledStatus(a).kind!=='unknown').length;
  const count=areas.filter(a=>sledRating(a)).length;
- $('reportFeed').textContent=confirmed+' von '+areas.length+' Bahnen mit aktueller Öffnungs- oder Sperrmeldung · '+count+' mit Zustandsbericht aus den letzten 7 Tagen.';
+ $('reportFeed').textContent=confirmed+' von '+areas.length+' Bahnen mit aktueller Öffnungs- oder Sperrmeldung.'+(grazMode?' Bahninfos und Telefonnummern stehen direkt beim Ziel.':' '+count+' mit Zustandsbericht aus den letzten 7 Tagen.');
  render();
 }
 
@@ -899,7 +963,7 @@ function setupSnow(){
 function color(a){if(snowMode())return '#173449';const key=$('layer').value;if(key!=='status'){let v=dayWeather(a,key);if(!num(v))return '#8596a1';const stops={depth:[5,20,50],snowfall_sum:[1,5,15],sunshine_duration:[1,4,7],temperature_2m_max:[-5,0,5],precipitation_sum:[1,5,15],wind_speed_10m_max:[10,25,50]}[key];let i=stops.filter(x=>v>=x).length;return (key==='temperature_2m_max'?['#3553a3','#55a1cd','#e5ad46','#d97542']:key==='sunshine_duration'?['#8495a3','#d5ba68','#ecb53b','#d98920']:['#c2d6e5','#77b3d5','#387eb0','#294d91'])[i]}return statusColors[mapStatus(a).kind]}
 function wx(a,key,i){let w=state.weather[a.id];if(key==='depth'){let v=w?.depth?.[i];return num(v)?v*100:null}let v=w?.daily?.[key]?.[i];return key==='sunshine_duration'&&num(v)?v/3600:v??null}
 const units={depth:'cm',snowfall_sum:'cm',sunshine_duration:'h',temperature_2m_max:'°C',precipitation_sum:'mm',wind_speed_10m_max:'km/h'};
-function label(a){if(sledMode&&$('layer').value==='status')return a.name+' · '+sledSize(a);if(snowMode())return a.name;let key=$('layer').value,r=report(a);return a.name+' · '+(key==='status'?(num(r.km)?((r.kmLower?'≥ ':'')+fmt(r.km,'km')):num(r.longest)?fmt(r.longest,'km')+' Strecke':num(r.openCount)?r.openCount+'/'+(r.totalCount??'?')+' Loipen':'—'):fmt(dayWeather(a,key),units[key]))}
+function label(a){if(sledMode&&$('layer').value==='status')return a.name+(num(a.length)?' · '+sledSize(a):'');if(snowMode())return a.name;let key=$('layer').value,r=report(a);return a.name+' · '+(key==='status'?(num(r.km)?((r.kmLower?'≥ ':'')+fmt(r.km,'km')):num(r.longest)?fmt(r.longest,'km')+' Strecke':num(r.openCount)?r.openCount+'/'+(r.totalCount??'?')+' Loipen':'—'):fmt(dayWeather(a,key),units[key]))}
 function choose(id){state.selected=id;render();let a=areas.find(x=>x.id===id);if(map){map.closePopup();map.panTo([a.lat,a.lon])}openQuick(a)}
 
 const contextNotes={
@@ -1464,9 +1528,9 @@ function updateCoverage() {
 }
 function updateRankFilters(limit, count) {
  if(sledMode){
-  $('sledCount').textContent=count+' · Innsbruck ≤ 70 min';
+  $('sledCount').textContent=count+'/'+areas.length;
   $('rankFilterSummary').hidden=false;
-  $('rankFilterSummary').textContent=count+' von '+areas.length+' Bahnen · Anfahrt ab '+(state.origin?.label||'Startpunkt')+' ohne Verkehr';
+  $('rankFilterSummary').textContent=count+' von '+areas.length+' Bahnen · '+areas.filter(a=>sledStatus(a).kind==='open').length+' offen gemeldet · Anfahrt ab '+(state.origin?.label||'Startpunkt')+' ohne Verkehr';
   return;
  }
  const filters = [];
@@ -1567,7 +1631,7 @@ function render(){
  if (appView === 'map' && sheetSnap !== 'none' && !state.picking && !list.some(area => area.id === state.selected)) {
   showView('map','none');
  }
- list.sort((a,b)=>{if(sledMode&&order==='feedback')return (sledRating(b)?sledConditions[b.key].day:'').localeCompare(sledRating(a)?sledConditions[a.key].day:'')||(state.routes[a.id]?.min??Infinity)-(state.routes[b.id]?.min??Infinity);if(sledMode&&order==='km')return b.length-a.length;if(!!a.closedPermanent!==!!b.closedPermanent)return Number(!!a.closedPermanent)-Number(!!b.closedPermanent);if(order==='sun')return (dayWeather(b,'sunshine_duration')??-1)-(dayWeather(a,'sunshine_duration')??-1);if(order==='name')return a.name.localeCompare(b.name);if(order==='time')return (state.routes[a.id]?.min??Infinity)-(state.routes[b.id]?.min??Infinity);let x=report(a),y=report(b);return order==='longest'?(y.longest??-1)-(x.longest??-1):order==='snow'?(snowForDay(b,y)??-1)-(snowForDay(a,x)??-1):Number(mapStatus(b).kind==='open')-Number(mapStatus(a).kind==='open')||Number(!!y.kmFresh)-Number(!!x.kmFresh)||Number(num(y.km))-Number(num(x.km))||Number(!!x.snapshot)-Number(!!y.snapshot)||(y.km??-1)-(x.km??-1)});$('rank').innerHTML=list.map(a=>{if(sledMode)return sledRank(a);let r=report(a),mod=dayWeather(a,'depth');return '<div class="rankItem">'+rankStar(a)+'<button class="area '+(a.id===state.selected?'selected':'')+'" data-id="'+a.id+'"><strong>'+a.name+'</strong><div class="metrics"><div><b>'+(r.kmLower?'≥ ':'')+fmt(r.km,'km')+'</b><small>Loipenkilometer · '+(r.kmFresh?'aktuell gemeldet':r.kmDate?'Stand '+r.kmDate.slice(0,10):'Datum unklar')+'</small></div><div><b>'+fmt(snowForDay(a,r),'cm')+'</b><small>'+(!futureDay()&&num(r.snow)?'Schnee gemeldet'+(r.snowLocation?' · '+r.snowLocation:''):num(mod)?'Schnee Modell':'Schnee unbekannt')+'</small></div></div>'+(num(r.combinedKm)?'<small>Gesamt (Technik nicht getrennt): '+fmt(r.combinedKm,'km')+'</small><br>':'')+(num(r.longest)?'<small>Längste gemeldete offene Strecke: '+fmt(r.longest,'km')+'</small><br>':'')+(order==='sun'?'<strong>Sonne · '+esc(forecastLabel())+' · '+fmt(dayWeather(a,'sunshine_duration'),'h')+'</strong><br>':'')+'<small>'+esc(trailSummary(a,r))+' · '+fmt(state.routes[a.id]?.min,'min')+'</small><div class="rank-snow"><small>❄ '+esc(forecastLabel())+' · Modell '+fmt(mod,'cm')+' · '+fmt(dayWeather(a,'temperature_2m_max'),'°C')+'</small></div></button>'+trailDisclosure(a,r,'ranking')+'</div>'}).join('')||(limit&&!state.origin?'<p>Wähle im Menü einen Startpunkt, um nach Fahrzeit zu filtern.</p>':'<p>Keine passenden Gebiete.'+(limit?' Gebiete ohne bekannte Fahrzeit sind ausgeblendet.':'')+'</p>');restoreLists($('rank'),oldRanks);$('rank').querySelectorAll('button.area').forEach(b=>b.onclick=()=>choose(b.dataset.id));let a=areas.find(a=>a.id===state.selected),r=report(a),route=state.routes[a.id];$('detail').innerHTML=sledMode?sledDetails(a):'<div id="detailOverview"><h2>'+a.name+'</h2>'+trailDisclosure(a,r)+areaAdvice(a)+overviewFacts(a,r,route)+'<div class="row">'+(bfUrl(a)?'<a href="'+esc(bfUrl(a))+'" target="_blank" rel="noopener">Loipenbericht</a>':'')+'<a href="'+a.op+'" target="_blank" rel="noopener">'+(a.region?'Loipenbericht · '+a.region:'Betreiber')+'</a>'+(a.cam?'<a href="'+a.cam+'" target="_blank" rel="noopener">Webcam</a>':'')+'<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+(a.driveLat??a.lat)+','+(a.driveLon??a.lon)+'&travelmode=driving">'+(a.region?'Zum Gebiet':'Navigation')+'</a></div>'+'</div><div id="detailTrails">'+(trailTable(a,r)||'<p class="muted">Für dieses Gebiet sind keine einzelnen Loipeneinträge verfügbar. Originalberichte findest du unter Quellen.</p>')+regionalInfo(a)+'</div><div id="detailSources">'+contextHTML(a)+(num(r.combinedKm)?'<p><strong>'+fmt(r.combinedKm,'km')+'</strong> geöffnet insgesamt (Techniken nicht getrennt'+(num(r.combinedTotal)?'; Netz: '+fmt(r.combinedTotal,'km'):'')+')</p>':'')+'<p>'+esc(r.status)+'</p>'+(num(r.openCount)?'<p><strong>'+r.openCount+(num(r.totalCount)?'/'+r.totalCount:'')+' Loipen</strong> gemeldet · '+esc(r.countSource==='bergfex'||r.countSource==='bergfex_snapshot'?'Bergfex':r.countSource==='regional_portal'?'Langlauf-Urlaub':r.countSource==='research'?'Zusatzrecherche':'Betreiber')+(r.countKind==='explicit_rows'?' · nachgewiesene präparierte Einträge':r.countKind==='listed_entries'?' · nur die im '+(r.countUrl?.includes('intermaps.com/skigebietsmanager')?'Tauplitz-':'')+'Bericht geführten Einträge; kein Rückschluss auf das gesamte Loipennetz':' · beide Techniken zusammen')+'</p>':'')+sourcePanel(a)+manualHTML(a)+'<p class="muted">Loipenstatus im Originalbericht prüfen. Modell-Schneehöhe enthält keinen zuverlässig erfassten Kunstschnee. Fahrzeit ohne Live-Verkehr.</p></div>';restoreLists($('detail'),oldDetails);$('weatherContent').innerHTML=weatherHTML(a);bindManual(a);updateLegend();draw();renderGrid();if(!sledMode){updateBfSummary();updateOfficialWidget(a)}updateQuickPopup();syncAppUI(a)}
+ list.sort((a,b)=>{if(sledMode&&order==='open')return Number(sledStatus(b).kind==='open')-Number(sledStatus(a).kind==='open')||(state.routes[a.id]?.min??Infinity)-(state.routes[b.id]?.min??Infinity);if(sledMode&&order==='feedback')return (sledRating(b)?sledConditions[b.key].day:'').localeCompare(sledRating(a)?sledConditions[a.key].day:'')||(state.routes[a.id]?.min??Infinity)-(state.routes[b.id]?.min??Infinity);if(sledMode&&order==='km')return b.length-a.length;if(!!a.closedPermanent!==!!b.closedPermanent)return Number(!!a.closedPermanent)-Number(!!b.closedPermanent);if(order==='sun')return (dayWeather(b,'sunshine_duration')??-1)-(dayWeather(a,'sunshine_duration')??-1);if(order==='name')return a.name.localeCompare(b.name);if(order==='time')return (state.routes[a.id]?.min??Infinity)-(state.routes[b.id]?.min??Infinity);let x=report(a),y=report(b);return order==='longest'?(y.longest??-1)-(x.longest??-1):order==='snow'?(snowForDay(b,y)??-1)-(snowForDay(a,x)??-1):Number(mapStatus(b).kind==='open')-Number(mapStatus(a).kind==='open')||Number(!!y.kmFresh)-Number(!!x.kmFresh)||Number(num(y.km))-Number(num(x.km))||Number(!!x.snapshot)-Number(!!y.snapshot)||(y.km??-1)-(x.km??-1)});$('rank').innerHTML=list.map(a=>{if(sledMode)return sledRank(a);let r=report(a),mod=dayWeather(a,'depth');return '<div class="rankItem">'+rankStar(a)+'<button class="area '+(a.id===state.selected?'selected':'')+'" data-id="'+a.id+'"><strong>'+a.name+'</strong><div class="metrics"><div><b>'+(r.kmLower?'≥ ':'')+fmt(r.km,'km')+'</b><small>Loipenkilometer · '+(r.kmFresh?'aktuell gemeldet':r.kmDate?'Stand '+r.kmDate.slice(0,10):'Datum unklar')+'</small></div><div><b>'+fmt(snowForDay(a,r),'cm')+'</b><small>'+(!futureDay()&&num(r.snow)?'Schnee gemeldet'+(r.snowLocation?' · '+r.snowLocation:''):num(mod)?'Schnee Modell':'Schnee unbekannt')+'</small></div></div>'+(num(r.combinedKm)?'<small>Gesamt (Technik nicht getrennt): '+fmt(r.combinedKm,'km')+'</small><br>':'')+(num(r.longest)?'<small>Längste gemeldete offene Strecke: '+fmt(r.longest,'km')+'</small><br>':'')+(order==='sun'?'<strong>Sonne · '+esc(forecastLabel())+' · '+fmt(dayWeather(a,'sunshine_duration'),'h')+'</strong><br>':'')+'<small>'+esc(trailSummary(a,r))+' · '+fmt(state.routes[a.id]?.min,'min')+'</small><div class="rank-snow"><small>❄ '+esc(forecastLabel())+' · Modell '+fmt(mod,'cm')+' · '+fmt(dayWeather(a,'temperature_2m_max'),'°C')+'</small></div></button>'+trailDisclosure(a,r,'ranking')+'</div>'}).join('')||(limit&&!state.origin?'<p>Wähle im Menü einen Startpunkt, um nach Fahrzeit zu filtern.</p>':'<p>Keine passenden Gebiete.'+(limit?' Gebiete ohne bekannte Fahrzeit sind ausgeblendet.':'')+'</p>');restoreLists($('rank'),oldRanks);$('rank').querySelectorAll('button.area').forEach(b=>b.onclick=()=>choose(b.dataset.id));let a=areas.find(a=>a.id===state.selected),r=report(a),route=state.routes[a.id];$('detail').innerHTML=sledMode?sledDetails(a):'<div id="detailOverview"><h2>'+a.name+'</h2>'+trailDisclosure(a,r)+areaAdvice(a)+overviewFacts(a,r,route)+'<div class="row">'+(bfUrl(a)?'<a href="'+esc(bfUrl(a))+'" target="_blank" rel="noopener">Loipenbericht</a>':'')+'<a href="'+a.op+'" target="_blank" rel="noopener">'+(a.region?'Loipenbericht · '+a.region:'Betreiber')+'</a>'+(a.cam?'<a href="'+a.cam+'" target="_blank" rel="noopener">Webcam</a>':'')+'<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+(a.driveLat??a.lat)+','+(a.driveLon??a.lon)+'&travelmode=driving">'+(a.region?'Zum Gebiet':'Navigation')+'</a></div>'+'</div><div id="detailTrails">'+(trailTable(a,r)||'<p class="muted">Für dieses Gebiet sind keine einzelnen Loipeneinträge verfügbar. Originalberichte findest du unter Quellen.</p>')+regionalInfo(a)+'</div><div id="detailSources">'+contextHTML(a)+(num(r.combinedKm)?'<p><strong>'+fmt(r.combinedKm,'km')+'</strong> geöffnet insgesamt (Techniken nicht getrennt'+(num(r.combinedTotal)?'; Netz: '+fmt(r.combinedTotal,'km'):'')+')</p>':'')+'<p>'+esc(r.status)+'</p>'+(num(r.openCount)?'<p><strong>'+r.openCount+(num(r.totalCount)?'/'+r.totalCount:'')+' Loipen</strong> gemeldet · '+esc(r.countSource==='bergfex'||r.countSource==='bergfex_snapshot'?'Bergfex':r.countSource==='regional_portal'?'Langlauf-Urlaub':r.countSource==='research'?'Zusatzrecherche':'Betreiber')+(r.countKind==='explicit_rows'?' · nachgewiesene präparierte Einträge':r.countKind==='listed_entries'?' · nur die im '+(r.countUrl?.includes('intermaps.com/skigebietsmanager')?'Tauplitz-':'')+'Bericht geführten Einträge; kein Rückschluss auf das gesamte Loipennetz':' · beide Techniken zusammen')+'</p>':'')+sourcePanel(a)+manualHTML(a)+'<p class="muted">Loipenstatus im Originalbericht prüfen. Modell-Schneehöhe enthält keinen zuverlässig erfassten Kunstschnee. Fahrzeit ohne Live-Verkehr.</p></div>';restoreLists($('detail'),oldDetails);$('weatherContent').innerHTML=weatherHTML(a);bindManual(a);updateLegend();draw();renderGrid();if(!sledMode){updateBfSummary();updateOfficialWidget(a)}updateQuickPopup();syncAppUI(a)}
 function fallback(){$('mapShell').classList.add('map-fallback');
  if(sledMode){
   const target=$('map');target.style.overflowY='auto';
@@ -1619,7 +1683,7 @@ async function weather(force=false){const todo=[];for(let a of areas){let c=get(
    if(part.length!==chunk.length)throw Error('Forecast response size');rows.push(...part);
   }catch(e){if(!sledMode)throw e;rows.push(...chunk.map(()=>null))}
  }if(rows.length!==todo.length)throw Error('Forecast response size');todo.forEach((a,i)=>{try{state.weather[a.id]=forecastRow(rows[i]);put('weather:'+a.id,state.weather[a.id])}catch{if(!state.weather[a.id]?.daily)state.weather[a.id]={error:'Keine Wetterdaten für diesen Ort.'}}})}catch{for(let a of todo)if(!state.weather[a.id]?.daily)state.weather[a.id]={error:'Wetterdienst nicht erreichbar. Bitte erneut versuchen.'}}render();if($('week').open&&currentWeekDays)paintFavoriteSnow(currentWeekDays)}
-async function routes(force=false){if(!state.origin)return;if(sledMode&&state.origin===baseInnsbruck){state.routes=Object.fromEntries(areas.map(a=>[a.id,a.baseRoute]));render();return}let o=state.origin,key=pref('routes:v13:')+o.lat+','+o.lon,c=places.includes(o)?get(key):null;if(!force&&c&&Date.now()-c.at<604800000){state.routes=c.data;render();return}try{let coords=[[o.lon,o.lat],...areas.map(a=>[a.driveLon??a.lon,a.driveLat??a.lat])].map(p=>p.join(',')).join(';'),r=await json('https://router.project-osrm.org/table/v1/driving/'+coords+'?sources=0&destinations='+areas.map((a,i)=>i+1).join(';')+'&annotations=duration,distance');if(state.origin!==o)return;if(r.code!=='Ok')throw Error();state.routes=Object.fromEntries(areas.map((a,i)=>[a.id,{min:num(r.durations?.[0]?.[i])?Math.round(r.durations[0][i]/60):null,km:num(r.distances?.[0]?.[i])?Math.round(r.distances[0][i]/100)/10:null}]));if(places.includes(o))put(key,{at:Date.now(),data:state.routes});if(editingPlace===-1)$('originNote').textContent=(places.includes(o)?'Gespeicherter Startpunkt. ':'Einmaliger Startpunkt. ')+'Fahrzeiten ohne Verkehr.'}catch{if(state.origin!==o)return;$('originNote').textContent='Routendienst derzeit nicht erreichbar.'}render()}
+async function routes(force=false){if(!state.origin)return;if(sledMode&&state.origin===sledOrigin){state.routes=Object.fromEntries(areas.map(a=>[a.id,a.baseRoute]));render();return}let o=state.origin,key=pref('routes:v13:')+o.lat+','+o.lon,c=places.includes(o)?get(key):null;if(!force&&c&&Date.now()-c.at<604800000){state.routes=c.data;render();return}try{let coords=[[o.lon,o.lat],...areas.map(a=>[a.driveLon??a.lon,a.driveLat??a.lat])].map(p=>p.join(',')).join(';'),r=await json('https://router.project-osrm.org/table/v1/driving/'+coords+'?sources=0&destinations='+areas.map((a,i)=>i+1).join(';')+'&annotations=duration,distance');if(state.origin!==o)return;if(r.code!=='Ok')throw Error();state.routes=Object.fromEntries(areas.map((a,i)=>[a.id,{min:num(r.durations?.[0]?.[i])?Math.round(r.durations[0][i]/60):null,km:num(r.distances?.[0]?.[i])?Math.round(r.distances[0][i]/100)/10:null}]));if(places.includes(o))put(key,{at:Date.now(),data:state.routes});if(editingPlace===-1)$('originNote').textContent=(places.includes(o)?'Gespeicherter Startpunkt. ':'Einmaliger Startpunkt. ')+'Fahrzeiten ohne Verkehr.'}catch{if(state.origin!==o)return;$('originNote').textContent='Routendienst derzeit nicht erreichbar.'}render()}
 // Research feed is independent of the operator refresh and only accepts dated, scoped facts.
 function researchRows(d,now=Date.now()){
  if(d?.schema_version!==1||!Array.isArray(d.areas))return [];
@@ -1658,7 +1722,7 @@ const places=[0,1,2].map(i=>{
 });
 const placeNames=['Zuhause','Referenzpunkt 1','Referenzpunkt 2'];
 let editingPlace=-1,searchSeq=0;
-state.origin=sledMode?baseInnsbruck:places[0];
+state.origin=sledMode?sledOrigin:places[0];
 $('address').value=state.origin?.label||'';
 function fitCatalog(){
  const visible=areas.filter(a=>visibleArea(a,+$('limit').value));
