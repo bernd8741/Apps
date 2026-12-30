@@ -34,6 +34,7 @@ SOURCES = {
     "badmitterndorf": "https://sdds4.intermaps.com/skigebietsmanager_template/Default.aspx?lang=de&region_id=1011",
 }
 EXTRA_SOURCES = [
+    ("leutasch",SOURCES["seefeld"],"leutasch"),
     ("teichalm","https://www.steiermark.com/de/Oststeiermark/Urlaub-planen/Tourenportal/Hochmoor-Loipe-Teichalm_tour_1430537","teichalm_hochmoor"),
     ("teichalm","https://www.steiermark.com/de/Oststeiermark/Urlaub-planen/Tourenportal/Sommeralm-Loipe-Sommeralm_tour_1430526","teichalm_sommeralm"),
     ("trofaiach","https://www.steiermark.com/de/Erzberg-Leoben/Urlaub-planen/Tourenportal/Krumpen-Loipe_tour_1580312","trofaiach_krumpen"),
@@ -277,6 +278,104 @@ for key, (slug, heading, region) in TIROL_REPORTS.items():
     EXTRA_SOURCES.append((key, "https://www.langlauf-urlaub.com/langlaufen/region-detail/loipenbericht/"+slug, "portal_"+key))
 
 
+# Match only local routes. Never treat neighbouring municipalities as PillerseeTal.
+TIROL_TRAILS = {
+    "tannheim": [
+        "Rundloipe Schattwald",
+        "Rundloipe Vilsalpsee",
+        "Rundloipe Grän",
+        "Experten-Runde",
+        "Rundloipe Zöblen",
+        "Beschneite Loipe"
+    ],
+    "lechtal": [
+        "Elbigenalp - Grünauer Feldrunde",
+        "Steeg - Dickenau Runde",
+        "Holzgau Runde 2",
+        "Bach - Bacher Feldrunde",
+        "Elbigenalper Dorfrunde",
+        "Hinterhornbach - Hornbachloipe",
+        "Stanzach - Oberaurunde",
+        "Holzgau nach Bach - Lechtal Loipe",
+        "Elmen - Obere Feldrunde",
+        "Forchach - Lechauen Runde"
+    ],
+    "paznaun": [
+        "Ischgl Loipe",
+        "Mathon Loipe",
+        "Wald Loipe",
+        "Galtür-Wirl-Loipe",
+        "Bielerhöhe Loipe"
+    ],
+    "kaiserwinkl": [
+        "Beschneite Loipe Kössen",
+        "Seeloipe Walchsee",
+        "Kaiserwinklloipe",
+        "Dorfloipe Walchsee",
+        "Beschneite Loipe Walchsee"
+    ],
+    "pillerseetal": [
+        "Dominik Landertinger Loipe",
+        "Dandler Loipe mittel",
+        "Panorama Loipe (St. Ulrich am Pillersee)",
+        "Au Loipe (St. Ulrich am Pillersee)",
+        "FIS Rennstrecke Geislbühel (St. Ulrich am Pillersee)",
+        "Dandler Loipe leicht",
+        "Sonnenloipe (St. Jakob in Haus)",
+        "Loipe St. Ulrich (St. Ulrich am Pillersee)"
+    ],
+    "osttirol": [
+        "Obertilliach Schwalenrunde",
+        "Kals a. G.: Romantikloipe",
+        "Obertilliach: Aufwärmrunde",
+        "Lavant: Dolomitenrunde",
+        "Matrei i. O.: Moosrunde",
+        "Kartitsch: Höhenloipe Dorfberg",
+        "Obertilliach: Leitertalrunde",
+        "Obertilliach: Kartitscher Sattel Runde"
+    ]
+}
+
+def tyrol_trails(page, adapter):
+    key=adapter.removeprefix('portal_')
+    if key not in TIROL_TRAILS:
+        return {}
+    heading, scope=REGIONAL_HEADINGS[adapter]
+    if heading not in page:
+        return {}
+    body=page.rsplit(heading,1)[1].split("Hotels für deinen Wintersport-Urlaub",1)[0]
+    # The portal marks blocks as open or closed. The section must agree with
+    # the explicit groomed / total pair. Ignore ambiguous or inconsistent rows.
+    group=list(re.finditer(r"\b(Geöffnet|Geschlossen)\b\s+(?=[A-ZÄÖÜ])", body))
+    if not group:return {}
+    pair=r"(Klassisch|Skating)\s+(\d+(?:[.,]\d+)?)\s*/\s*(\d+(?:[.,]\d+)?)\s*km"
+    header=r"\s+(?:Leicht|Mittel|Schwer)\s+(?:Seehöhe\s+[\d –-]+hm\s*(?:\|\s*Höhenmeter\s+\d+\s*hm\s*)?)?"
+    entries=[]
+    for name in TIROL_TRAILS[key]:
+        hits=list(re.finditer(r"(?<!\w)"+re.escape(name)+header+r"((?:(?:"+pair+r")\s*){1,2})", body))
+        if len(hits)!=1:continue
+        row=hits[0]
+        labels=[g[1] for g in group if g.start()<row.start()]
+        if not labels:continue
+        pairs=re.findall(pair,row[1])
+        lengths={tech:(decimal(v),decimal(total)) for tech,v,total in pairs}
+        if len(lengths)!=len(pairs) or any(not 0<=v<=total<=100 or total==0 for v,total in lengths.values()):continue
+        opened=labels[-1]=="Geöffnet"
+        length,total=max(lengths.values())
+        if opened!=(length>0):continue
+        partial=opened and any(v<t for v,t in lengths.values())
+        status="teilweise geöffnet" if partial else ("offen" if opened else "geschlossen")
+        entries.append(dict(name=name,status=status,open_km=length,total_km=total,
+                            classic="Klassisch" in lengths,skating="Skating" in lengths,
+                            condition=" · ".join(f"{tech} {v:g} km" for tech,(v,t) in lengths.items()) if partial else ""))
+    if not entries:return {}
+    opened=sum(e["open_km"]>0 for e in entries)
+    fields=dict(trail_entries=entries,open_count=opened,total_count=len(entries),
+                local_scope="Einzelloipen · "+TIROL_REPORTS[key][2],count_scope="ausgewertete Einzelloipen",
+                count_kind="listed_entries")
+    if opened: fields["local_status"]="partial"
+    return fields
+
 def parse_regional_totals(html, adapter):
     """Retain the provider's geographic scope and keep both techniques separate."""
     heading, region = REGIONAL_HEADINGS[adapter]
@@ -420,12 +519,73 @@ def test_styria():
     assert not parse_hebalm_hint(br.replace("1.2 km","0 km").replace("1,2 km","0 km"),now)[0]
     print("Styria: scoped reports, future openings and Hebalm regional hint passed")
 
+def parse_plateau(html, t, area):
+    # Every town has an independent header and control total. Do not mix in
+    # practice areas, accessible versions, circuits or the regional summary.
+    label = {"seefeld": "Seefeld", "leutasch": "Leutasch"}[area]
+    header = r"\s+Status Titel Typ Schwierigkeit Länge\s+"
+    parts = re.split(r"\b"+label+header, t, flags=re.I)
+    if len(parts) != 2:
+        return {}
+    section = re.split(header, parts[1], maxsplit=1, flags=re.I)[0]
+    table = re.match(r"(.{1,10000}?)\s+(\d+) von (\d+) (?:Anlagen|Loipen) geöffnet\b", section, re.I)
+    if not table or not 0 <= int(table[2]) <= int(table[3]) <= 100:
+        return {}
+    row = re.compile(r"(Nur (?:Skating|Klassik)spur geöffnet|Geöffnet|Geschlossen|Teilgeöffnet|Eingeschränkt|Teilweise geöffnet)"
+                     r"\s+([ABC]\d{1,2}\s*[-–]\s*.{1,120}?)\s+(Leicht|Mittel|Schwer)\s+"
+                     r"(\d+(?:[,.]\d+)?)\s*(km|m)\s*/\s*(\d+(?:[,.]\d+)?)\s*(km|m)(?:\s+|$)", re.I)
+    entries=[]
+    pos=0
+    while pos < len(table[1]):
+        m = row.match(table[1], pos)
+        if not m:
+            return {}
+        pos = m.end()
+        a = decimal(m[4]) / (1000 if m[5].lower()=="m" else 1)
+        b = decimal(m[6]) / (1000 if m[7].lower()=="m" else 1)
+        state=m[1].lower()
+        if not 0 <= a <= b <= 100 or not b or (state=="geschlossen") != (a==0):
+            return {}
+        name=m[2]
+        restricted=state not in ("geschlossen","geöffnet")
+        status="geschlossen" if not a else "teilweise geöffnet" if restricted or a<b else "offen"
+        classic=skating=None
+        if state.startswith("nur "):
+            skating="skating" in state
+            classic=not skating
+        else:
+            pattern=r'<a\b[^>]*href="/de/touren/[^"]+"[^>]*>\s*<span[^>]*>\s*'+re.escape(name)+r'\s*</span>\s*</a>\s*</div>\s*<div\b[^>]*class="[^"]*_types[^"]*"[^>]*>(.*?)</div>'
+            found=re.findall(pattern,html,re.I|re.S)
+            if len(found)==1:
+                skating="icon-tourism-cross-country-skating" in found[0]
+                classic="icon-tourism-cross-country-classic" in found[0]
+                if not skating and not classic: skating=classic=None
+        entries.append(dict(name=name,status=status,open_km=a,total_km=b,condition=m[1] if restricted else "",
+                            skating=skating,classic=classic))
+    if len(entries)!=int(table[3]) or len(set(e["name"] for e in entries))!=len(entries):
+        return {}
+    fields=trail_group(entries,len(entries))
+    if not fields or fields["open_count"]!=int(table[2]):
+        return {}
+    # Overlapping trails (e.g. the night loop) must not be added together.
+    fields.update(count_kind="listed_entries", town=label)
+    for tech in ("skating","classic"):
+        lengths=[e["open_km"] for e in entries if e[tech] and e["open_km"]]
+        if lengths:fields[tech+"_longest_open_km"]=max(lengths)
+    return fields
+
+
 def parse(html, area, now):
     if area.startswith("ges_"):return parse_gesaeuse(text_of(html),area[4:]),None
     if area.startswith("mur_"):return parse_murtal_single(text_of(html),area[4:]),None
     if area=="hebalm_br":return parse_hebalm_hint(text_of(html),now)
     if area in REGIONAL_HEADINGS:
-        return parse_regional_totals(html, area)
+        totals,_=parse_regional_totals(html,area)
+        local=tyrol_trails(text_of(html),area)
+        # Trust a named row only when it does not contradict a zero regional total.
+        if local.get("open_count") and totals and not (totals["regional_classic_open"] or totals["regional_skating_open"]):
+            local={}
+        return {**totals,**local},None
     if area=='hohentauern_murtal':return parse_hohentauern_murtal(html)
     if area=='ausseerland_list':return parse_ausseerland_pages([html]),None
     if area in TOUR_NAMES:return parse_tour_status(html,area)
@@ -452,7 +612,7 @@ def parse(html, area, now):
         if m:
             body=m[6]
             # Do not let a subsequent news entry determine this entry's status.
-            if re.search(r"\bkein Loipenbetrieb möglich\b|Loipe\s+(?:ist\s+)?(?:leider\s+)?noch nicht (?:in Betrieb|geöffnet)\b|Öffnung der Loipe\s+(?:ist\s+)?(?:somit\s+)?(?:noch\s+)?(?:nicht möglich|nicht möglich geworden|wieder weiter nach hinten gerückt)|Loipe\s+(?:ist\s+)?(?:derzeit\s+)?geschlossen",body,re.I):
+            if re.search(r"\bkein Loipenbetrieb möglich\b|keinen Betrieb auf der Krumpenloipe zu|Loipenbetrieb (?:leider )?nicht möglich|nicht mit der Errichtung der Loipe beginnen|um endlich in Betrieb zu gehen.{0,240}wir starten können|Loipe\s+(?:ist\s+)?(?:leider\s+)?noch nicht (?:in Betrieb|geöffnet)\b|Öffnung der Loipe\s+(?:ist\s+)?(?:somit\s+)?(?:noch\s+)?(?:nicht möglich|nicht möglich geworden|wieder weiter nach hinten gerückt)|Loipe\s+(?:ist\s+)?(?:derzeit\s+)?geschlossen",body,re.I):
                 f["status"]="closed"
             elif re.search(r"Loipe\s+(?:ist\s+)?(?:ab heute\s+)?(?:wieder\s+)?(?:in Betrieb|geöffnet)\b",body,re.I) and not re.search(r"\bnicht\b.{0,25}\b(?:in Betrieb|geöffnet)\b",body,re.I):
                 f["status"]="open"
@@ -473,6 +633,9 @@ def parse(html, area, now):
         m=re.search(r"Schneehöhe\s*:?\s*(\d{1,3}(?:[,.]\d+)?)\s*cm\b",t,re.I)
         if m and decimal(m[1])<=500: f["snow_cm"]=decimal(m[1])
     if area=="eisenerz":
+        length=re.search(r"STATUS LOIPEN\s*/\s*ROLLERSTRECKE geöffnet (\d{1,2}(?:[,.]\d+)?)\s*km (?:Loipe[n]?|Langlaufloipen) (?:sind|ist) präpariert\b",t,re.I)
+        if length and 0<decimal(length[1])<=50:
+            f.update(combined_km=decimal(length[1]),status="open")
         # Explicit winter trail statement in the operator's status box,
         # not the summer roller-ski status or the advertised network length.
         m=re.search(r"STATUS\s+LOIPEN\s*/\s*ROLLERSTRECKE\s+geöffnet\s+(\d{1,2}(?:[,.]\d+)?)\s*km\s+Skating\s+und\s+(\d{1,2}(?:[,.]\d+)?)\s*km\s+Klassisch\s+(?:Kunstschneeloipe[^.]{0,150}\b)?präpariert\b",t,re.I)
@@ -494,42 +657,11 @@ def parse(html, area, now):
                 f.update(combined_km=decimal(m[1]),combined_total_km=decimal(m[2]))
                 f["status"]="closed" if decimal(m[1])==0 else "partial" if decimal(m[1])<decimal(m[2]) else "open"
                 break
-    if area=="seefeld":
-        # The report groups regular routes by region. Exclude practice areas,
-        # night-loop duplicates, accessible-route duplicates and long round tours
-        # from any inferred distance. The count is explicitly a count of rows.
-        groups=[
-            ("Seefeld","Leutasch"),
-            ("Leutasch","Mösern - Buchen - Scharnitz - Reith"),
-            ("Mösern - Buchen - Scharnitz - Reith","Übungsgelände"),
-        ]
-        regions=[]
-        for start,end in groups:
-            m=re.search(re.escape(start)+r"\s+Status Titel Typ Schwierigkeit Länge\s+(.+?)\s+(\d+)\s+von\s+(\d+)\s+Anlagen geöffnet\s+Legende:\s+.*?(?="+re.escape(end)+r"\s+Status Titel Typ Schwierigkeit Länge)",t,re.I)
-            if not m:continue
-            entries=[]
-            for row in re.finditer(r"(Geöffnet|Geschlossen|Teilgeöffnet)\s+(.+?)\s+(Leicht|Mittel|Schwer)\s+(\d+(?:[,.]\d+)?)\s*(km|m)\s*/\s*(\d+(?:[,.]\d+)?)\s*(km|m)",m[1],re.I):
-                def km(v,u):return decimal(v)/(1000 if u.lower()=="m" else 1)
-                a,b=km(row[4],row[5]),km(row[6],row[7])
-                if not 0<=a<=b<=100 or b==0:continue
-                entries.append({"name":row[2],"status":row[1].lower(),"open_km":a,"total_km":b,"condition":"","skating":None,"classic":None})
-            if len(entries)==int(m[3]) and sum(e["status"] in ("geöffnet","teilgeöffnet") for e in entries)==int(m[2]):
-                regions.append((int(m[2]),int(m[3]),entries))
-        if len(regions)==3:
-            entries=[e for _,_,rs in regions for e in rs]
-            if len({e["name"] for e in entries})==len(entries):
-                # Read only icons in the matching tour row's type cell.
-                for e in entries:
-                    pattern=r'<a\b[^>]*href="/de/touren/[^"]+"[^>]*>\s*<span[^>]*>\s*'+re.escape(e["name"])+r'\s*</span>\s*</a>\s*</div>\s*<div\b[^>]*class="[^"]*_types[^"]*"[^>]*>(.*?)</div>'
-                    found=re.findall(pattern,html,re.I|re.S)
-                    if len(found)==1:
-                        e["skating"]="icon-tourism-cross-country-skating" in found[0]
-                        e["classic"]="icon-tourism-cross-country-classic" in found[0]
-                        if not e["skating"] and not e["classic"]:e["skating"]=e["classic"]=None
-                f.update(open_count=sum(a for a,_,_ in regions),total_count=sum(b for _,b,_ in regions),count_kind="listed_entries",trail_entries=entries)
-                for tech in ("skating","classic"):
-                    vals=[e["open_km"] for e in entries if e[tech] and e["status"] in ("geöffnet","teilgeöffnet") and e["open_km"]>0]
-                    if vals:f[tech+"_longest_open_km"]=max(vals)
+    if area in ("seefeld","leutasch"):
+        f.update(parse_plateau(html, t, area))
+        if area == "leutasch":
+            # The snow station and region-wide totals do not refer to this valley.
+            return f, stamp
         # The region's snow report labels its current values immediately
         # before the individual trail sections. Do not treat snowfall date as
         # the report date, nor treat snow at altitude as trail snow.
@@ -538,7 +670,7 @@ def parse(html, area, now):
             f.update(snow_mountain_cm=decimal(snow[1]),snow_valley_cm=decimal(snow[2]))
         # Match Loipen, not the neighboring lifts or winter activities.
         m=re.search(r"\b(\d{1,3})\s+von\s+(\d{1,3})\s+(?:Langlauf)?loipen\s+geöffnet\b",t,re.I)
-        if m and 0<=int(m[1])<=int(m[2])<=200 and int(m[2])>0:
+        if m and "trail_entries" not in f and "Leutasch" not in t and 0<=int(m[1])<=int(m[2])<=200 and int(m[2])>0:
             f.update(open_count=int(m[1]),total_count=int(m[2]))
             f["status"]="closed" if int(m[1])==0 else "partial" if int(m[1])<int(m[2]) else "open"
     if area=="ramsau":
@@ -705,11 +837,13 @@ def collect(now):
     try: previous=json.loads(OUT.read_text(encoding="utf-8"))
     except (OSError,ValueError): previous={}
     old={x.get("id"):x for x in previous.get("areas",[])}
+    cache={}
     for area,url in SOURCES.items():
         src={"source":"operator","url":url,"retrieved_at":now,"report_at":None,"fields":{}}
         try:
             if not allowed(url): raise ValueError("robots.txt disallows access")
             html=request(url)
+            if area=="seefeld":cache[url]=html
             if area=="trofaiach":
                 # First diary link is the latest published update on the operator homepage.
                 links=re.findall(r'<a\b[^>]*href="(/tagebuch/[^"]+)"',html,re.I)
@@ -719,6 +853,15 @@ def collect(now):
                         html=request(article)
                         src["report_url"]=article
             f,stamp=parse(html,area,now)
+            if area=="trofaiach" and not f and "report_url" in src:
+                # The article title is sometimes missing in the body. Use only a
+                # complete date/time from the same official diary URL.
+                path=urlsplit(src["report_url"]).path
+                day=re.fullmatch(r"/tagebuch/(\d{1,2})-([a-zäöü]+|\d{1,2})-(20\d\d)-(\d\d)-(\d\d)-uhr/?",path)
+                if day and "Liebe Langlauffreunde" in text_of(html):
+                    month=day[2]+("." if day[2].isdigit() else "")
+                    title=f"{day[1]}. {month} {day[3]}, {day[4]}:{day[5]} Uhr "
+                    f,stamp=parse(title+"Liebe Langlauffreunde"+text_of(html).split("Liebe Langlauffreunde",1)[1],area,now)
             src.update(fields=f,report_at=stamp,fetch_status="ok" if f else "no_explicit_values")
         except Exception as e:
             src["fetch_status"]="unavailable"
@@ -726,13 +869,14 @@ def collect(now):
         # On failure, retain last useful source facts with their original report
         # and retrieval times; label the most recent attempt separately.
         prior=next((x for x in old.get(area,{}).get("sources",[]) if x.get("source")=="operator" and x.get("url")==url and x.get("fields")),None)
+        if area=="seefeld" and prior and prior["fields"].get("town")!="Seefeld":
+            prior=None
         if not src["fields"] and prior:
             src=dict(prior,fetch_status=src["fetch_status"],attempted_at=now)
         else:
             src["attempted_at"]=now
         rows.append({"id":area,"sources":[src]})
     # Each source remains independent, with URL-specific retained data.
-    cache={}
     for area,url,adapter in EXTRA_SOURCES:
         row=next((x for x in rows if x["id"]==area),None)
         if row is None:
@@ -764,13 +908,14 @@ def collect(now):
         if not src["fields"] and prior:src=dict(prior,fetch_status=src["fetch_status"],attempted_at=now)
         if adapter=="hohentauern_murtal" or adapter in REGIONAL_HEADINGS:src["source"]="regional_portal"
         if adapter=="hebalm_br":src["source"]="br_hint"
-        if adapter.startswith(("mur_","ges_")) or adapter=="hebalm_br":
+        if adapter.startswith(("mur_","ges_","portal_")) or adapter in ("hebalm_br","leutasch"):
             print(adapter,src["fetch_status"],len(src["fields"].get("trail_entries",[])))
         row["sources"].append(src)
     for row in rows:combine_tours(row,now)
     xc=collect_xc(now,old)
     for row in rows:
-        if row["id"] in xc:row["sources"].append(xc[row["id"]])
+        # XC-Ski reports the whole plateau, not the municipality of Seefeld.
+        if row["id"] in xc and row["id"]!="seefeld":row["sources"].append(xc[row["id"]])
     bf=collect_bf(now,request,allowed,old)
     for row in rows:
         if row["id"] in bf:row["sources"].append(bf[row["id"]])
@@ -793,6 +938,14 @@ def selftest():
     for invalid in ("0/39", "40/39"):
         assert not parse_regional_totals(example.replace("10/39", invalid), "portal_seefeld")[0]
     assert not parse_regional_totals(example.replace("24/152", "201/152"), "portal_seefeld")[0]
+    th="<h2>Langlaufloipen im Tannheimer Tal</h2> Geöffnet Beschneite Loipe Leicht Klassisch 1 / 1.75km Skating 1 / 1.75km Geschlossen Rundloipe Grän Mittel Klassisch 0 / 4km"
+    local=tyrol_trails(text_of(th),"portal_tannheim")
+    assert local["open_count"]==1 and local["total_count"]==2 and "combined_km" not in local
+    assert any(e["status"]=="teilweise geöffnet" for e in local["trail_entries"])
+    assert not tyrol_trails(text_of(th),"portal_lechtal")
+    assert not tyrol_trails(text_of(th.replace("1 / 1.75","2 / 1.75")),"portal_tannheim").get("local_status")
+    assert not tyrol_trails(text_of(th.replace("Geöffnet","Geschlossen")),"portal_tannheim").get("local_status")
+    assert not tyrol_trails("Langlaufloipen im PillerseeTal Geöffnet Brixen Mittel Skating 3 / 3km","portal_pillerseetal")
     print("Regional scope and distance checks passed")
     test_cards='<section class="tour-teaser"><span>Geöffnet</span><h3>Testloipe</h3><div>Strecke 6,0 km Dauer 1:40 h Start Bad Mitterndorf Schwierigkeit mittel</div></section><section class="tour-teaser"><span>Geschlossen</span><h3>Andere</h3><div>Strecke 2 km Start Altaussee Schwierigkeit leicht</div></section>'
     result=parse_ausseerland_pages([test_cards,test_cards])
@@ -849,7 +1002,18 @@ def selftest():
     assert parse(report.replace("geschlossen","unbekannt"),"dachstein_detail",now)[0]=={}
     sample="<p>Seefeld Status Titel Typ Schwierigkeit Länge Geöffnet A1 - Loipe Leicht 3,10 km / 3,10 km 1 von 1 Anlagen geöffnet Legende: Geöffnet Klassisch Skating Leutasch Status Titel Typ Schwierigkeit Länge Teilgeöffnet A2 - Loipe Mittel 500 m / 2 km 1 von 1 Anlagen geöffnet Legende: Geöffnet Klassisch Skating Mösern - Buchen - Scharnitz - Reith Status Titel Typ Schwierigkeit Länge Geschlossen B6 - Loipe Schwer 0 m / 500 m 0 von 1 Anlagen geöffnet Legende: Geschlossen Klassisch Skating Übungsgelände Status Titel Typ Schwierigkeit Länge</p>"
     f,_=parse(sample,"seefeld",now)
-    assert f["open_count"]==2 and f["total_count"]==3 and f["trail_entries"][1]["open_km"]==0.5 and f["trail_entries"][0]["skating"] is None
+    assert f["open_count"]==1 and f["total_count"]==1 and f["trail_entries"][0]["skating"] is None
+    local=parse(sample,"leutasch",now)[0]
+    assert local["town"]=="Leutasch" and local["trail_entries"][0]["open_km"]==0.5
+    assert "combined_km" not in local and local["status"]=="partial"
+    limited=sample.replace("Teilgeöffnet","Eingeschränkt").replace("Geöffnet A1","Nur Skatingspur geöffnet A1")
+    assert parse(limited,"seefeld",now)[0]["trail_entries"][0]["classic"] is False
+    assert parse(limited,"leutasch",now)[0]["trail_entries"][0]["condition"]=="Eingeschränkt"
+    assert not parse(sample.replace("Teilgeöffnet","Geschlossen"),"leutasch",now)[0]
+    assert not parse(sample.replace("Leutasch Status","Andere Status"),"leutasch",now)[0]
+    assert parse(sample.replace("1 von 1","2 von 1",1),"leutasch",now)[0]==local
+    assert parse("STATUS LOIPEN / ROLLERSTRECKE geöffnet 12 km Loipe sind präpariert.", "eisenerz",now)[0]["combined_km"]==12
+    assert not parse("STATUS LOIPEN / ROLLERSTRECKE geöffnet 12 km Rollerstrecke sind präpariert.", "eisenerz",now)[0]
     assert "trail_entries" not in parse(sample.replace("1 von 1 Anlagen geöffnet","2 von 1 Anlagen geöffnet",1),"seefeld",now)[0]
     f,d=parse("<h1>11. Dezember 2026, 07:30 Uhr</h1><p>Liebe Langlauffreunde! Die Loipe ist leider noch nicht in Betrieb.</p><p>Impressum</p>","trofaiach",now)
     assert f=={"status":"closed"} and d.startswith("2026-12-11T07:30")
