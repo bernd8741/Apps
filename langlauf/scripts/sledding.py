@@ -129,6 +129,8 @@ class SledTable(HTMLParser):
     def __init__(self):
         super().__init__()
         self.entries = {}
+        self.conditions = {}
+        self.today = dt.datetime.now(ZoneInfo("Europe/Vienna")).date()
         self.cell = None
         self.names = {r[1]: str(r[0]) for r in CANDIDATES}
 
@@ -150,6 +152,17 @@ class SledTable(HTMLParser):
             self.cell = None
         if tag != "tr" or len(self.row) < 6 or self.row[0] not in self.names:
             return
+        # The second column is a rider rating, never an operator's clearance.
+        rating = re.search(r"(Sehr gut|Gut|Mittelmäßig|Schlecht|Geht nicht)\s*(\d{1,2})\.(\d{1,2})\.", self.row[1])
+        if rating:
+            for year in (self.today.year, self.today.year - 1):
+                try:
+                    day = dt.date(year, int(rating[3]), int(rating[2]))
+                except ValueError:
+                    continue
+                if 0 <= (self.today - day).days <= 6:
+                    self.conditions[self.names[self.row[0]]] = {"value": rating[1], "day": day.isoformat()}
+                    break
         status = re.search(r"\b(Geöffnet|Gesperrt)\b.*?Letztes Update:\s*(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)", self.row[2])
         if status:
             self.entries[self.names[self.row[0]]] = {
@@ -161,11 +174,14 @@ class SledTable(HTMLParser):
 def collect_sleds(previous, request, allowed):
     out = distances(previous, request)
     out.pop("reports", None)
+    out.pop("conditions", None)
     try:
         if allowed(SOURCE):
             table = SledTable()
             table.feed(request(SOURCE))
             out["reports"] = table.entries
+            out["conditions"] = table.conditions
+            print("Recent sled conditions", len(table.conditions))
             print("Dated sled reports", len(table.entries))
         else:
             print("Sled source excluded")
