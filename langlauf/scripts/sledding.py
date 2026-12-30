@@ -1,4 +1,4 @@
-"""Innsbruck Hbf -> public parking. Independent of user locations and XC reports.
+"""Innsbruck and Graz Hbf -> public parking. Independent of user locations and XC reports.
 Parking & route facts: individual Winterrodeln.org pages (GNU FDL 1.2).
 Distances and times: OSRM / OpenStreetMap contributors (ODbL).
 """
@@ -97,8 +97,33 @@ ORIGIN = "11.40055,47.26311"
 SOURCE = "https://www.winterrodeln.org/wiki/Nordtirol"
 
 
-def distances(previous, request):
-    fingerprint = ORIGIN + ";" + ";".join(f"{r[3]},{r[2]}" for r in CANDIDATES)
+GRAZ = [
+    [301,"Salzstiegl",47.06319,14.87861],
+    [302,"Gaberl · Alte Bundesstraße",47.107733,14.91662],
+    [303,"Gaberl · Plankogel",47.107733,14.91662],
+    [304,"Teichalm · Waldrodelbahn",47.3506,15.4597],
+    [305,"Pirstingerkogel",47.34526,15.54183],
+    [306,"Holzmeisterlift",47.35133,15.51847],
+    [307,"Bürgeralm · Panoramastraße",47.55361,15.23654],
+    [308,"Bürgeralm · Schönleitenhaus",47.55361,15.23654],
+    [309,"Präbichl",47.51543,14.97171],
+    [310,"Bergauf-Rodeln",47.47717,15.78388],
+    [311,"Rabl-Kreuz · Hochwechsel",47.505056,15.871911],
+    [312,"Hebalm · Rodelwiese",46.9095,15.03628],
+    [313,"Rieseralm · Bergauf-Rodeln",47.09171,14.60894],
+    [314,"Winterleiten",47.097787,14.57203],
+    [315,"Stuhleck · Naturrodelbahn",47.610192,15.754284],
+    [316,"Hirschenkogel",47.631653,15.829527],
+    [317,"Weinebene",46.839829,15.015991],
+    [318,"Ganzalm · Bärenkogelsattel",47.56637,15.68607],
+    [319,"Edelrautehütte",47.4411,14.437],
+    [320,"Lachtal · Hirzmann-Alm",47.2513,14.3673],
+    [321,"Rodelhügel Premstätten",46.97683,15.39632],
+]
+
+
+def distances(previous, request, candidates=CANDIDATES, origin=ORIGIN, minutes=70):
+    fingerprint = origin + ";" + ";".join(f"{r[3]},{r[2]}" for r in candidates)
     if previous.get("coordinates") == fingerprint and previous.get("routes"):
         return previous
     suffix = fingerprint + "?sources=0&annotations=duration,distance"
@@ -107,18 +132,18 @@ def distances(previous, request):
             data = json.loads(request(host + "/table/v1/driving/" + suffix))
             assert data["code"] == "Ok"
             routes = {}
-            for j, (key, name, *_) in enumerate(CANDIDATES, 1):
+            for j, (key, name, *_) in enumerate(candidates, 1):
                 seconds, metres = data["durations"][0][j], data["distances"][0][j]
                 if not seconds or not metres or data["destinations"][j]["distance"] > 450:
                     print("Check parking", key, name)
                     continue
-                if seconds <= 4200:
+                if seconds <= minutes * 60:
                     routes[str(key)] = [round(seconds/60), round(metres/1000, 1)]
                 else:
-                    print("Over 70 min", key, round(seconds/60, 1))
-            if len(routes) < 20:
+                    print("Over", minutes, "min", key, round(seconds/60, 1))
+            if len(routes) < len(candidates) // 3:
                 raise ValueError("insufficient coverage")
-            print("Innsbruck routes", json.dumps(routes))
+            print("Routes", minutes, json.dumps(routes))
             return {"coordinates": fingerprint, "routes": routes}
         except Exception as exc:
             print("Routing unavailable", host, str(exc)[:100])
@@ -171,8 +196,79 @@ class SledTable(HTMLParser):
             }
 
 
+# Exact sled run names only. A ski resort's lift status never determines access.
+RADAR = {
+    "stuhleck": {315: "Naturrodelbahn"},
+    "salzstiegl": {301: "Rodelbahn Salzstiegl"},
+    "semmering-hirschenkogel": {316: "Erlebnis Rodelbahn"},
+    "lachtal": {320: "Rodelbahn"},
+    "glungezer": {125: "Panorama Rodelbahn Zirbenwald"},
+    "hochzeiger-pitztal": {208: "Rodelbahn"},
+    "serlesbahnen-mieders": {145: "Rodelbahn Gleins nach Schönberg", 159: "Rodelbahn Maria Waldrast nach Matrei", 146: "Rodelbahn Mieders zur Talstation"},
+    "zillertal-arena": {234: "Rodelbahn Gerlosstein"},
+}
+VIENNA = ZoneInfo("Europe/Vienna")
+
+
+def match_runs(data, names, now):
+    stamp = data.get("updated_at") or data.get("fetched_at")
+    if not stamp:
+        return {}
+    at = dt.datetime.fromisoformat(stamp)
+    if not at.tzinfo or at > now or at.astimezone(VIENNA).date() != now.astimezone(VIENNA).date():
+        return {}
+    matches = {}
+    for key, target in names.items():
+        rows = [r for r in data.get("slopes") or []
+                if re.sub(r"^\d+[a-z]?\s+", "", (r.get("name") or "").strip()).casefold() == target.casefold()]
+        if len(rows) == 1 and rows[0].get("status") in ("open", "closed"):
+            matches[str(key)] = dict(status=rows[0]["status"], at=at.isoformat(),
+                                     provider="liftradar", resort=data["id"],
+                                     source=data.get("source"), dated=bool(data.get("updated_at")))
+    return matches
+
+
+def collect_radar(previous, request, allowed):
+    now = dt.datetime.now(dt.timezone.utc)
+    if previous.get("checked") and 0 <= now.timestamp() - previous["checked"] < 3600:
+        return previous
+    out = {"checked": int(now.timestamp()), "reports": {}}
+    for resort, names in RADAR.items():
+        url = "https://liftradar.eu/json/at/" + resort + ".details.json"
+        try:
+            if not allowed(url):
+                print("LiftRadar unavailable for", resort)
+                continue
+            data = json.loads(request(url))
+            if data.get("id") != resort or data.get("country") != "at":
+                continue
+            matches = match_runs(data, names, now)
+            print("LiftRadar", resort, data.get("updated_at"), data.get("fetched_at"),
+                  [(r.get("name"), r.get("status")) for r in data.get("slopes") or []
+                   if "rodel" in (r.get("name") or "").lower()][:12], list(matches))
+            out["reports"].update(matches)
+        except Exception as exc:
+            print("LiftRadar error", resort, str(exc)[:100])
+    return out
+
+
+def test_sleds():
+    now = dt.datetime(2026, 12, 31, 12, tzinfo=VIENNA)
+    data = dict(id="stuhleck", updated_at=now.isoformat(),
+                slopes=[dict(name="Naturrodelbahn", status="closed"), dict(name="Talabfahrt", status="open")])
+    assert match_runs(data, RADAR["stuhleck"], now)["315"]["status"] == "closed"
+    assert not match_runs(data, RADAR["stuhleck"], now + dt.timedelta(days=1))
+    assert not match_runs(data, RADAR["stuhleck"], now - dt.timedelta(minutes=1))
+    data["slopes"][0]["status"] = "preparation"
+    assert not match_runs(data, RADAR["stuhleck"], now)
+    data["slopes"] = [dict(name="Talabfahrt", status="open")]
+    assert not match_runs(data, RADAR["stuhleck"], now)
+    print("Sled checks passed")
+
 def collect_sleds(previous, request, allowed):
     out = distances(previous, request)
+    out["graz"] = distances(previous.get("graz", {}), request, GRAZ, "15.41892,47.07117", 90)
+    out["radar"] = collect_radar(previous.get("radar", {}), request, allowed)
     out.pop("reports", None)
     out.pop("conditions", None)
     try:

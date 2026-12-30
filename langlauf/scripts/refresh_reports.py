@@ -14,7 +14,7 @@ from pathlib import Path
 from functools import lru_cache
 from urllib.parse import urlsplit, urljoin
 from zoneinfo import ZoneInfo
-from sledding import collect_sleds
+from sledding import collect_sleds, test_sleds
 from bergfex_reports import collect_bf, selftest_bf
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -1131,6 +1131,7 @@ def selftest():
 if __name__=="__main__":
     selftest()
     selftest_bf()
+    test_sleds()
     test_styria()
     selftest_xc()
     if "--test" not in sys.argv:
