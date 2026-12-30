@@ -552,7 +552,9 @@ const assert=require('node:assert/strict');
  assert.ok(await page.evaluate(()=>get('sled:favorites').includes('rodel-156')&&favorites.size===0));
  for(const width of [320,360,412]){
   await page.setViewportSize({width,height:800});
-  assert.ok(await page.evaluate(()=>$('sledTools').scrollWidth<=innerWidth+1&&$('sledRegion').selectedOptions[0].textContent.includes('Graz')));
+  const layout=await page.evaluate(()=>({w:$('sledTools').scrollWidth,region:$('sledRegion').value,viewport:innerWidth,caption:$('sledRegion').selectedOptions[0].textContent}));
+  console.log('Sled layout',layout);
+  assert.ok(layout.w<=layout.viewport+1&&layout.region==='graz'&&layout.caption.includes('Graz'));
  }
  await page.click('#appNav [data-view=rank]');
  await page.click('#rank [data-id=rodel-301]');await page.click('#sheetExpand');
