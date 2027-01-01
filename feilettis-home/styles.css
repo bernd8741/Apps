@@ -780,3 +780,20 @@ small.fh-vpi{display:block;color:inherit;font-size:11px;font-weight:500;line-hei
 .fh-notices>div:not([hidden]){background:#fff1cf;color:#5a3b13;border-bottom:1px solid #dcbf85;padding:7px 12px;font-size:14px;text-align:center;overflow-wrap:anywhere}
 .fh-notices button{padding:6px 10px;margin:3px;min-height:36px}
 @media(max-width:650px){.ct-object .fh-info>*{font-size:11px}.switcher .fh-info{gap:4px 8px}.switcher .fh-info>*{font-size:12px}.fh-views{margin:4px 0 12px}}
+
+/* Keep the two object actions together even on a narrow phone. */
+.cardbody .object-actions{gap:6px;container-type:inline-size}
+.object-links{display:flex;align-items:center;margin-left:auto;gap:8px}
+.cardbody .object-links button{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;font-size:15px}
+.cardbody .object-links .object-map{background:var(--sage);border:1px solid #b4c8bb;color:var(--ink)}
+.cardbody .object-links .object-map:hover{background:#d7e5d9}
+.object-map svg{width:18px;height:18px}
+@container(max-width:325px){
+  .object-links{gap:6px}
+  .cardbody .object-links button{padding-inline:9px;font-size:14px}
+  .object-actions .check{gap:5px;font-size:13px}
+}
+@container(max-width:276px){
+  .object-links{width:100%}
+  .object-links button{flex:1}
+}

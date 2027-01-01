@@ -4,19 +4,27 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>Kartentest · Feilettis Home · Beispieldaten</title>
-<link rel="stylesheet" href="../styles.css?v=33.1"><link rel="stylesheet" href="../scout.css?v=34">
-<link rel="stylesheet" href="../scout-map.css?v=34.1">
+<link rel="stylesheet" href="../styles.css?v=38"><link rel="stylesheet" href="../scout.css?v=38">
+<link rel="stylesheet" href="../scout-map.css?v=38">
 <style>
  #device{display:block;width:min(390px,100%);height:min(820px,85dvh);margin:auto;border:1px solid #879d91;border-radius:20px}
  #tools{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:10px auto}
 </style>
 <body>
+<nav id="nav" hidden></nav><details id="settings" hidden></details>
+<div id="welcome" hidden></div><dialog id="gallery"></dialog><dialog id="floor-view"></dialog>
 <div id="tools"><strong>Test · erfundene Daten</strong><button id="test">Tests ausführen</button><button id="width">Breite wechseln</button><output id="result"></output></div>
 <main id="app"></main>
-<script src="../model.js?v=25"></script><script src="../scout-map.js?v=34.1"></script><script src="../scout.js?v=34"></script>
+<script>
+const localStorage={getItem:()=>null,setItem(){},removeItem(){}};
+const sheetWrite={valid:()=>false,current:()=>null,onChange(){}};
+const priceSync={paint(){}},visitSync={paint(){}},dossier={images:()=>[],stage(){}};
+const compareView={initial:()=>new Set(),layout(){}},valuation={brief:()=>''};
+</script>
+<script src="../model.js?v=35"></script><script src="../stages.js?v=35"></script><script src="../scout-map.js?v=38"></script><script src="../scout.js?v=38"></script>
 <script>
 // Standalone UI regression fixture, no OAuth or private spreadsheet.
-const app=document.querySelector('#app'),page='Suchagent',names=['A','B'],data=[];
+const app=document.querySelector('#app');
 const tags=['Suchtreffer','Suchfeedback','Suchprofil','Suchdetails','Prüfaufträge','Suchlauf','Suchsteuerung'];
 const tables=[
   [['Treffer_ID','Titel','Ort','Status','Zimmer','Wohnflaeche_m2','Garten_m2','Inserat_EUR','All_in_EUR','Auto_Arbeitsweg_min','OEffi_Stadtziel_min','Objektart','All_in_Status']],
@@ -30,14 +38,13 @@ coords.forEach(([a,b],i)=>{
   tables[3].push(['T'+i,a,b,i%2?'Ort':'Adresse',i+1,19+i,'Beispieldaten']);
 });
 const homeSheets={scoutData:async()=>({status:200,tables})};
-const sheetWrite={valid:()=>false,current:()=>null};
-function render(){scout.renderPage(app)}
+</script><script src="../app.js?v=38"></script><script>
 const $=s=>document.querySelector(s);
 const pause=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
 async function init(){
  if(window===window.top){
    const device=document.createElement('iframe');device.id='device';device.src='map.html?mobile';device.title='Vorschau der Karte';
-   app.append(device);
+   app.replaceChildren(device);
    $('#width').onclick=()=>device.style.width=device.style.width?'':'100%';
    $('#test').onclick=async()=>{
      try{$('#result').textContent='Prüfung läuft …';await device.contentWindow.checkMap();$('#result').textContent='Alle Tests bestanden · '+device.clientWidth+' px'}
@@ -46,8 +53,7 @@ async function init(){
    return;
  }
  $('#tools').hidden=true;
- history.replaceState({page},'');
- addEventListener('popstate',ev=>{scout.restoreMap(ev.state?.map);render()});
+ data=[];page='Suchagent';liveMode='google';route(true);
  scout.bind({sheet:'example',client:'example'},'demo','google');
  await pause();$('[data-scout=view][data-key=Karte]').click();
 }
@@ -74,7 +80,7 @@ async function checkMap(){
  if(grouped){grouped.click();if(!$('.hm-menu').hidden){click('select');assert($('.hm-quick'),'Gruppenauswahl');click('dismiss')}click('fit')}
  click('results');click('select');assert($('.hm-quick')&&$('.hm-travel'),'Vorschau');
  const first=$('.hm-no').textContent;swipe($('.hm-copy'),-100,0);assert(first!==$('.hm-no').textContent,'Wischen');
- swipe($('.hm-copy'),0,-80);assert($('.hm-details .sf-price'),'Detailansicht');
+ swipe($('.hm-copy'),0,-80);assert($('.hm-details .sf-totals'),'Detailansicht');
  swipe($('.hm-head'),0,70);swipe($('.hm-copy'),0,70);assert($('.hm-sheet').hidden,'Schließen');
  for(let i=6;i>=0;i--){click('metric');$('[data-hm=mode][data-index="'+i+'"]').click();assert($('.hm-metric').textContent,'Modus')}
  click('fit');
@@ -83,7 +89,31 @@ async function checkMap(){
  for(let n=0;n<3;n++)c.dispatchEvent(new KeyboardEvent('keydown',{key:'+',bubbles:true}));
  click('fit');await pause();
  click('list');await new Promise(resolve=>setTimeout(resolve,150));
- assert($('.sf-list .sf-number'),'Zur Liste');$('[data-scout=view][data-key=Karte]').click();
+ assert($('.sf-grid .sf-number'),'Zur Liste');
+ const back=async()=>{
+   const returned=new Promise(resolve=>window.addEventListener('popstate',resolve,{once:true}));
+   click('back');await returned;await pause();
+ };
+ data=[...seed.map(stages.apply),{...seed[1],id:'H002',name:'Beispiel mit gemeinsamem Pin',place:'Testort',
+   extra:{facts:[{Merkmal:'Breite',Wert:coords[2][0]},{Merkmal:'Länge',Wert:coords[2][1]}]}}];
+ go('Übersicht');await pause();
+ const target=k=>$('[data-scout="locate"][data-key="'+k+'"]');
+ assert(target('H002')&&target('R001'),'Kartenknöpfe');
+ const search=$('input[type=search]');search.value='H0';search.dispatchEvent(new Event('input'));
+ target('H002').scrollIntoView({block:'center'});await pause();
+ const y=scrollY,button=target('H002'),links=button.parentElement;
+ assert(links.scrollWidth<=links.clientWidth+1&&button.offsetHeight>=42,'Größe der Kartenaktion');
+ button.click();await pause();
+ const active=$('.hm-marker[aria-pressed=true]'),pin=active?.getBoundingClientRect(),box=$('.hm-sheet').getBoundingClientRect();
+ assert($('.hm-no')?.textContent==='H002'&&active?.textContent.includes('H002'),'Richtiger Gruppenpin');
+ assert(pin.left>=0&&pin.right<=innerWidth&&pin.top>60&&pin.bottom<=innerHeight&&(pin.bottom<box.top||pin.left>box.right),'Pin bleibt sichtbar');
+ await back();
+ assert($('input[type=search]').value==='H0'&&Math.abs(scrollY-y)<3&&document.activeElement===target('H002'),'Rückkehr zur Karteikarte');
+ filter='';render();target('R001').click();await pause();
+ assert($('.hm-no')?.textContent==='R001'&&$('.hm-marker[aria-pressed=true]'),'Referenz');
+ await back();target('H001').click();await pause();
+ assert($('.hm-location')?.textContent.includes('Ohne Koordinaten')&&!$('.hm-marker[aria-pressed=true]'),'Keine erfundene Position');
+ await back();data=[];go('Suchagent');await pause();$('[data-scout=view][data-key=Karte]').click();
 }
 init();
 </script>

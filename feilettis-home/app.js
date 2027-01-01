@@ -131,6 +131,7 @@ const icons={
   Merkliste:'M12 21 3.5 12.3C-2 5 7 0 12 6.4 17 0 26 5 20.5 12.3Z',
   Vergleich:'M3 5h7v14H3z M14 5h7v14h-7z',
   prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',close:'M5 5l14 14M19 5 5 19',
+  pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   photo:'M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5M15 8h1v1h-1z',
   search:'M18 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M16 16l5 5'
 };
@@ -197,9 +198,12 @@ window.addEventListener('popstate',e=>{
   if(state.page!==page)rememberPosition();
   const leavingMap=scout.isMap()&&state.page===page&&!state.map;
   ({page,id,tab,origin}=state);
-  scout.restoreMap(['Suchagent','Übersicht'].includes(page)&&state.map);
+  scout.restoreMap(['Suchagent','Übersicht'].includes(page)&&state.map,state.mapObject);
   render();
-  if(leavingMap)window.scrollTo(0,scout.mapScroll());else restorePosition();
+  if(leavingMap){
+    window.scrollTo(0,scout.mapScroll());
+    if(scout.mapSource())document.querySelector('[data-scout="locate"][data-key="'+scout.mapSource()+'"]')?.focus({preventScroll:true});
+  }else restorePosition();
 });
 function toggle(k){compareView.toggle(k)}
 function nav(){
@@ -322,7 +326,10 @@ function cards(){
     <div class="cardbody"><div class="eyebrow">${esc(o.id)} &nbsp; / &nbsp; ${esc(o.type)}</div>${propertyInfo(o)}
     <h3><button onclick="openObj('${o.id}')">${esc(o.name)}</button></h3>${stages.menu(o)}${scout.badge(o)}${metrics(o)}
     <div class="secondary">${o.vpi?'VPI '+esc(o.vpi.end)+' · '+per(o)+' / m² · '+esc(o.vpi.status):(o.area>0&&o.price!=null?per(o)+' / m²':'Preis je m² offen')+(o.high>o.area?' · abweichende Flächen':'')}</div>
-    <div class="row">${comparisonCheck(o)}<button onclick="openObj('${o.id}')">Details &nbsp; →</button></div></div></article>`).join('')||
+    <div class="row object-actions">${comparisonCheck(o)}<div class="object-links">
+      ${page==='Übersicht'&&['google','snapshot'].includes(liveMode)?`<button type="button" class="object-map" data-scout="locate" data-key="${esc(o.id)}" aria-label="Karte für ${esc(label(o))}">${icon('pin')} Karte</button>`:''}
+      <button onclick="openObj('${o.id}')">Details &nbsp; →</button>
+    </div></div></div></article>`).join('')||
     `<div class="panel empty"><p>${noSaved?'Noch keine Herzen in der Übersicht. Tippe dort auf das Herz am Bild.':'Keine passenden Objekte.'}</p><button onclick="phase='Alle';filter='';${noSaved?"go('Übersicht')":"render()"}">${noSaved?'Zur Übersicht':'Filter löschen'}</button></div>`;
 }
 function observations(items=[]){

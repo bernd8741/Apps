@@ -51,7 +51,7 @@ const scout=(()=>{
   }
   function bind(c,token,m,stored,init){
     const changed=config?.sheet!==c?.sheet||config?.client!==c?.client;
-    if(changed){resetWrite();loading=null;lastTables=null;writeToken='';rows=[];feedback=[];profile=[];control={};jobs=[];runs=[];error='';filter='Zu prüfen';loaded=false;view=previousView='Immobilien';mapState=null;listY=0;++seq;document.querySelector('#scout-dialog')?.close()}
+    if(changed){resetWrite();loading=null;lastTables=null;writeToken='';rows=[];feedback=[];profile=[];control={};jobs=[];runs=[];error='';filter='Zu prüfen';loaded=false;view=previousView='Immobilien';mapState=null;mapSource=null;listY=0;++seq;document.querySelector('#scout-dialog')?.close()}
     config=c?{...c}:null;readToken=token||'';mode=m==='google'||m==='snapshot';session=stored;gis=init;
     if(changed){
       votes.bind(config?.sheet);writeToken=sheetWrite.current(config)?.access_token||'';
@@ -1269,15 +1269,24 @@ const scout=(()=>{
       minutes:[r.Auto_Arbeitsweg_min,d.Auto_VTU_min,r.OEffi_Stadtziel_min].map(n),pictures:urls(r)
     };
   }
-  function enterMap(){
+  let mapSource=null;
+  function enterMap(objectId=null){
     if(!mode||view==='Karte')return;
-    if(mapState&&mapState.filter!=='Alle')mapState=null;
+    if(objectId&&(page!=='Übersicht'||!dataObject(objectId)))return;
+    if(objectId||mapSource||mapState?.filter!=='Alle')mapState=null;
+    mapSource=objectId;
+    if(objectId)mapState={...homeMap.initial(),id:objectId,locate:true};
     previousView=view;listY=window.scrollY||0;view='Karte';
-    if(history.state)history.pushState({...history.state,map:true},'');
+    if(history.state)history.pushState({...history.state,map:true,mapObject:objectId},'');
     render();
   }
-  function restoreMap(open){
-    if(open&&mode)view='Karte';
+  function restoreMap(open,objectId=null){
+    if(open&&mode){
+      if(objectId&&objectId!==mapSource&&dataObject(objectId)){
+        mapSource=objectId;mapState={...homeMap.initial(),id:objectId,locate:true};
+      }
+      view='Karte';
+    }
     else if(view==='Karte')view=previousView;
   }
   function leaveMap(list){
@@ -1290,7 +1299,7 @@ const scout=(()=>{
     const {items,refs}=merged(),labels=[...stagesSearch,'Referenz'],activeFilter=mapState.filter||'Alle';
     const subset=items.filter(i=>activeFilter==='Alle'||labels[i.status]===activeFilter);
     homeMap.mount(app,{
-      items:subset,stages:labels,filter:activeFilter,
+      items:subset,stages:labels,filter:activeFilter,loadingPoints:!loaded&&!error,
       counts:[...labels.map((s,i)=>items.filter(r=>r.status===i).length),items.length],
       refs,zones:zoneList(),detail:item=>{
         const o=item.object;
@@ -1313,6 +1322,7 @@ const scout=(()=>{
     else if(a==='close'){if(b.closest('#scout-feedback-form'))votes.flush();if(queuedAction){queuedAction=null;profileNotice()}const d=b.closest('dialog');if(d?.dataset.saving==='1')pendingSave.then(()=>{if(!error)d?.close()});else d?.close()}
     else if(a==='unstar')unstar(k);
     else if(a==='scoutHome'){filter='Zu prüfen';go('Suchagent')}
+    else if(a==='locate')enterMap(k);
     else if(a==='view'){if(k==='Karte')enterMap();else{view=k;render()}}
     else if(a==='filter'){filter=k;render()}
     else if(a==='settings')settings();
@@ -1352,6 +1362,6 @@ const scout=(()=>{
     if(p&&r)p.querySelector('.sf-image').outerHTML=`<div class="sf-fallback">${linkOut(r.Inseratslink,'Fotos im Inserat')||'Foto nicht verfügbar'}</div>`;
     else if(el.parentElement)el.parentElement.textContent='Foto nicht verfügbar';
   },true);
-  return {forget,views,isMap,bind,syncScout,restoreMap,mapScroll:()=>listY,renderPage,badge,fit,cover,galleryForObject,savedHtml,savedCount};
+  return {forget,views,isMap,bind,syncScout,restoreMap,mapScroll:()=>listY,mapSource:()=>mapSource,renderPage,badge,fit,cover,galleryForObject,savedHtml,savedCount};
 
 })();

@@ -101,6 +101,14 @@ const homeMap=(()=>{
       Object.assign(state,fitPoints([...points,...visibleRefs()].map(r=>r.point),Math.max(80,W()-116),Math.max(90,H()-290)));
       state.center[1]-=12/size(state.zoom);
     }
+    // Centre the marker in the visible area above or beside the preview.
+    function locate(r){
+      const side=W()>=820||W()>H()&&H()<=539;
+      const x=side?(W()+sheet.offsetWidth-44)/2:W()/2;
+      const y=side?H()/2+24:(H()-sheet.offsetHeight+92)/2;
+      state.zoom=exact(r)?17:r.precision==='Straße'?15:13;
+      state.center=r.point.map((v,i)=>v+((i?H():W())/2-(i?y:x))/size(state.zoom));
+    }
     function reveal(point){
       if(!point)return;
       const [x,y]=xy(point),side=W()>=820||W()>H()&&H()<=539;
@@ -166,8 +174,10 @@ const homeMap=(()=>{
         if(active)[x,y]=xy(r.point);
         if(x< -100||y< -100||x>W()+100||y>H()+100)continue;
         occupied.push([x,y,spacing/2,23]);
-        const title=many?g.items.length+' Immobilien anzeigen':(r.object?'':'Nr. ')+r.no+' · '+r.title+' · '+position(r)+' · '+stages[r.status];
-        const text=many?icon('layers')+g.items.length:esc(label(r,state.metric));
+        const named=active&&r.object&&state.metric===0;
+        const description=(r.object?'':'Nr. ')+r.no+' · '+r.title+' · '+position(r)+' · '+stages[r.status];
+        const title=many?(named?description+' · ':'')+g.items.length+' Immobilien anzeigen':description;
+        const text=many?(named?esc(r.no)+' ':'')+icon('layers')+g.items.length:esc(label(r,state.metric));
         out.push(`<button data-hm="point" data-index="${index}" aria-label="${esc(title)}" aria-pressed="${active}" class="hm-marker ${many?'hm-group':'hm-s'+r.status} ${!many&&!exact(r)?'hm-approx':''}" style="${pos(x,y)}">${text}</button>`);
       }
       const bounds=root.getBoundingClientRect();
@@ -213,7 +223,7 @@ const homeMap=(()=>{
         ${many?button('next','Nächste Immobilie','next'):''}
         <button data-hm="toggle" aria-expanded="${state.expanded}">${state.expanded?'Kompakt':'Details'} ${icon('down')}</button>
         ${button('dismiss','Schließen','close')}</div>`;
-      const place=`<div class="hm-location">${icon('pin')}<span>${esc(position(r))} · ${esc(r.hint||r.place)}</span></div>`;
+      const place=`<div class="hm-location">${icon('pin')}<span>${!r.point&&options.loadingPoints?'Kartenposition wird geladen …':esc(position(r))+' · '+esc(r.hint||r.place)}</span></div>`;
       if(state.expanded){
         sheet.innerHTML=head+`<div class="hm-details">${place}${detail(r)}</div>`;return;
       }
@@ -245,7 +255,7 @@ const homeMap=(()=>{
       }
     }
     function choose(r,subset=[]){
-      focusRef=null;state.group=subset;state.photo=0;state.expanded=false;
+      state.locate=false;focusRef=null;state.group=subset;state.photo=0;state.expanded=false;
       selected=r;state.id=r?.id??null;preview();
       if(r)reveal(r.point);
       draw();
@@ -314,12 +324,12 @@ const homeMap=(()=>{
       else if(act==='list'||act==='back')exit(act==='list');
       else if(['metric','layers','results','filter'].includes(act))controls(act);
       else if(act==='mode'){state.metric=i;closeMenu();draw()}
-      else if(act==='status'){state.center=null;state.id=null;state.zone='';selectFilter(stages[i]||'Alle')}
+      else if(act==='status'){state.center=null;state.id=null;state.locate=false;state.zone='';selectFilter(stages[i]||'Alle')}
       else if(act==='point'){if(!state.zone)hit(i)}
       else if(act==='select'){const group=drawer==='cluster'?JSON.parse(menu.dataset.group):[];closeMenu();choose(items[i],group)}
       else if(act==='ref'){
         if(state.zone)return;
-        state.id=null;selected=null;state.group=[];focusRef=landmarks[i];preview();reveal(focusRef.point);draw();
+        state.locate=false;state.id=null;selected=null;state.group=[];focusRef=landmarks[i];preview();reveal(focusRef.point);draw();
       }else if(act==='times'){state.metric=focusRef.m;choose(null)}
       else if(act==='fit'){recenter();choose(null)}
       else if(act==='in'||act==='out')setZoom(state.zoom+(act==='in'?1:-1));
@@ -409,8 +419,11 @@ const homeMap=(()=>{
       else if(state.zone){state.zone='';draw()}
       else exit(false);
     };
-    if(!state.center)recenter();
-    preview();draw();canvas.focus({preventScroll:true});
+    preview();
+    if(state.locate&&selected?.point)locate(selected);
+    else if(!state.center)recenter();
+    if(!options.loadingPoints||selected?.point)state.locate=false;
+    draw();canvas.focus({preventScroll:true});
     if(window.ResizeObserver){
       let w=W(),h=H();
       const observer=new ResizeObserver(()=>{

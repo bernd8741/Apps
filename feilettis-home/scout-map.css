@@ -141,3 +141,8 @@ body:has(.hm) .fh-notices #price-notice{margin:0 auto}
 .hm-quick .fh-info>*{font-size:12px}
 .hm-quick .fh-rooms{padding:3px 6px}
 .hm .hm-no{min-width:max-content;padding:0 6px}
+
+@media(max-width:819px) and (orientation:portrait),(max-width:819px) and (min-height:540px){
+  .hm-sheet:not(.hm-full){max-height:min(56dvh,calc(100% - 214px))}
+  .hm-quick [data-swipe]:not(.hm-copy){touch-action:pan-y}
+}
