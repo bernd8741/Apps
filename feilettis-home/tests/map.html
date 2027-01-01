@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex">
 <title>Kartentest · Feilettis Home · Beispieldaten</title>
 <link rel="stylesheet" href="../styles.css?v=38"><link rel="stylesheet" href="../scout.css?v=38">
-<link rel="stylesheet" href="../scout-map.css?v=38">
+<link rel="stylesheet" href="../scout-map.css?v=39">
 <style>
  #device{display:block;width:min(390px,100%);height:min(820px,85dvh);margin:auto;border:1px solid #879d91;border-radius:20px}
  #tools{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:10px auto}
@@ -21,7 +21,7 @@ const sheetWrite={valid:()=>false,current:()=>null,onChange(){}};
 const priceSync={paint(){}},visitSync={paint(){}},dossier={images:()=>[],stage(){}};
 const compareView={initial:()=>new Set(),layout(){}},valuation={brief:()=>''};
 </script>
-<script src="../model.js?v=35"></script><script src="../stages.js?v=35"></script><script src="../scout-map.js?v=38"></script><script src="../scout.js?v=38"></script>
+<script src="../model.js?v=35"></script><script src="../stages.js?v=35"></script><script src="../scout-map.js?v=39"></script><script src="../scout.js?v=39"></script>
 <script>
 // Standalone UI regression fixture, no OAuth or private spreadsheet.
 const app=document.querySelector('#app');
@@ -74,8 +74,20 @@ async function checkMap(){
  const marked=[...document.querySelectorAll('.hm-ref,.hm-marker')].map(e=>e.getBoundingClientRect());
  for(const [i,p] of marked.entries())assert(!marked.slice(i+1).some(b=>Math.min(p.right,b.right)-Math.max(p.left,b.left)>2&&Math.min(p.bottom,b.bottom)-Math.max(p.top,b.top)>2),'Überlappende Pins');
  click('layers');$('.hm-option input').click();assert(document.querySelectorAll('.hm-ref').length===3,'Pin ausblenden');$('.hm-option input').click();click('hide');
- click('filter');$('[data-hm=status][data-index="1"]').click();assert($('.hm-count').textContent.includes('1 Immobilie'),'Vorgemerkt');
- click('filter');$('[data-hm=status][data-index="0"]').click();
+ const group=k=>$('[data-group="'+k+'"]');
+ const count=n=>assert($('.hm-count span').textContent===n+(n===1?' Immobilie':' Immobilien'),'Anzahl '+n);
+ const expand=k=>group(k).closest('.hm-choice').querySelector('button').click();
+ click('filter');click('none');count(0);
+ assert(!$('.hm-marker')&&!group('all').checked,'Leere Auswahl');
+ group('saved').click();count(1);
+ assert(group('search').indeterminate&&$('.hm-marker').textContent==='8','Vorgemerkt');
+ group('check').click();count(8);expand('check');
+ const one=$('.hm-children:not([hidden]) input');
+ one.click();count(7);assert(group('check').indeterminate&&group('all').indeterminate,'Einzelauswahl');
+ click('hide');click('filter');expand('check');
+ assert(!$('.hm-children:not([hidden]) input').checked,'Auswahl nach Schließen');
+ group('check').click();group('saved').click();count(7);click('hide');
+ assert($('[data-hm=filter]').classList.contains('hm-filtered'),'Aktiver Filter');
  const grouped=$('.hm-group');
  if(grouped){grouped.click();if(!$('.hm-menu').hidden){click('select');assert($('.hm-quick'),'Gruppenauswahl');click('dismiss')}click('fit')}
  click('results');click('select');assert($('.hm-quick')&&$('.hm-travel'),'Vorschau');
@@ -94,7 +106,7 @@ async function checkMap(){
    const returned=new Promise(resolve=>window.addEventListener('popstate',resolve,{once:true}));
    click('back');await returned;await pause();
  };
- data=[...seed.map(stages.apply),{...seed[1],id:'H002',name:'Beispiel mit gemeinsamem Pin',place:'Testort',
+ data=[...seed.map(stages.apply),{...seed[1],id:'H002',status:'Engere Auswahl',name:'Beispiel mit gemeinsamem Pin',place:'Testort',
    extra:{facts:[{Merkmal:'Breite',Wert:coords[2][0]},{Merkmal:'Länge',Wert:coords[2][1]}]}}];
  go('Übersicht');await pause();
  const target=k=>$('[data-scout="locate"][data-key="'+k+'"]');
@@ -107,6 +119,15 @@ async function checkMap(){
  const active=$('.hm-marker[aria-pressed=true]'),pin=active?.getBoundingClientRect(),box=$('.hm-sheet').getBoundingClientRect();
  assert($('.hm-no')?.textContent==='H002'&&active?.textContent.includes('H002'),'Richtiger Gruppenpin');
  assert(pin.left>=0&&pin.right<=innerWidth&&pin.top>60&&pin.bottom<=innerHeight&&(pin.bottom<box.top||pin.left>box.right),'Pin bleibt sichtbar');
+ click('filter');click('none');count(0);
+ assert($('.hm-sheet').hidden,'Ausgeblendete Vorschau');
+ group('homes').click();count(2);group('Offen').click();count(1);
+ assert(group('homes').indeterminate&&group('Engere Auswahl').checked,'Objektstatus');
+ group('saved').click();group('ref').click();count(3);
+ assert($('.hm-options').scrollWidth<=$('.hm-options').clientWidth+1,'Filterbreite');
+ $('.hm-filter-foot button').click();
+ click('results');assert(document.querySelectorAll('[data-hm=select]').length===3,'Gemischte Ergebnisliste');click('hide');
+ click('filter');group('ref').click();count(2);click('hide');
  await back();
  assert($('input[type=search]').value==='H0'&&Math.abs(scrollY-y)<3&&document.activeElement===target('H002'),'Rückkehr zur Karteikarte');
  filter='';render();target('R001').click();await pause();
@@ -114,6 +135,8 @@ async function checkMap(){
  await back();target('H001').click();await pause();
  assert($('.hm-location')?.textContent.includes('Ohne Koordinaten')&&!$('.hm-marker[aria-pressed=true]'),'Keine erfundene Position');
  await back();data=[];go('Suchagent');await pause();$('[data-scout=view][data-key=Karte]').click();
+ click('filter');count(1);assert(group('saved').checked&&!group('check').checked,'Auswahl nach Kartenwechsel');
+ group('all').click();count(8);click('hide');click('fit');
 }
 init();
 </script>

@@ -146,3 +146,28 @@ body:has(.hm) .fh-notices #price-notice{margin:0 auto}
   .hm-sheet:not(.hm-full){max-height:min(56dvh,calc(100% - 214px))}
   .hm-quick [data-swipe]:not(.hm-copy){touch-action:pan-y}
 }
+
+/* Multi-select map filters. Leave the action and current total in reach while scrolling. */
+.hm .hm-top .hm-filtered{background:#1e5240;color:#fff}
+.hm-choice,.hm-choice label,.hm-children label,.hm-filter-foot{display:flex;align-items:center;gap:9px}
+.hm-choice{border-top:1px solid #e6ebe2;padding-left:19px;gap:0}
+.hm-choice label,.hm-children label{min-height:45px;padding:6px 0;cursor:pointer;flex:1;min-width:0;font-weight:550}
+.hm-choice input,.hm-children input{flex:none;cursor:pointer}
+.hm-choice label>span,.hm-children label>span:last-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.hm-choice small,.hm-children small,.hm-filter-foot output{display:block;color:var(--grey);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
+.hm-choice small{white-space:nowrap}
+.hm-choice .hm-dot{width:12px;height:12px;margin-right:8px}
+.hm-choice button{display:grid;place-items:center;min-height:44px;min-width:44px;padding:0 6px;border:none;border-radius:12px;background:transparent}
+.hm-choice button:hover,.hm-choice:hover,.hm-children label:hover{background:#f2f6ec}
+.hm-choice button[aria-expanded=true] svg{transform:rotate(180deg)}
+.hm-choice [data-hm=none]{color:#27583f;text-decoration:underline;text-underline-offset:3px;margin-left:6px}
+.hm-branch{padding:0 8px;background:#edf2ea;border-radius:10px;border:none;margin-top:8px}
+.hm-branch:first-child{margin:0;padding:0 4px 0 8px;background:none}
+.hm-branch label{font-weight:730}
+.hm-choice:has(:disabled){opacity:.6}
+.hm-children{padding:0 6px 4px 31px}
+.hm-children label{border-top:1px solid #edf2ea;font-size:13px}
+.hm-children .hm-no{font-size:12px;height:23px}
+.hm-filter-foot{flex:none;justify-content:space-between;border-top:1px solid #dae2d8;padding:10px 16px}
+.hm-filter-foot button{min-height:44px;min-width:90px;border-radius:15px}
+@media(max-width:360px){.hm-choice{padding-left:8px}.hm-children{padding-left:16px}.hm-choice label{font-size:13px}}

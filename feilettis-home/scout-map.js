@@ -64,10 +64,38 @@ const homeMap=(()=>{
   const position=r=>!r.point?'Ohne Koordinaten':exact(r)?'Adresse':({'Straße':'Nur Straße','Ort':'Nur Ort','Bezirk':'Nur Bezirk'}[r.precision]||'Ungefähre Lage');
   const price=v=>v==null?'offen':v.toLocaleString('de-AT',{maximumFractionDigits:0})+' €';
   const pointName=v=>String(v).split(' · ')[0].trim();
-  function initial(){return {metric:0,hidden:new Set(),id:null,expanded:false,group:[],photo:0,zone:'',radius:1}}
+  // A category sets the default for new arrivals. Individual exceptions stay local to this map.
+  function initial(selection={off:new Set(),exceptions:new Map()}){
+    return {selection,metric:0,hidden:new Set(),id:null,expanded:false,group:[],photo:0,zone:'',radius:1};
+  }
+  function mapSelection(all,objectStages,state){
+    const {off,exceptions}=state.selection;
+    const search=['check','saved','other','rejected','ref'];
+    const key=r=>r.object&&r.status===2&&objectStages.includes(r.object.status)?r.object.status:search[r.status]||'check';
+    const keys=[...search,...objectStages];
+    const groups={all:keys,search:['check','saved','rejected'],homes:[...objectStages,'other']};
+    const includes=(group,r)=>(groups[group]||[group]).includes(key(r));
+    function visible(r){
+      if(state.spotlight===r.id)return true;
+      const k=key(r),enabled=!off.has(k);
+      return exceptions.get(r.id)===k?!enabled:enabled;
+    }
+    function setGroup(group,on){
+      const changed=groups[group]||[group];
+      for(const k of changed)if(on)off.delete(k);else off.add(k);
+      for(const [id,k] of exceptions)if(changed.includes(k))exceptions.delete(id);
+      if(all.some(r=>r.id===state.spotlight&&includes(group,r)))state.spotlight=null;
+    }
+    function setOne(r,on){
+      if(r.id===state.spotlight)state.spotlight=null;
+      if(on===off.has(key(r)))exceptions.set(r.id,key(r));else exceptions.delete(r.id);
+    }
+    return {visible,setGroup,setOne,includes};
+  }
   function mount(app,options,state){
-    const {items,stages,filter,counts,refs,zones,detail,saveZone,exit,selectFilter,message}=options;
-    const points=items.filter(r=>r.point);
+    const {items:all,stages,objectStages,refs,zones,detail,saveZone,exit,message}=options;
+    const selection=mapSelection(all,objectStages,state);
+    let items=all.filter(selection.visible),points=items.filter(r=>r.point);
     const landmarks=refs.filter(v=>Array.isArray(v)&&v[0]&&valid(coord(v[1]),coord(v[2]))).map(([v,a,b],i)=>{
       const name=pointName(v),m=/KNAPP/i.test(name)?4:/VTU/i.test(name)?5:/Jakomini/i.test(name)?6:0;
       return {i,name,m,point:project(coord(a),coord(b)),glyph:m===6?'tram':m?'building':'home'};
@@ -276,12 +304,64 @@ const homeMap=(()=>{
       for(const el of root.children)el.inert=false;
       if(opener?.isConnected)opener.focus({preventScroll:true});
     }
+    const filterButton=root.querySelector('[data-hm="filter"]');
+    function updateCount(){
+      const active=items.length!==all.length;
+      filterButton.classList.toggle('hm-filtered',active);
+      filterButton.setAttribute('aria-label',active?'Treffer filtern · '+items.length+' von '+all.length:'Treffer filtern');
+      q('count span').textContent=items.length+(items.length===1?' Immobilie':' Immobilien');
+    }
+    updateCount();
+    function filterBody(){
+      const row=(key,name,color,branch=false)=>{
+        const list=all.filter(r=>selection.includes(key,r));
+        if(!list.length&&!branch)return '';
+        const expand=!branch&&key!=='ref';
+        const dot=color==null?'':'<i class="hm-dot hm-s'+color+'"></i>';
+        return '<div class="hm-choice '+(branch?'hm-branch':'')+'">'+
+          '<label><input type="checkbox" data-group="'+esc(key)+'" '+(list.length?'':'disabled')+'>'+
+          '<span>'+dot+esc(name)+'</span><small></small></label>'+
+          (expand?button('expand',name+' – einzelne Immobilien','down'):'')+
+          (key==='all'?'<button data-hm="none">Keine</button>':'')+'</div>'+
+          (expand?'<div class="hm-children" hidden>'+list.map(r=>
+            '<label><input type="checkbox" data-item="'+all.indexOf(r)+'">'+
+            '<span class="hm-no hm-s'+r.status+'">'+esc(r.no)+'</span><span>'+esc(r.title)+
+            '<small>'+esc([r.place,!r.point?'Ohne Kartenposition':''].filter(Boolean).join(' · '))+'</small></span></label>'
+          ).join('')+'</div>':'');
+      };
+      return row('all','Alle Immobilien',null,true)+
+        row('homes',stages[2],2,true)+objectStages.map(s=>row(s,s)).join('')+row('other','Ohne Objektstatus')+
+        row('search','Suchagent',null,true)+row('check',stages[0],0)+row('saved',stages[1],1)+row('rejected',stages[3],3)+
+        row('ref','Referenz · R001',4,true);
+    }
+    function syncChecks(){
+      for(const el of menu.querySelectorAll('[data-group]')){
+        const list=all.filter(r=>selection.includes(el.dataset.group,r));
+        const count=list.filter(selection.visible).length;
+        el.checked=count>0&&count===list.length;
+        el.indeterminate=count>0&&!el.checked;
+        el.parentElement.querySelector('small').textContent=count+' / '+list.length;
+      }
+      for(const el of menu.querySelectorAll('[data-item]'))el.checked=selection.visible(all[+el.dataset.item]);
+      const missing=items.length-points.length;
+      menu.querySelector('output').textContent=items.length+' ausgewählt'+(missing?' · '+missing+' ohne Position':'');
+    }
+    function refreshSelection(){
+      items=all.filter(selection.visible);points=items.filter(r=>r.point);
+      updateCount();syncChecks();
+      if(selected&&!items.includes(selected)){
+        selected=null;state.id=null;state.expanded=false;state.photo=0;state.locate=false;
+      }
+      state.group=[];
+      if(!state.zone&&!focusRef&&!selected&&points.length)recenter();
+      preview();draw();
+    }
     function controls(name,subset){
       drawer=name;opener=document.activeElement;
       const title=({filter:'Treffer filtern',metric:'Auf der Karte anzeigen',layers:'Bezugspunkte & Gebiete',results:'Immobilien',cluster:'Hier liegen mehrere Treffer'})[name];
       const option=(action,i,text,on)=>`<button class="hm-option" data-hm="${action}" data-index="${i}" aria-pressed="${on}">${text}${on?icon('tick'):''}</button>`;
       let body='';
-      if(name==='filter')body=stages.concat('Alle').map((s,i)=>option('status',i,`<span><i class="hm-dot hm-s${i}"></i>${esc(s)} · ${counts[i]}</span>`,filter===s)).join('');
+      if(name==='filter')body=filterBody();
       else if(name==='metric')body=metrics.map((m,i)=>option('mode',i,esc(m),state.metric===i)).join('')+'<p>Fahrzeiten sind Richtwerte. ≈ kennzeichnet eine ungefähre Lage. Preise in Tausend Euro, gerundet.</p>';
       else if(name==='layers'){
         body=landmarks.map(r=>`<label class="hm-option">${icon(r.glyph)}<span>${esc(r.name)}</span><input type="checkbox" data-ref="${r.i}" ${state.hidden.has(r.name)?'':'checked'}></label>`).join('');
@@ -295,6 +375,11 @@ const homeMap=(()=>{
         if(subset)menu.dataset.group=JSON.stringify(subset.map(r=>r.id));
       }
       menu.innerHTML=`<div class="hm-head"><strong>${title}</strong>${button('hide','Schließen','close')}</div><div class="hm-options">${body}</div>`;
+      if(name==='filter'){
+        menu.insertAdjacentHTML('beforeend','<div class="hm-filter-foot"><output aria-live="polite"></output><button class="primary" data-hm="hide">Fertig</button></div>');
+        for(const b of menu.querySelectorAll('[data-hm="expand"]'))b.setAttribute('aria-expanded','false');
+        syncChecks();
+      }
       menu.setAttribute('aria-label',title);
       menu.hidden=q('dim').hidden=false;
       for(const el of root.children)el.inert=el!==menu&&el!==q('dim');
@@ -302,6 +387,8 @@ const homeMap=(()=>{
     }
     menu.onchange=ev=>{
       const el=ev.target;
+      if(el.hasAttribute('data-group')){selection.setGroup(el.dataset.group,el.checked);refreshSelection();return}
+      if(el.hasAttribute('data-item')){selection.setOne(all[+el.dataset.item],el.checked);refreshSelection();return}
       if(!el.hasAttribute('data-ref'))return;
       const r=landmarks[+el.dataset.ref];
       if(el.checked)state.hidden.delete(r.name);else state.hidden.add(r.name);
@@ -324,7 +411,11 @@ const homeMap=(()=>{
       else if(act==='list'||act==='back')exit(act==='list');
       else if(['metric','layers','results','filter'].includes(act))controls(act);
       else if(act==='mode'){state.metric=i;closeMenu();draw()}
-      else if(act==='status'){state.center=null;state.id=null;state.locate=false;state.zone='';selectFilter(stages[i]||'Alle')}
+      else if(act==='none'){selection.setGroup('all',false);refreshSelection()}
+      else if(act==='expand'){
+        const children=b.parentElement.nextElementSibling;
+        children.hidden=!children.hidden;b.setAttribute('aria-expanded',String(!children.hidden));
+      }
       else if(act==='point'){if(!state.zone)hit(i)}
       else if(act==='select'){const group=drawer==='cluster'?JSON.parse(menu.dataset.group):[];closeMenu();choose(items[i],group)}
       else if(act==='ref'){

@@ -1273,9 +1273,9 @@ const scout=(()=>{
   function enterMap(objectId=null){
     if(!mode||view==='Karte')return;
     if(objectId&&(page!=='Übersicht'||!dataObject(objectId)))return;
-    if(objectId||mapSource||mapState?.filter!=='Alle')mapState=null;
+    if(objectId||mapSource)mapState=homeMap.initial(mapState?.selection);
     mapSource=objectId;
-    if(objectId)mapState={...homeMap.initial(),id:objectId,locate:true};
+    if(objectId)Object.assign(mapState,{id:objectId,locate:true,spotlight:objectId});
     previousView=view;listY=window.scrollY||0;view='Karte';
     if(history.state)history.pushState({...history.state,map:true,mapObject:objectId},'');
     render();
@@ -1283,7 +1283,7 @@ const scout=(()=>{
   function restoreMap(open,objectId=null){
     if(open&&mode){
       if(objectId&&objectId!==mapSource&&dataObject(objectId)){
-        mapSource=objectId;mapState={...homeMap.initial(),id:objectId,locate:true};
+        mapSource=objectId;mapState={...homeMap.initial(mapState?.selection),id:objectId,locate:true,spotlight:objectId};
       }
       view='Karte';
     }
@@ -1296,18 +1296,16 @@ const scout=(()=>{
   }
   function mapView(app){
     mapState??=homeMap.initial();
-    const {items,refs}=merged(),labels=[...stagesSearch,'Referenz'],activeFilter=mapState.filter||'Alle';
-    const subset=items.filter(i=>activeFilter==='Alle'||labels[i.status]===activeFilter);
+    const {items,refs}=merged();
     homeMap.mount(app,{
-      items:subset,stages:labels,filter:activeFilter,loadingPoints:!loaded&&!error,
-      counts:[...labels.map((s,i)=>items.filter(r=>r.status===i).length),items.length],
+      items,stages:[...stagesSearch,'Referenz'],objectStages:stages.choices,loadingPoints:!loaded&&!error,
       refs,zones:zoneList(),detail:item=>{
         const o=item.object;
         return o?'<div class="panel">'+propertyInfo(o)+'<h2>'+e(o.id)+' · '+e(o.name)+'</h2>'+e(o.status)+metrics(o)+planButtons(item.row,o)+btn('open',o.id,'Immobilie öffnen','primary')+'</div>':card(item.row);
       },
       message:error||(!loaded?'Suchdaten werden geladen …':pendingAuth?'Google-Freigabe bestätigen …':busy?'Wird gespeichert …':''),
       saveZone:profile.some(p=>p.Kriterium==='zones')?zone=>storeZones([...zoneList(),zone]):null,
-      exit:leaveMap,selectFilter:s=>{mapState.filter=s;render()}
+      exit:leaveMap
     },mapState);
   }
 
